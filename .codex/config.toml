@@ -1,0 +1,32 @@
+sandbox_mode = "danger-full-access"
+[projects."d:\\sss-main-v2"]
+trust_level = "trusted"
+
+# Codex configuration for an Android project
+# Put this file at: <repo>/.codex/config.toml
+# and keep the instruction file at: <repo>/.codex/AGENTS.md
+
+# Use the strongest general-purpose local model available in your account.
+model = "gpt-5.5"
+
+# Keep the assistant direct, technical, and implementation-focused.
+personality = "pragmatic"
+
+# Better planning for multi-file Android changes, refactors, and test/debug loops.
+plan_mode_reasoning_effort = "xhigh"
+
+# Interactive by default: Codex can act, but it must ask before commands that need approval.
+# "on-request" is the safest high-power setting for real codebases.
+approval_policy = "on-request"
+
+# You review approvals yourself instead of silently auto-accepting them.
+approvals_reviewer = "user"
+
+# Codex can edit files in the workspace, but not arbitrary system paths.
+# This is the best balance for Android code while keeping the blast radius small.
+sandbox_mode = "workspace-write"
+
+[sandbox_workspace_write]
+# Android builds often need Gradle to download dependencies and update caches.
+# Turn this off if your project must stay fully offline.
+network_access = true

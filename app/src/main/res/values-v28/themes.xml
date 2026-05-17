@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- API 28+ additions: display cutout and light navigation bar -->
+    <style name="Theme.Yasno" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+        <item name="android:windowBackground">@color/yasno_light_background</item>
+    </style>
+
+    <style name="Theme.Yasno.Splash" parent="Theme.Yasno">
+        <item name="android:windowBackground">@color/yasno_light_background</item>
+    </style>
+
+</resources>

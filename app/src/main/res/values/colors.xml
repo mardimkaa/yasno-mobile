@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Window-level colors matching Compose MaterialTheme colorScheme values.
+     Used in themes.xml for windowBackground to prevent flash on startup. -->
+<resources>
+    <color name="yasno_light_background">#FFF5F7FA</color>
+    <color name="yasno_dark_background">#FF0D1B2A</color>
+</resources>

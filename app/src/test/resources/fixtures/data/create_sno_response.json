@@ -1,0 +1,15 @@
+{
+  "id": "sno-created",
+  "full_name": "Новое СНО",
+  "description": "Описание нового сообщества",
+  "university_id": "uni-created",
+  "university_name": "Новый университет",
+  "head_id": "user-1",
+  "head_name": "Ivan Petrov",
+  "profile_image_url": null,
+  "social_links": [],
+  "category": "Информационные технологии",
+  "tags": ["AI", "mobile"],
+  "member_count": 1,
+  "event_count": 0
+}

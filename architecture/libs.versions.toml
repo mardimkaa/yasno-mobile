@@ -1,0 +1,199 @@
+# ============================================================
+# ЯСНО — Gradle Version Catalog (libs.versions.toml)
+# ============================================================
+# Place in: gradle/libs.versions.toml
+# Source: Architecture decision based on Дипл.docx analysis
+# ============================================================
+
+[versions]
+# --- Platform ---
+agp                     = "8.7.3"
+kotlin                  = "2.1.0"
+ksp                     = "2.1.0-1.0.29"
+jvmTarget               = "17"
+minSdk                  = "24"
+targetSdk               = "35"
+compileSdk              = "35"
+
+# --- Compose ---
+composeBom              = "2024.12.01"
+composeCompiler         = "1.5.15"       # managed by Kotlin 2.x
+activityCompose         = "1.9.3"
+navigationCompose       = "2.8.5"
+hiltNavigationCompose   = "1.2.0"
+coil                    = "2.7.0"
+
+# --- Architecture ---
+lifecycle               = "2.8.7"
+coroutines              = "1.9.0"
+hilt                    = "2.53.1"
+
+# --- Networking ---
+retrofit                = "2.11.0"
+okhttp                  = "4.12.0"
+moshi                   = "1.15.2"
+
+# --- Local Storage ---
+room                    = "2.6.1"
+sqlcipher               = "4.6.1"
+datastoreProto          = "1.1.1"
+securityCrypto          = "1.1.0-alpha06"
+
+# --- Firebase ---
+firebaseBom             = "33.7.0"
+
+# --- Background ---
+workManager             = "2.10.0"
+
+# --- Testing ---
+junit                   = "4.13.2"
+junitExt                = "1.2.1"
+truth                   = "1.4.4"
+mockk                   = "1.13.13"
+turbine                 = "1.2.0"
+espresso                = "3.6.1"
+composeTest             = "1.7.6"
+testRunner              = "1.6.2"
+
+# --- Quality ---
+timber                  = "5.0.1"
+leakcanary              = "2.14"
+
+[libraries]
+# --- Compose BOM ---
+compose-bom                  = { group = "androidx.compose", name = "compose-bom", version.ref = "composeBom" }
+compose-ui                   = { group = "androidx.compose.ui", name = "ui" }
+compose-ui-tooling-preview   = { group = "androidx.compose.ui", name = "ui-tooling-preview" }
+compose-ui-tooling           = { group = "androidx.compose.ui", name = "ui-tooling" }
+compose-material3            = { group = "androidx.compose.material3", name = "material3" }
+compose-material-icons       = { group = "androidx.compose.material", name = "material-icons-extended" }
+compose-runtime              = { group = "androidx.compose.runtime", name = "runtime" }
+activity-compose             = { group = "androidx.activity", name = "activity-compose", version.ref = "activityCompose" }
+navigation-compose           = { group = "androidx.navigation", name = "navigation-compose", version.ref = "navigationCompose" }
+hilt-navigation-compose      = { group = "androidx.hilt", name = "hilt-navigation-compose", version.ref = "hiltNavigationCompose" }
+coil-compose                 = { group = "io.coil-kt", name = "coil-compose", version.ref = "coil" }
+
+# --- Lifecycle ---
+lifecycle-runtime-compose    = { group = "androidx.lifecycle", name = "lifecycle-runtime-compose", version.ref = "lifecycle" }
+lifecycle-viewmodel-compose  = { group = "androidx.lifecycle", name = "lifecycle-viewmodel-compose", version.ref = "lifecycle" }
+
+# --- Coroutines ---
+coroutines-core              = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-core", version.ref = "coroutines" }
+coroutines-android           = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-android", version.ref = "coroutines" }
+coroutines-play-services     = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-play-services", version.ref = "coroutines" }
+coroutines-test              = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "coroutines" }
+
+# --- Hilt ---
+hilt-android                 = { group = "com.google.dagger", name = "hilt-android", version.ref = "hilt" }
+hilt-compiler                = { group = "com.google.dagger", name = "hilt-compiler", version.ref = "hilt" }
+hilt-work                    = { group = "androidx.hilt", name = "hilt-work", version = "1.2.0" }
+hilt-work-compiler           = { group = "androidx.hilt", name = "hilt-compiler", version = "1.2.0" }
+
+# --- Networking ---
+retrofit                     = { group = "com.squareup.retrofit2", name = "retrofit", version.ref = "retrofit" }
+retrofit-moshi               = { group = "com.squareup.retrofit2", name = "converter-moshi", version.ref = "retrofit" }
+okhttp                       = { group = "com.squareup.okhttp3", name = "okhttp", version.ref = "okhttp" }
+okhttp-logging               = { group = "com.squareup.okhttp3", name = "logging-interceptor", version.ref = "okhttp" }
+moshi                        = { group = "com.squareup.moshi", name = "moshi-kotlin", version.ref = "moshi" }
+moshi-codegen                = { group = "com.squareup.moshi", name = "moshi-kotlin-codegen", version.ref = "moshi" }
+
+# --- Local Storage ---
+room-runtime                 = { group = "androidx.room", name = "room-runtime", version.ref = "room" }
+room-ktx                     = { group = "androidx.room", name = "room-ktx", version.ref = "room" }
+room-compiler                = { group = "androidx.room", name = "room-compiler", version.ref = "room" }
+room-testing                 = { group = "androidx.room", name = "room-testing", version.ref = "room" }
+sqlcipher                    = { group = "net.zetetic", name = "sqlcipher-android", version.ref = "sqlcipher" }
+datastore-proto              = { group = "androidx.datastore", name = "datastore", version.ref = "datastoreProto" }
+security-crypto              = { group = "androidx.security", name = "security-crypto", version.ref = "securityCrypto" }
+
+# --- Firebase ---
+firebase-bom                 = { group = "com.google.firebase", name = "firebase-bom", version.ref = "firebaseBom" }
+firebase-auth                = { group = "com.google.firebase", name = "firebase-auth-ktx" }
+firebase-firestore           = { group = "com.google.firebase", name = "firebase-firestore-ktx" }
+firebase-messaging           = { group = "com.google.firebase", name = "firebase-messaging-ktx" }
+firebase-storage             = { group = "com.google.firebase", name = "firebase-storage-ktx" }
+firebase-analytics           = { group = "com.google.firebase", name = "firebase-analytics-ktx" }
+firebase-crashlytics         = { group = "com.google.firebase", name = "firebase-crashlytics-ktx" }
+firebase-functions           = { group = "com.google.firebase", name = "firebase-functions-ktx" }
+firebase-appcheck            = { group = "com.google.firebase", name = "firebase-appcheck-playintegrity" }
+
+# --- Background ---
+work-runtime                 = { group = "androidx.work", name = "work-runtime-ktx", version.ref = "workManager" }
+work-testing                 = { group = "androidx.work", name = "work-testing", version.ref = "workManager" }
+
+# --- Testing ---
+junit                        = { group = "junit", name = "junit", version.ref = "junit" }
+junit-ext                    = { group = "androidx.test.ext", name = "junit", version.ref = "junitExt" }
+truth                        = { group = "com.google.truth", name = "truth", version.ref = "truth" }
+mockk                        = { group = "io.mockk", name = "mockk", version.ref = "mockk" }
+mockk-android                = { group = "io.mockk", name = "mockk-android", version.ref = "mockk" }
+turbine                      = { group = "app.cash.turbine", name = "turbine", version.ref = "turbine" }
+espresso                     = { group = "androidx.test.espresso", name = "espresso-core", version.ref = "espresso" }
+test-runner                  = { group = "androidx.test", name = "runner", version.ref = "testRunner" }
+hilt-testing                 = { group = "com.google.dagger", name = "hilt-android-testing", version.ref = "hilt" }
+
+# --- Quality ---
+timber                       = { group = "com.jakewharton.timber", name = "timber", version.ref = "timber" }
+leakcanary                   = { group = "com.squareup.leakcanary", name = "leakcanary-android", version.ref = "leakcanary" }
+
+[bundles]
+compose = [
+    "compose-ui",
+    "compose-ui-tooling-preview",
+    "compose-material3",
+    "compose-material-icons",
+    "compose-runtime",
+    "activity-compose",
+    "navigation-compose",
+    "hilt-navigation-compose",
+    "lifecycle-runtime-compose",
+    "lifecycle-viewmodel-compose",
+    "coil-compose"
+]
+firebase = [
+    "firebase-auth",
+    "firebase-firestore",
+    "firebase-messaging",
+    "firebase-storage",
+    "firebase-analytics",
+    "firebase-crashlytics",
+    "firebase-functions",
+    "firebase-appcheck"
+]
+networking = [
+    "retrofit",
+    "retrofit-moshi",
+    "okhttp",
+    "okhttp-logging",
+    "moshi"
+]
+room = [
+    "room-runtime",
+    "room-ktx"
+]
+testing-unit = [
+    "junit",
+    "truth",
+    "mockk",
+    "coroutines-test",
+    "turbine"
+]
+testing-android = [
+    "junit-ext",
+    "mockk-android",
+    "espresso",
+    "test-runner",
+    "hilt-testing",
+    "work-testing",
+    "room-testing"
+]
+
+[plugins]
+android-application  = { id = "com.android.application", version.ref = "agp" }
+android-library      = { id = "com.android.library", version.ref = "agp" }
+kotlin-android       = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
+kotlin-compose       = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+ksp                  = { id = "com.google.devtools.ksp", version.ref = "ksp" }
+hilt                 = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }
+google-services      = { id = "com.google.gms.google-services", version = "4.4.2" }
+firebase-crashlytics-plugin = { id = "com.google.firebase.crashlytics", version = "3.0.2" }

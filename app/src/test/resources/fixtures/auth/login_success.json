@@ -1,0 +1,22 @@
+{
+  "user": {
+    "id": "user-1",
+    "email": "user@example.com",
+    "first_name": "Ivan",
+    "last_name": "Petrov",
+    "middle_name": "Ivanovich",
+    "role": "student",
+    "university_id": "uni-1",
+    "profile_description": "Backend profile",
+    "profile_image_url": "https://example.com/avatar.png",
+    "social_links": [
+      {
+        "platform": "telegram",
+        "url": "https://t.me/yasno"
+      }
+    ]
+  },
+  "access_token": "access-token-1",
+  "refresh_token": "refresh-token-1",
+  "expires_in": 3600
+}

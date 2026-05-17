@@ -1,0 +1,539 @@
+{
+  "project_name": "ЯСНО (Я + СНО)",
+  "summary": "Мобильное Android-приложение для эффективной коммуникации студенческих научных обществ (СНО) России: поиск и регистрация на научные мероприятия, управление СНО, профили участников и push-уведомления.",
+  "business_goals": [
+    "Создать единую цифровую платформу для студенческих научных обществ России",
+    "Упростить организацию и участие в научных мероприятиях (конференции, семинары, мастер-классы)",
+    "Обеспечить межвузовское взаимодействие между СНО разных образовательных учреждений",
+    "Популяризировать науку среди студентов через удобный мобильный инструмент",
+    "Предоставить руководителям СНО инструменты для управления сообществом и модерации мероприятий"
+  ],
+  "platform": "android",
+  "min_sdk": 24,
+  "target_sdk": 34,
+  "language": "Kotlin",
+  "ui_toolkit": "XML (ConstraintLayout) — рекомендуется миграция на Jetpack Compose",
+  "user_personas": [
+    {
+      "role": "student",
+      "key_needs": [
+        "Просмотр и поиск научных мероприятий с фильтрацией по дате, теме, месту",
+        "Регистрация на мероприятия через форму заявки",
+        "Поиск контактов руководителей СНО",
+        "Подача заявки на вступление в СНО",
+        "Получение push-уведомлений о новых мероприятиях",
+        "Просмотр профилей других участников"
+      ]
+    },
+    {
+      "role": "member",
+      "key_needs": [
+        "Создание карточек мероприятий (подача заявки на модерацию)",
+        "Отслеживание активности участников СНО",
+        "Хранение информации об участниках мероприятий",
+        "Просмотр списка активных мероприятий",
+        "Управление личным профилем с соцсетями"
+      ]
+    },
+    {
+      "role": "leader",
+      "key_needs": [
+        "Модерация заявок на мероприятия (одобрение/отклонение)",
+        "Управление составом СНО (добавление/удаление участников)",
+        "Создание и редактирование мероприятий через админ-панель",
+        "Просмотр архива мероприятий и отчётности",
+        "Управление страницей СНО (описание, соцсети, логотип)"
+      ]
+    }
+  ],
+  "functional_requirements": [
+    {
+      "id": "FR-1",
+      "title": "Регистрация пользователя",
+      "description": "Регистрация нового пользователя с вводом ФИО, email и пароля. Валидация имени регулярным выражением (первая заглавная, мин. 2 символа, кириллица/латиница). Сохранение профиля в Firestore с uid.",
+      "priority": "high",
+      "acceptance_criteria": [
+        "Пользователь может зарегистрироваться через email/пароль",
+        "Валидация ФИО по regex: ^[А-ЯЁA-Z][а-яёa-zA-Z\\-]{1,}$",
+        "При успешной регистрации создаётся документ в коллекции users с uid",
+        "При существующем email — сообщение 'Пользователь уже существует'",
+        "Поля: email, firstName, lastName, middleName, university, sno, profileDescription"
+      ],
+      "source_ref": "Дипл.docx: §3.3 Листинг 3-4, obilka.MOV: экран регистрации"
+    },
+    {
+      "id": "FR-2",
+      "title": "Авторизация пользователя",
+      "description": "Вход по email/пароль через Firebase Authentication. Поддержка Google Sign-In. Ссылка 'Зарегистрироваться' для новых пользователей.",
+      "priority": "high",
+      "acceptance_criteria": [
+        "Вход по email + пароль через Firebase Auth",
+        "Кнопка 'Sign in with Google' для OAuth-авторизации",
+        "При неверных данных — Toast 'Неверный логин или пароль'",
+        "После успешного входа — переход на главный экран",
+        "Ссылка 'Нет аккаунта? Зарегистрироваться' ведёт на экран регистрации"
+      ],
+      "source_ref": "Дипл.docx: §3.3, §3.4, obilka.MOV: frame_003–frame_015"
+    },
+    {
+      "id": "FR-3",
+      "title": "Авторизация администратора (руководителя СНО)",
+      "description": "Отдельный вход через админ-панель (AdminLoginActivity). После базовой аутентификации — серверная проверка роли через Cloud Function checkAdminRole. При несоответствии роли — автоматический signOut.",
+      "priority": "high",
+      "acceptance_criteria": [
+        "Отдельная точка входа 'Я организатор. Вход' на welcome-экране",
+        "Серверная проверка роли через Firebase Cloud Functions",
+        "При подтверждении роли admin — переход в AdminPanelActivity",
+        "При отказе — signOut + сообщение 'Доступ запрещён'",
+        "Роль не проверяется только на клиенте"
+      ],
+      "source_ref": "Дипл.docx: §3.4 Листинг (AdminLoginActivity), obilka.MOV: frame_002 welcome-экран"
+    },
+    {
+      "id": "FR-4",
+      "title": "Главный экран с лентой мероприятий",
+      "description": "Главный экран отображает имя пользователя с аватаром, горизонтальный карусельный баннер мероприятий (автопрокрутка), секцию 'Популярные мероприятия' с вертикальным списком карточек мероприятий. Нижняя навигация из 4 табов.",
+      "priority": "high",
+      "acceptance_criteria": [
+        "Отображается аватар и имя текущего пользователя",
+        "Горизонтальная карусель баннеров мероприятий с автопрокруткой",
+        "Секция 'Популярные мероприятия' со ссылкой 'Все'",
+        "Карточка мероприятия: баннер, название, дата, университет",
+        "Bottom Navigation: Главная, Поиск, Календарь, Уведомления"
+      ],
+      "source_ref": "Дипл.docx: §2.2.4 Рис. 23-24, obilka.MOV: frame_018–frame_022"
+    },
+    {
+      "id": "FR-5",
+      "title": "Создание мероприятия",
+      "description": "Форма-конструктор мероприятий с полями: название, описание, дата/время начала и окончания, место, формат (онлайн/офлайн), ссылка на трансляцию, категория, теги, дедлайн регистрации, тип мероприятия. Выбор даты через DatePickerDialog + TimePickerDialog. Сохранение в коллекцию events Firestore.",
+      "priority": "high",
+      "acceptance_criteria": [
+        "Форма содержит все 19 атрибутов класса Мероприятие",
+        "Обязательные поля: название, дата начала, дата окончания",
+        "Выбор даты/времени через системные DatePicker/TimePicker",
+        "Формат даты: yyyy-MM-dd HH:mm",
+        "Switch для онлайн/офлайн формата",
+        "При сохранении — асинхронная запись в Firestore collection('events')",
+        "После создания — заявка уходит на модерацию (ApprovalStatus = 'pending')"
+      ],
+      "source_ref": "Дипл.docx: §3.2 Листинг 4 (setupDateTimePickers, saveEvent), §2.2.5 класс Мероприятия"
+    },
+    {
+      "id": "FR-6",
+      "title": "Регистрация на мероприятие",
+      "description": "Пользователь подаёт заявку на участие в мероприятии. Заявка сохраняется в коллекцию applications с полями: userId, eventId, userName, contactInfo, status='pending', timestamp. Организатор получает уведомление.",
+      "priority": "high",
+      "acceptance_criteria": [
+        "Кнопка регистрации на карточке мероприятия",
+        "Заявка сохраняется в Firestore collection('applications')",
+        "Статус заявки по умолчанию: 'pending'",
+        "Timestamp генерируется сервером (FieldValue.serverTimestamp)",
+        "Toast 'Заявка успешно отправлена' при успехе"
+      ],
+      "source_ref": "Дипл.docx: §3.3 Листинг (applicationData)"
+    },
+    {
+      "id": "FR-7",
+      "title": "Модерация заявок на мероприятия",
+      "description": "Организатор видит список заявок в реальном времени через addSnapshotListener. Может одобрить (approved) или отклонить (rejected) заявку. Статус обновляется через update(). Участник получает push-уведомление о результате.",
+      "priority": "high",
+      "acceptance_criteria": [
+        "Список заявок обновляется в реальном времени (SnapshotListener)",
+        "Заявки фильтруются по eventId",
+        "Организатор может одобрить или отклонить заявку",
+        "Статус обновляется в Firestore через update('status', newStatus)",
+        "Участнику отправляется push-уведомление через FCM"
+      ],
+      "source_ref": "Дипл.docx: §3.3 Листинги (addSnapshotListener, update status)"
+    },
+    {
+      "id": "FR-8",
+      "title": "Профиль пользователя",
+      "description": "Экран 'Профиль учёного': аватар, ФИО, email, ID, секция 'О себе', привязка к СНО, ссылки на соцсети (Telegram, VK). Кнопка настроек для редактирования.",
+      "priority": "high",
+      "acceptance_criteria": [
+        "Отображение: аватар, ФИО, email, ID пользователя",
+        "Секция 'О себе' с описанием",
+        "Секция 'Научное общество' с привязкой к СНО",
+        "Секция 'Социальные сети' с кликабельными иконками Telegram/VK",
+        "Кнопка-шестерёнка для перехода в настройки профиля"
+      ],
+      "source_ref": "Дипл.docx: §2.2.4 Рис. 27, obilka.MOV: frame_024–frame_027"
+    },
+    {
+      "id": "FR-9",
+      "title": "Редактирование профиля",
+      "description": "Форма редактирования: фамилия, имя, отчество, аватар (загрузка через Firebase Storage), описание профиля, email, пароль.",
+      "priority": "medium",
+      "acceptance_criteria": [
+        "Поля: фамилия, имя, отчество, описание профиля, email, пароль",
+        "Загрузка/обновление аватара через кнопку 'Обновить аватар'",
+        "Аватар сохраняется в Firebase Storage",
+        "Данные обновляются в Firestore документе users/{uid}",
+        "Валидация полей перед сохранением"
+      ],
+      "source_ref": "Дипл.docx: §2.2.2 класс Студент (UpdateProfileInfo), obilka.MOV: frame_027–frame_029"
+    },
+    {
+      "id": "FR-10",
+      "title": "Профиль и управление СНО",
+      "description": "Страница СНО: название, описание, университет, руководитель, количество участников и мероприятий, соцсети, логотип. Руководитель может управлять составом членов.",
+      "priority": "medium",
+      "acceptance_criteria": [
+        "Отображение всех 9 атрибутов класса СНО",
+        "Список участников с ролями (председатель, зам, секретарь)",
+        "Кнопка 'Вступить' для подачи заявки на членство",
+        "Руководитель может добавлять/удалять членов (ManageMembers)",
+        "Просмотр архива мероприятий СНО (ViewEventArchive)"
+      ],
+      "source_ref": "Дипл.docx: §2.2.6 класс СНО, §2.2.4 Рис. 27"
+    },
+    {
+      "id": "FR-11",
+      "title": "Push-уведомления",
+      "description": "Система уведомлений через Firebase Cloud Messaging для информирования участников о новых мероприятиях, изменениях статусов заявок и обновлениях.",
+      "priority": "medium",
+      "acceptance_criteria": [
+        "Уведомления о новых мероприятиях в подписанных СНО",
+        "Уведомления об одобрении/отклонении заявки на мероприятие",
+        "Уведомления об одобрении/отклонении заявки на вступление в СНО",
+        "Таб уведомлений в bottom navigation (иконка конверта)"
+      ],
+      "source_ref": "Дипл.docx: §2.1 диаграмма компонентов, §3.3"
+    },
+    {
+      "id": "FR-12",
+      "title": "Поиск и фильтрация мероприятий",
+      "description": "Поиск мероприятий по названию, категории, тегам. Фильтрация по дате, месту проведения, формату (онлайн/офлайн), университету.",
+      "priority": "medium",
+      "acceptance_criteria": [
+        "Таб поиска в bottom navigation (иконка лупы)",
+        "Текстовый поиск по названию и описанию",
+        "Фильтры: дата, категория, формат, университет",
+        "Результаты отображаются в виде карточек мероприятий"
+      ],
+      "source_ref": "Дипл.docx: Приложение А — ТЗ §Требования к функциональным характеристикам"
+    },
+    {
+      "id": "FR-13",
+      "title": "Архив мероприятий",
+      "description": "Просмотр завершённых мероприятий, переведённых в архив (ArchiveStatus=true). Доступен организаторам и руководителям СНО.",
+      "priority": "low",
+      "acceptance_criteria": [
+        "Архив доступен из админ-панели",
+        "Отображение прошедших мероприятий с полной информацией",
+        "Фильтрация архива по дате и СНО"
+      ],
+      "source_ref": "Дипл.docx: §2.2.5 класс Мероприятия (ViewEventArchive, ArchiveStatus)"
+    },
+    {
+      "id": "FR-14",
+      "title": "Смена пароля",
+      "description": "Пользователь может изменить пароль через настройки профиля.",
+      "priority": "low",
+      "acceptance_criteria": [
+        "Поле ввода нового пароля в экране редактирования профиля",
+        "Валидация сложности пароля",
+        "Обновление через Firebase Auth ChangePassword"
+      ],
+      "source_ref": "Дипл.docx: §2.2.1 класс Пользователь (ChangePassword)"
+    }
+  ],
+  "nonfunctional_requirements": [
+    {
+      "id": "NFR-1",
+      "title": "Минимальная версия Android",
+      "metric": "API level",
+      "target": "Android 7.0 (API 24) и выше"
+    },
+    {
+      "id": "NFR-2",
+      "title": "Минимальные аппаратные требования",
+      "metric": "RAM / Storage",
+      "target": "RAM >= 2 ГБ, свободное место >= 100 МБ"
+    },
+    {
+      "id": "NFR-3",
+      "title": "Поддержка экранов",
+      "metric": "Resolution",
+      "target": "От 720x1280 пикселей, адаптивный дизайн"
+    },
+    {
+      "id": "NFR-4",
+      "title": "Синхронизация данных в реальном времени",
+      "metric": "Latency",
+      "target": "Обновление данных через Firestore SnapshotListener < 2 секунд"
+    },
+    {
+      "id": "NFR-5",
+      "title": "Оффлайн-доступ",
+      "metric": "Availability",
+      "target": "Минимальный функционал доступен без интернета благодаря Firestore offline cache"
+    },
+    {
+      "id": "NFR-6",
+      "title": "Безопасность аутентификации",
+      "metric": "Security",
+      "target": "Firebase Auth + серверная проверка ролей через Cloud Functions, Firestore Security Rules для разграничения доступа"
+    },
+    {
+      "id": "NFR-7",
+      "title": "Мониторинг и аналитика",
+      "metric": "Observability",
+      "target": "Firebase Analytics для поведения пользователей, Firebase Crashlytics для мониторинга сбоев"
+    },
+    {
+      "id": "NFR-8",
+      "title": "Тестирование",
+      "metric": "Quality",
+      "target": "Автоматические Robo-тесты и инструментальные тесты через Firebase Test Lab"
+    }
+  ],
+  "data_entities": [
+    {
+      "name": "User",
+      "firestore_collection": "users",
+      "fields": [
+        {"name": "uid", "type": "String", "required": true, "description": "Firebase Auth UID, используется как document ID"},
+        {"name": "email", "type": "String", "required": true},
+        {"name": "firstName", "type": "String", "required": true},
+        {"name": "lastName", "type": "String", "required": true},
+        {"name": "middleName", "type": "String", "required": false},
+        {"name": "role", "type": "String", "required": true, "description": "student | member | leader"},
+        {"name": "university", "type": "String", "required": false},
+        {"name": "scientificSupervisorId", "type": "String", "required": false},
+        {"name": "sno", "type": "String", "required": false},
+        {"name": "profileDescription", "type": "String", "required": false},
+        {"name": "profileImageURL", "type": "String", "required": false},
+        {"name": "socialLinks", "type": "Array<String>", "required": false},
+        {"name": "gender", "type": "String", "required": false},
+        {"name": "dateOfBirth", "type": "Timestamp", "required": false}
+      ]
+    },
+    {
+      "name": "Event",
+      "firestore_collection": "events",
+      "fields": [
+        {"name": "eventId", "type": "String", "required": true, "description": "Auto-generated document ID"},
+        {"name": "title", "type": "String", "required": true},
+        {"name": "description", "type": "String", "required": false},
+        {"name": "startDateTime", "type": "String", "required": true, "description": "yyyy-MM-dd HH:mm"},
+        {"name": "endDateTime", "type": "String", "required": true},
+        {"name": "location", "type": "String", "required": false},
+        {"name": "isOnline", "type": "Boolean", "required": true},
+        {"name": "onlineLink", "type": "String", "required": false},
+        {"name": "organizerID", "type": "String", "required": true},
+        {"name": "organizerName", "type": "String", "required": true},
+        {"name": "status", "type": "String", "required": true, "description": "Запланировано | В процессе | Завершено | Отменено"},
+        {"name": "category", "type": "String", "required": false},
+        {"name": "tags", "type": "Array<String>", "required": false},
+        {"name": "registrationDeadline", "type": "String", "required": false},
+        {"name": "eventType", "type": "String", "required": false, "description": "открытое | закрытое | внутреннее"},
+        {"name": "approvalStatus", "type": "String", "required": true, "description": "pending | approved | rejected"},
+        {"name": "archiveStatus", "type": "Boolean", "required": true, "description": "true = в архиве"},
+        {"name": "snoId", "type": "String", "required": true},
+        {"name": "bannerImageURL", "type": "String", "required": false}
+      ]
+    },
+    {
+      "name": "SNO",
+      "firestore_collection": "sno",
+      "fields": [
+        {"name": "id", "type": "String", "required": true},
+        {"name": "fullName", "type": "String", "required": true},
+        {"name": "descriptionEvent", "type": "String", "required": false},
+        {"name": "university", "type": "String", "required": true},
+        {"name": "headId", "type": "String", "required": true},
+        {"name": "numberOfMembers", "type": "Integer", "required": true},
+        {"name": "numberOfEvents", "type": "Integer", "required": true},
+        {"name": "socialLinks", "type": "Array<String>", "required": false},
+        {"name": "profileImageURL", "type": "String", "required": false}
+      ]
+    },
+    {
+      "name": "Application",
+      "firestore_collection": "applications",
+      "fields": [
+        {"name": "applicationId", "type": "String", "required": true},
+        {"name": "userId", "type": "String", "required": true},
+        {"name": "eventId", "type": "String", "required": true},
+        {"name": "userName", "type": "String", "required": true},
+        {"name": "contactInfo", "type": "String", "required": false},
+        {"name": "status", "type": "String", "required": true, "description": "pending | approved | rejected"},
+        {"name": "timestamp", "type": "Timestamp", "required": true, "description": "FieldValue.serverTimestamp()"}
+      ]
+    }
+  ],
+  "ui_screens": [
+    {
+      "id": "screen_splash",
+      "title": "Splash Screen",
+      "elements": ["Android logo animation", "ЯСНО logo fade-in"],
+      "source_ref": "obilka.MOV: frame_000–frame_001"
+    },
+    {
+      "id": "screen_welcome",
+      "title": "Welcome / Onboarding",
+      "elements": ["Logo ЯСНО", "Tagline text", "Button 'Начать'", "Link 'Я организатор. Вход'"],
+      "source_ref": "obilka.MOV: frame_002"
+    },
+    {
+      "id": "screen_login",
+      "title": "Вход (Login)",
+      "elements": ["Title 'Вход'", "Subtitle welcome text", "EditText email", "EditText password", "Button 'Вход'", "Button 'Sign in with Google'", "Link 'Нет аккаунта? Зарегистрироваться'"],
+      "source_ref": "Дипл.docx: §2.2.4 Рис. 23, obilka.MOV: frame_003–frame_015"
+    },
+    {
+      "id": "screen_signup",
+      "title": "Регистрация (Sign Up)",
+      "elements": ["EditText firstName", "EditText lastName", "EditText middleName", "EditText email", "EditText password", "Button 'Зарегистрироваться'"],
+      "source_ref": "Дипл.docx: §3.1 SingUpActivity.xml, §3.3 Листинг 4"
+    },
+    {
+      "id": "screen_admin_login",
+      "title": "Вход администратора",
+      "elements": ["EditText email", "EditText password", "Button 'Войти'"],
+      "source_ref": "Дипл.docx: §3.4 AdminLoginActivity"
+    },
+    {
+      "id": "screen_home",
+      "title": "Главная страница",
+      "elements": ["User avatar + name header", "Horizontal event banner carousel (ViewPager2)", "Section 'Популярные мероприятия' + link 'Все'", "Vertical list of EventCards (RecyclerView)", "BottomNavigationView (4 tabs: home, search, calendar, notifications)"],
+      "source_ref": "Дипл.docx: §2.2.4 Рис. 24, obilka.MOV: frame_018–frame_022"
+    },
+    {
+      "id": "screen_event_detail",
+      "title": "Карточка мероприятия (детали)",
+      "elements": ["Banner image", "Title", "Description", "Date/time", "Location / Online link", "Organizer info", "Category + Tags", "Button 'Зарегистрироваться'", "Status badge"],
+      "source_ref": "Дипл.docx: §2.2.5 класс Мероприятия (19 атрибутов)"
+    },
+    {
+      "id": "screen_event_create",
+      "title": "Конструктор мероприятий",
+      "elements": ["EditText title", "EditText description", "DateTimePicker start", "DateTimePicker end", "EditText location", "Switch isOnline", "EditText onlineLink", "Spinner category", "EditText tags", "DateTimePicker registrationDeadline", "Spinner eventType", "Button 'Сохранить'"],
+      "source_ref": "Дипл.docx: §2.2.4 Рис. 26, §3.2"
+    },
+    {
+      "id": "screen_admin_panel",
+      "title": "Административная панель",
+      "elements": ["Menu: Мероприятия", "Menu: Списки участников", "Menu: Настройки пользователей", "Menu: Личный кабинет СНО", "Menu: Архив мероприятий"],
+      "source_ref": "Дипл.docx: §2.2.4 Рис. 25"
+    },
+    {
+      "id": "screen_applications_list",
+      "title": "Список заявок на мероприятие",
+      "elements": ["RecyclerView with ApplicationModel items", "Button 'Одобрить'", "Button 'Отклонить'", "Real-time updates via SnapshotListener"],
+      "source_ref": "Дипл.docx: §3.3 (addSnapshotListener)"
+    },
+    {
+      "id": "screen_profile",
+      "title": "Профиль учёного",
+      "elements": ["Avatar", "Full name", "Email", "User ID", "Section 'О себе'", "Section 'Научное общество' with SNO link", "Section 'Социальные сети' (Telegram, VK icons)", "Settings gear button"],
+      "source_ref": "Дипл.docx: §2.2.4 Рис. 27, obilka.MOV: frame_024–frame_027"
+    },
+    {
+      "id": "screen_profile_edit",
+      "title": "Редактирование профиля",
+      "elements": ["EditText lastName", "EditText firstName", "EditText middleName", "Avatar preview + 'Обновить аватар' button", "EditText profileDescription", "EditText email", "EditText password"],
+      "source_ref": "obilka.MOV: frame_027–frame_029"
+    },
+    {
+      "id": "screen_sno_profile",
+      "title": "Профиль СНО",
+      "elements": ["SNO logo", "Full name", "University", "Description", "Members count", "Events count", "Members list (chairman, deputy, secretary)", "Social links", "Button 'Вступить'", "Button 'Мероприятия'"],
+      "source_ref": "Дипл.docx: §2.2.4 Рис. 27, §2.2.6 класс СНО"
+    },
+    {
+      "id": "screen_search",
+      "title": "Поиск мероприятий",
+      "elements": ["SearchView", "Filter chips (date, category, format, university)", "RecyclerView results"],
+      "source_ref": "Дипл.docx: Приложение А — ТЗ, obilka.MOV: bottom nav tab 2"
+    },
+    {
+      "id": "screen_notifications",
+      "title": "Уведомления",
+      "elements": ["List of notification items", "Notification type icon", "Title + body text", "Timestamp"],
+      "source_ref": "obilka.MOV: bottom nav tab 4 (envelope icon)"
+    }
+  ],
+  "third_party_services": [
+    "Firebase Authentication (email/password + Google Sign-In)",
+    "Firebase Cloud Firestore (NoSQL database)",
+    "Firebase Cloud Messaging (push-уведомления)",
+    "Firebase Storage (аватары, баннеры мероприятий)",
+    "Firebase Cloud Functions (серверная проверка ролей — checkAdminRole)",
+    "Firebase Analytics (поведенческая аналитика)",
+    "Firebase Crashlytics (мониторинг сбоев)",
+    "Firebase Test Lab (автоматическое тестирование)",
+    "Google Sign-In API"
+  ],
+  "deprecated_or_obsolete_items": [
+    {
+      "item": "XML-based UI (Activity + XML layouts)",
+      "reason": "Устарело. Рекомендуется Jetpack Compose для нового кода. XML допустим при поддержке legacy, но не для greenfield-проекта.",
+      "source": "Дипл.docx: §1 выбор инструментов (XML), §3.1"
+    },
+    {
+      "item": "Activity-per-screen архитектура (отдельные Activity для каждого экрана)",
+      "reason": "Устарело. Рекомендуется Single Activity + Navigation Component / Compose Navigation.",
+      "source": "Дипл.docx: §3.4 — AdminLoginActivity, AdminAuthActivity, LoginUserActivity, SingUpActivity и т.д."
+    },
+    {
+      "item": "HashMap для данных Firestore вместо data class",
+      "reason": "Небезопасно и не типизировано. Использовать @Keep data class + Firestore toObject().",
+      "source": "Дипл.docx: §3.2 Листинг (hashMapOf для eventData), §3.3 Листинг (hashMapOf для userMap, applicationData)"
+    },
+    {
+      "item": "Прямые вызовы Firestore из Activity без Repository/ViewModel",
+      "reason": "Нарушает Clean Architecture и MVVM. Вся логика работы с данными должна быть в Repository, управляться через ViewModel с Coroutines/Flow.",
+      "source": "Дипл.docx: §3.2, §3.3, §3.4 — все Firestore вызовы напрямую из Activity"
+    },
+    {
+      "item": "addOnSuccessListener / addOnFailureListener без Coroutines",
+      "reason": "Callback-based API. Рекомендуется kotlinx-coroutines-play-services (.await()) для structured concurrency.",
+      "source": "Дипл.docx: §3.2 Листинг 2, §3.3 все листинги"
+    },
+    {
+      "item": "Toast для обратной связи пользователю",
+      "reason": "Устарело для Material Design 3. Использовать Snackbar или Compose-based feedback.",
+      "source": "Дипл.docx: все листинги — Toast.makeText(...)"
+    },
+    {
+      "item": "Widget.AppCompat.Button стиль",
+      "reason": "Устарело. Рекомендуется Material3 (MaterialButton / Compose Button).",
+      "source": "Дипл.docx: §3.1 Листинг 1 (MyButtonStyle parent=Widget.AppCompat.Button)"
+    },
+    {
+      "item": "Отсутствие Dependency Injection",
+      "reason": "Без DI код не тестируемый. Рекомендуется Hilt для всего проекта.",
+      "source": "Дипл.docx: весь код — прямое создание объектов без DI"
+    },
+    {
+      "item": "Хранение пароля в EditText экрана редактирования профиля",
+      "reason": "Небезопасно. Пароль не должен отображаться/храниться на экране профиля. Смена пароля — отдельный flow через Firebase Auth.",
+      "source": "obilka.MOV: frame_028–frame_029 (поле 'Пароль' в edit profile)"
+    },
+    {
+      "item": "Отсутствие ProGuard/R8 конфигурации",
+      "reason": "Без обфускации и минификации APK уязвим к реверс-инжинирингу.",
+      "source": "Дипл.docx: не упоминается"
+    },
+    {
+      "item": "Некорректные имена файлов (SingUpActivity вместо SignUpActivity)",
+      "reason": "Опечатка в именах классов. Нарушает code conventions.",
+      "source": "Дипл.docx: §3.1, §3.3 (SingUpActivity, SingUpUserAcrivity)"
+    },
+    {
+      "item": "Log.d/Log.e с hardcoded тегами в production-коде",
+      "reason": "Логи не должны попадать в release-сборку. Использовать Timber с отключением в release.",
+      "source": "Дипл.docx: все листинги — Log.d('AuthDebug',...), Log.e('EventDebug',...)"
+    },
+    {
+      "item": "Листинги с дублирующимися/ошибочными подписями",
+      "reason": "В дипломе все листинги после первого названы 'Листинг 4 – SingUpUserAcrivity: Обработка регистрации' независимо от содержания. Это артефакт оформления, игнорировать.",
+      "source": "Дипл.docx: §3.2–§3.4 (все листинги имеют одинаковое название)"
+    }
+  ],
+  "notes": "Источники анализа: (1) Дипл.docx — полный текст ВКР Димитренко М.А. (Московский Политехнический университет, 2025), включая аннотацию, главы 1-3, ТЗ в Приложении А, все листинги кода и описания классов/UML-диаграмм. (2) obilka.MOV — 4-минутная видеозапись работы приложения на эмуляторе Android Studio, демонстрирующая: splash → welcome → login (email mardim7@mail.ru) → home feed с каруселью и карточками мероприятий → профиль учёного → соцсети (Telegram/VK) → редактирование профиля. Название приложения 'ЯСНО' = игра слов 'Я' + 'СНО'. Фирменный стиль: тёмная тема, зелёный акцент (#4CAF50-подобный), серые карточки, шрифт P22 Constructivist Cyrillic для логотипа. Bottom Navigation содержит 4 таба. В видео видно реальные мероприятия: 'XV Национальная научно-техническая конференция', 'Закрытие Студенческой научной конференции (СНК 2025)', 'Наука в фотографиях', 'Всероссийская научно-практическая конференция Наука-общество-технологии 2025'. Все привязаны к 'Московский Политех'."
+}

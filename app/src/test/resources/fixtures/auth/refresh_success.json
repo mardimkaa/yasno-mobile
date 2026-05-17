@@ -1,0 +1,5 @@
+{
+  "access_token": "access-token-refreshed",
+  "refresh_token": "refresh-token-refreshed",
+  "expires_in": 3600
+}

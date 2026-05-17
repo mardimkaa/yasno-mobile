@@ -1,0 +1,3 @@
+-- Optional local development seed.
+-- Apply manually after Flyway migrations on non-production databases only.
+-- Intentionally empty. Add project-approved seed data here only when needed.

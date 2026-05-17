@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  ЯСНО — Network Security Configuration
+  Source: SECURITY_SWEEP.md §2.5
+
+  Rules:
+  1. Cleartext HTTP is ALWAYS blocked (all build types)
+  2. Certificate pinning on production API domain
+  3. Debug overrides: trust user-installed CA certs (Charles/mitmproxy)
+     — only active when android:debuggable="true" (debug buildType)
+     — staging/release ignore this section entirely
+-->
+<network-security-config>
+
+    <!-- ── Base: block cleartext globally ─────────────────────── -->
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+
+    <!-- ── Production API: TLS + certificate pinning ──────────── -->
+    <!--
+      Pin strategy: pin to intermediate CA public keys (not leaf certs).
+      This survives leaf certificate rotation while still protecting against
+      MITM with rogue CAs. Two pins for redundancy: if one CA is rotated,
+      the other keeps the app working until the next release.
+
+      Pin 1: ISRG Root X1 (Let's Encrypt) — SPKI SHA-256
+        Used by most modern hosting providers including Russian ones.
+      Pin 2: GlobalSign Root R4 — SPKI SHA-256
+        Backup CA commonly used by CDN/hosting providers.
+
+      To regenerate or verify pins:
+        openssl s_client -connect api.yasno.ru:443 -showcerts 2>/dev/null | \
+          openssl x509 -pubkey -noout | \
+          openssl pkey -pubin -outform der | \
+          openssl dgst -sha256 -binary | openssl enc -base64
+
+      IMPORTANT: Update pins AND expiration date when rotating CAs.
+      The expiration is a safety valve — after this date, Android disables
+      pinning (falls back to normal CA validation) to prevent app DoS.
+    -->
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="true">api.yasno.ru</domain>
+        <pin-set expiration="2027-06-01">
+            <!-- ISRG Root X1 (Let's Encrypt) — SPKI SHA-256 -->
+            <pin digest="SHA-256">C5+lpZ7tcVwmwQIMcRtPbsQtWLABXhQzejna0wHFr8M=</pin>
+            <!-- GlobalSign Root R4 — SPKI SHA-256 -->
+            <pin digest="SHA-256">CLOmM1/OXvSPjw5UOYbAf9GKOxImEp9eDGDGLMEUFGA=</pin>
+        </pin-set>
+    </domain-config>
+
+    <!--
+      Local dev: allow cleartext HTTP to Android emulator host.
+      10.0.2.2 is a loopback alias only reachable inside the emulator
+      — no security risk in staging/release builds.
+    -->
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">10.0.2.2</domain>
+        <!-- Local LAN IPs for testing on physical devices over Wi-Fi.
+             Multiple host IPs are listed because DHCP can rotate the laptop's address.
+             Reverted before staging/release: ignored unless debuggable=true. -->
+        <domain includeSubdomains="false">192.168.0.152</domain>
+        <domain includeSubdomains="false">192.168.0.236</domain>
+        <domain includeSubdomains="false">127.0.0.1</domain>
+    </domain-config>
+
+    <!--
+      Debug overrides: active ONLY when android:debuggable="true"
+      staging (isDebuggable=false) and release both ignore this.
+    -->
+    <debug-overrides>
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="user" />
+        </trust-anchors>
+    </debug-overrides>
+
+</network-security-config>

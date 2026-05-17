@@ -1,0 +1,19 @@
+[
+  {
+    "id": "application-1",
+    "user_id": "user-1",
+    "user_name": "Иван Петров",
+    "event_id": "event-1",
+    "status": "PENDING",
+    "created_at": "2026-05-01T10:00:00Z"
+  },
+  {
+    "id": "application-2",
+    "user_id": "user-2",
+    "first_name": "Анна",
+    "last_name": "Смирнова",
+    "event_id": "event-1",
+    "status": "PENDING",
+    "created_at": "2026-05-01T11:00:00Z"
+  }
+]

@@ -1,0 +1,143 @@
+[
+  {
+    "id": "AUDIT-01",
+    "severity": "CRITICAL",
+    "file": "SingUpActivity.xml / styles.xml",
+    "location": "Дипл.docx §3.1, Листинг 1, para [482–487]",
+    "code_original": "<style name=\"MyButtonStyle\" parent=\"Widget.AppCompat.Button\">\n    <item name=\"android:background\">@drawable/green_btn</item>\n    <item name=\"android:textColor\">@color/black</item>\n    <item name=\"android:textSize\">18sp</item>\n    <item name=\"android:textStyle\">bold</item>\n    <item name=\"android:textAllCaps\">false</item>\n</style>",
+    "problem": "Widget.AppCompat.Button — deprecated parent in Material3. android:background вместо Material button theming ломает ripple, elevation, state-list. Hardcoded textSize не масштабируется по accessibility.",
+    "replacement": "Material3 Button style (Widget.Material3.Button) или Jetpack Compose MaterialTheme.typography",
+    "patch": "<style name=\"MyButtonStyle\" parent=\"Widget.Material3.Button\">\n    <item name=\"backgroundTint\">@color/green_500</item>\n    <item name=\"android:textColor\">@color/black</item>\n    <item name=\"android:textAppearance\">?attr/textAppearanceLabelLarge</item>\n    <item name=\"android:textAllCaps\">false</item>\n</style>",
+    "compose_replacement": "@Composable\nfun YasnoButton(text: String, onClick: () -> Unit) {\n    Button(\n        onClick = onClick,\n        colors = ButtonDefaults.buttonColors(\n            containerColor = YasnoGreen\n        )\n    ) { Text(text, style = MaterialTheme.typography.labelLarge) }\n}"
+  },
+  {
+    "id": "AUDIT-02",
+    "severity": "CRITICAL",
+    "file": "EventCreateActivity.kt",
+    "location": "Дипл.docx §3.2, Листинг 2, para [495–505]",
+    "code_original": "firestore.collection(\"events\")\n    .add(eventData)\n    .addOnSuccessListener { docRef ->\n        Toast.makeText(this, \"Мероприятие сохранено\", Toast.LENGTH_SHORT).show()\n        Log.d(\"EventDebug\", \"ID: ${docRef.id}\")\n        finish()\n    }\n    .addOnFailureListener { e ->\n        Toast.makeText(this, \"Ошибка\", Toast.LENGTH_SHORT).show()\n        Log.e(\"EventDebug\", \"Ошибка\", e)\n    }",
+    "problem": "1) Callback hell — no structured concurrency, memory leak risk on config change. 2) Direct Firestore call from Activity — violates MVVM/Clean Architecture. 3) HashMap eventData has no compile-time type safety. 4) Log.d/Log.e с hardcoded tag в production-коде. 5) Toast вместо Snackbar. 6) finish() вызывается из callback — может crash при destroyed activity.",
+    "replacement": "Repository + ViewModel + Coroutines (.await()) + Timber + UiEvent sealed class",
+    "patch": "// Repository\nsuspend fun createEvent(event: EventEntity): Result<String> = runCatching {\n    firestore.collection(\"events\").add(event).await().id\n}\n\n// ViewModel\nfun onSaveEvent(event: EventEntity) = viewModelScope.launch {\n    _uiState.update { it.copy(isLoading = true) }\n    repository.createEvent(event)\n        .onSuccess { id -> _events.send(UiEvent.NavigateBack) }\n        .onFailure { e -> _events.send(UiEvent.ShowError(e.message)) }\n}"
+  },
+  {
+    "id": "AUDIT-03",
+    "severity": "HIGH",
+    "file": "SignUpUserActivity.kt",
+    "location": "Дипл.docx §3.3, Листинг 3, para [512–515]",
+    "code_original": "val private fun isValidName(name: String): Boolean {\n    val regex = Regex(\"^[А-ЯЁA-Z][а-яёa-zA-Z\\\\-]{1,}\\$\")\n    return regex.matches(name)\n}",
+    "problem": "1) 'val private fun' — syntax error; will NOT compile. val and fun are mutually exclusive. 2) Regex compiled on every call — performance issue. 3) Function in Activity instead of shared validator. 4) No max-length check → ReDoS risk with malicious input.",
+    "replacement": "Compiled regex constant + extension function in domain/validation module",
+    "patch": "// domain/validation/NameValidator.kt\nobject NameValidator {\n    private val PATTERN = Regex(\"\"\"^[А-ЯЁA-Z][а-яёa-zA-Z\\-]{1,49}$\"\"\")\n    fun isValid(name: String): Boolean = PATTERN.matches(name)\n}\n\n// Usage in ViewModel:\nif (!NameValidator.isValid(firstName)) {\n    _uiState.update { it.copy(firstNameError = R.string.error_invalid_name) }\n    return\n}"
+  },
+  {
+    "id": "AUDIT-04",
+    "severity": "CRITICAL",
+    "file": "SignUpUserActivity.kt",
+    "location": "Дипл.docx §3.3, Листинг 4, para [520–548]",
+    "code_original": "if (task.isSuccessful) {\n    Log.d(\"AuthDebug\", \"Регистрация успешна\")\n    val userId = firebaseAuth.currentUser?.uid ?: \"\"\n    val userMap = hashMapOf(\n        \"email\" to email,\n        \"firstName\" to firstName,\n        ...\n    )\n    firestore.collection(\"users\")\n        .document(userId)\n        .set(userMap)\n        .addOnSuccessListener {\n            startActivity(Intent(this, LoginUserActivity::class.java))\n            finish()\n        }\n}",
+    "problem": "1) userId fallback to empty string — creates orphan document at /users/'' which is accessible to anyone. 2) hashMapOf has no type safety — misspelled keys silently fail. 3) Nested callbacks (auth → firestore) = callback pyramid. 4) No email verification step — user can register with any email. 5) startActivity + finish in nested callback — lifecycle crash. 6) Log.d leaks auth state to logcat.",
+    "replacement": "Sealed Result + data class + Coroutines + email verification",
+    "patch": "// AuthRepository.kt\nsuspend fun register(req: RegisterRequest): Result<User> = runCatching {\n    val authResult = firebaseAuth\n        .createUserWithEmailAndPassword(req.email, req.password).await()\n    val uid = authResult.user?.uid\n        ?: throw IllegalStateException(\"UID null after registration\")\n    authResult.user?.sendEmailVerification()?.await()\n    val userDoc = UserDocument(\n        email = req.email,\n        firstName = req.firstName,\n        lastName = req.lastName,\n        middleName = req.middleName\n    )\n    firestore.collection(\"users\").document(uid).set(userDoc).await()\n    userDoc.toDomain(uid)\n}"
+  },
+  {
+    "id": "AUDIT-05",
+    "severity": "HIGH",
+    "file": "EventCreateActivity.kt",
+    "location": "Дипл.docx §3.2, Листинг (DateTimePicker), para [557–586]",
+    "code_original": "private fun showDateTimePicker(onDateTimeSelected: (String) -> Unit) {\n    val calendar = Calendar.getInstance()\n    DatePickerDialog(this, { _, year, month, dayOfMonth ->\n        calendar.set(year, month, dayOfMonth)\n        TimePickerDialog(this, { _, hourOfDay, minute ->\n            calendar.set(Calendar.HOUR_OF_DAY, hourOfDay)\n            calendar.set(Calendar.MINUTE, minute)\n            val formattedDateTime = DateFormat.format(\"yyyy-MM-dd HH:mm\", calendar).toString()\n            onDateTimeSelected(formattedDateTime)\n        }, ...).show()\n    }, ...).show()\n}",
+    "problem": "1) Calendar.getInstance() — legacy java.util.Calendar, не timezone-safe. 2) DateFormat.format — android.text.format.DateFormat, может отдать 12h формат на некоторых локалях. 3) Nested dialog callback — UX issue на config change. 4) No timezone info — сервер не знает какой TZ. 5) String формат даты вместо proper Instant/ZonedDateTime.",
+    "replacement": "Material3 DatePicker + TimePicker in Compose, java.time.* API",
+    "patch": "// Compose approach:\n@OptIn(ExperimentalMaterial3Api::class)\n@Composable\nfun DateTimePickerField(label: String, value: Instant?, onSelected: (Instant) -> Unit) {\n    val datePickerState = rememberDatePickerState()\n    // ... Material3 DatePickerDialog + TimeInput\n    // Convert to Instant:\n    val zonedDt = LocalDateTime.of(selectedDate, selectedTime)\n        .atZone(ZoneId.systemDefault())\n    onSelected(zonedDt.toInstant())\n}"
+  },
+  {
+    "id": "AUDIT-06",
+    "severity": "CRITICAL",
+    "file": "EventRegistrationActivity.kt",
+    "location": "Дипл.docx §3.3, Листинг (applicationData), para [594–613]",
+    "code_original": "val firestore = FirebaseFirestore.getInstance()\nval applicationData = hashMapOf(\n    \"userId\" to currentUserId,\n    \"eventId\" to selectedEventId,\n    \"userName\" to userName,\n    \"contactInfo\" to contactInfo,\n    \"status\" to \"pending\",\n    \"timestamp\" to FieldValue.serverTimestamp()\n)\nfirestore.collection(\"applications\")\n    .add(applicationData)\n    .addOnSuccessListener { ... }",
+    "problem": "1) FirebaseFirestore.getInstance() в Activity — не тестируемо, не injectable. 2) userName denormalized — stales on rename. 3) contactInfo может содержать PII (телефон) — нет шифрования. 4) Нет проверки: дедлайн регистрации, дублирование заявки, is event approved. 5) status hardcoded string 'pending' — error-prone.",
+    "replacement": "Repository + Domain validation + sealed status enum + Hilt-injected Firestore",
+    "patch": "// domain/model/ApplicationStatus.kt\nenum class ApplicationStatus { PENDING, APPROVED, REJECTED }\n\n// domain/usecase/ApplyForEventUseCase.kt\nclass ApplyForEventUseCase @Inject constructor(\n    private val eventRepo: EventRepository,\n    private val appRepo: ApplicationRepository\n) {\n    suspend operator fun invoke(eventId: String): Result<Unit> {\n        val event = eventRepo.getById(eventId) ?: return Result.failure(EventNotFound())\n        check(event.registrationDeadline?.isAfter(Instant.now()) != false)\n        check(event.approvalStatus == ApprovalStatus.APPROVED)\n        return appRepo.submitApplication(eventId)\n    }\n}"
+  },
+  {
+    "id": "AUDIT-07",
+    "severity": "HIGH",
+    "file": "ApplicationsListActivity.kt",
+    "location": "Дипл.docx §3.3, Листинг (SnapshotListener), para [617–635]",
+    "code_original": "firestore.collection(\"applications\")\n    .whereEqualTo(\"eventId\", currentEventId)\n    .addSnapshotListener { snapshots, e ->\n        if (e != null) {\n            Log.e(\"Applications\", \"Ошибка\", e)\n            return@addSnapshotListener\n        }\n        val applicationsList = ArrayList<ApplicationModel>()\n        for (doc in snapshots.documents) {\n            val application = doc.toObject(ApplicationModel::class.java)\n            if (application != null) {\n                applicationsList.add(application)\n            }\n        }\n        applicationsAdapter.updateList(applicationsList)\n    }",
+    "problem": "1) SnapshotListener never removed → memory leak. Must remove in onStop/onDestroy. 2) Direct UI update from listener — no lifecycle awareness. 3) ArrayList + for loop instead of mapNotNull. 4) Log.e в production. 5) Нет Firestore Security Rules проверки — любой user может читать все applications.",
+    "replacement": "callbackFlow + lifecycle-aware collection in ViewModel",
+    "patch": "// data/repository/ApplicationRepositoryImpl.kt\nfun observeByEvent(eventId: String): Flow<List<Application>> = callbackFlow {\n    val reg = firestore.collection(\"applications\")\n        .whereEqualTo(\"eventId\", eventId)\n        .addSnapshotListener { snap, err ->\n            if (err != null) { close(err); return@addSnapshotListener }\n            val list = snap?.documents?.mapNotNull {\n                it.toObject<ApplicationDocument>()?.toDomain(it.id)\n            } ?: emptyList()\n            trySend(list)\n        }\n    awaitClose { reg.remove() }\n}\n\n// ViewModel: applications = repo.observeByEvent(id).stateIn(viewModelScope, ...)"
+  },
+  {
+    "id": "AUDIT-08",
+    "severity": "MEDIUM",
+    "file": "ApplicationsListActivity.kt",
+    "location": "Дипл.docx §3.3, Листинг (update status), para [641–649]",
+    "code_original": "val applicationRef = firestore.collection(\"applications\").document(applicationId)\napplicationRef.update(\"status\", \"approved\")\n    .addOnSuccessListener {\n        Toast.makeText(context, \"Статус заявки обновлён\", Toast.LENGTH_SHORT).show()\n    }\n    .addOnFailureListener { e ->\n        Toast.makeText(context, \"Ошибка обновления\", Toast.LENGTH_SHORT).show()\n    }",
+    "problem": "1) Hardcoded string 'approved' — typo = silent bug. 2) No authorization check — any user can update any application. 3) No audit trail. 4) No notification to applicant after status change. 5) Toast in potential Fragment context (context may be null).",
+    "replacement": "Enum-based status + UseCase with permission check + FCM notification trigger",
+    "patch": "// domain/usecase/ReviewApplicationUseCase.kt\nclass ReviewApplicationUseCase @Inject constructor(\n    private val repo: ApplicationRepository,\n    private val auth: AuthRepository,\n    private val notifier: NotificationService\n) {\n    suspend operator fun invoke(\n        applicationId: String,\n        decision: ApplicationStatus\n    ): Result<Unit> = runCatching {\n        val currentUser = auth.requireCurrentUser()\n        require(currentUser.role == Role.LEADER) { \"Insufficient permissions\" }\n        repo.updateStatus(applicationId, decision)\n        notifier.sendApplicationDecision(applicationId, decision)\n    }\n}"
+  },
+  {
+    "id": "AUDIT-09",
+    "severity": "CRITICAL",
+    "file": "AdminLoginActivity.kt",
+    "location": "Дипл.docx §3.4, Листинг (Admin auth), para [657–699]",
+    "code_original": "binding.goAdminLogin.setOnClickListener {\n    val email = binding.emailAdmin.text.toString().trim()\n    val password = binding.passwordAdmin.text.toString().trim()\n    if (email.isNotEmpty() && password.isNotEmpty()) {\n        firebaseAuth.signInWithEmailAndPassword(email, password)\n            .addOnCompleteListener(this) { task ->\n                if (task.isSuccessful) {\n                    val userId = firebaseAuth.currentUser?.uid\n                    if (userId != null) {\n                        checkUserRoleOnServer()\n                    } ...\n    }\n}\nprivate fun checkUserRoleOnServer() {\n    val checkAdminRole = functions.getHttpsCallable(\"checkAdminRole\")\n    checkAdminRole.call()\n        .addOnSuccessListener { result ->\n            startActivity(Intent(this, AdminPanelActivity::class.java))\n            finish()\n        }\n        .addOnFailureListener { e ->\n            firebaseAuth.signOut()\n        }\n}",
+    "problem": "1) Admin login is separate Activity with SAME Firebase Auth — once signed in, client could skip checkAdminRole and navigate directly to AdminPanel from any deep link. 2) email.isNotEmpty() is not email validation — allows 'a' as email. 3) Triple-nested callbacks. 4) checkAdminRole result is ignored — only checks if call succeeds, not what it returns. 5) No brute-force protection. 6) signInWithEmailAndPassword in plaintext over callback.",
+    "replacement": "Single auth flow + server-side Custom Claims + middleware validation",
+    "patch": "// AuthRepository.kt\nsuspend fun loginAsAdmin(email: String, password: String): Result<AdminUser> = runCatching {\n    require(email.matches(Patterns.EMAIL_ADDRESS.toRegex())) { \"Invalid email\" }\n    val authResult = firebaseAuth\n        .signInWithEmailAndPassword(email, password).await()\n    val tokenResult = authResult.user!!.getIdToken(true).await()\n    val isAdmin = tokenResult.claims[\"role\"] == \"leader\"\n    if (!isAdmin) {\n        firebaseAuth.signOut()\n        throw SecurityException(\"Access denied: not an admin\")\n    }\n    AdminUser(uid = authResult.user!!.uid, email = email)\n}"
+  },
+  {
+    "id": "AUDIT-10",
+    "severity": "MEDIUM",
+    "file": "SignUpUserActivity.kt (user document)",
+    "location": "Дипл.docx §3.3, Листинг 4, para [524–534]",
+    "code_original": "val userMap = hashMapOf(\n    \"email\" to email,\n    \"firstName\" to firstName,\n    \"lastName\" to lastName,\n    \"middleName\" to middleName,\n    \"university\" to \"\",\n    \"scientificSupervisorId\" to \"\",\n    \"sno\" to \"\",\n    \"profileDescription\" to \"\"\n)",
+    "problem": "1) Empty strings instead of null — Firestore stores \"\" as a value, not absence. Queries like whereEqualTo('university', '') would match. 2) No @ServerTimestamp for created_at. 3) No role field — defaults undefined. 4) 'sno' as string violates the relational model (should be membership). 5) PII (email) stored unencrypted.",
+    "replacement": "Typed data class with nullable fields + ServerTimestamp",
+    "patch": "@Keep\ndata class UserDocument(\n    val email: String = \"\",\n    val firstName: String = \"\",\n    val lastName: String = \"\",\n    val middleName: String? = null,\n    val university: String? = null,\n    val scientificSupervisorId: String? = null,\n    val profileDescription: String? = null,\n    val role: String = \"student\",\n    @ServerTimestamp val createdAt: Timestamp? = null,\n    @ServerTimestamp val updatedAt: Timestamp? = null\n)"
+  },
+  {
+    "id": "AUDIT-11",
+    "severity": "LOW",
+    "file": "Multiple Activities",
+    "location": "Дипл.docx §3.2–§3.4, all listings",
+    "code_original": "Toast.makeText(this, \"...\", Toast.LENGTH_SHORT).show()\nToast.makeText(context, \"...\", Toast.LENGTH_SHORT).show()",
+    "problem": "Toast is not Material3 compliant, not accessible (no screen reader support), disappears without user action, and cannot be tested. Used 12 times across all listings.",
+    "replacement": "Snackbar via Scaffold in Compose, or SnackbarHostState",
+    "patch": "// In ViewModel: emit event\nsealed class UiEvent {\n    data class ShowSnackbar(val message: UiText) : UiEvent()\n}\n// In Composable:\nval snackbarHostState = remember { SnackbarHostState() }\nLaunchedEffect(Unit) {\n    viewModel.events.collect { event ->\n        when (event) {\n            is UiEvent.ShowSnackbar ->\n                snackbarHostState.showSnackbar(event.message.asString(context))\n        }\n    }\n}"
+  },
+  {
+    "id": "AUDIT-12",
+    "severity": "MEDIUM",
+    "file": "Multiple Activities",
+    "location": "Дипл.docx §3.2–§3.4, all listings",
+    "code_original": "Log.d(\"AuthDebug\", \"Регистрация успешна\")\nLog.d(\"Firestore\", \"Данные сохранены\")\nLog.e(\"EventDebug\", \"Ошибка\", e)\nLog.e(\"Applications\", \"Ошибка загрузки\", e)\nLog.e(\"Application\", \"Ошибка сохранения\", e)",
+    "problem": "1) Hardcoded string tags — inconsistent naming. 2) Logs not stripped in release build — leaks auth state, user data, and stack traces to logcat. 3) Log.e includes exception with potentially sensitive stack trace. Found 8 instances.",
+    "replacement": "Timber with release-safe tree + R8 strip",
+    "patch": "// Application.kt\nclass YasnoApp : Application() {\n    override fun onCreate() {\n        super.onCreate()\n        if (BuildConfig.DEBUG) Timber.plant(Timber.DebugTree())\n        else Timber.plant(CrashlyticsTree()) // logs only to Crashlytics\n    }\n}\n// Usage:\nTimber.d(\"Event created: %s\", docId)  // stripped in release"
+  },
+  {
+    "id": "AUDIT-13",
+    "severity": "HIGH",
+    "file": "All Activity files",
+    "location": "Дипл.docx §3.1–§3.4 (Activity-per-screen)",
+    "code_original": "startActivity(Intent(this, LoginUserActivity::class.java))\nfinish()\n---\nstartActivity(Intent(this, AdminPanelActivity::class.java))\nfinish()",
+    "problem": "Activity-per-screen architecture: each screen = separate Activity (SingUpActivity, LoginUserActivity, AdminLoginActivity, AdminPanelActivity, EventCreateActivity, etc.). Problems: 1) No shared ViewModel between screens. 2) Heavy transitions (process recreation). 3) No type-safe navigation. 4) Deep link handling is manual. 5) No animation consistency.",
+    "replacement": "Single Activity + Jetpack Compose Navigation (NavHost) with type-safe routes",
+    "patch": "// navigation/YasnoNavGraph.kt\n@Composable\nfun YasnoNavGraph(navController: NavHostController) {\n    NavHost(navController, startDestination = Screen.Welcome.route) {\n        composable(Screen.Welcome.route) { WelcomeScreen(navController) }\n        composable(Screen.Login.route) { LoginScreen(navController) }\n        composable(Screen.SignUp.route) { SignUpScreen(navController) }\n        composable(Screen.Home.route) { HomeScreen(navController) }\n        composable(Screen.AdminPanel.route) { AdminPanelScreen(navController) }\n    }\n}"
+  },
+  {
+    "id": "AUDIT-14",
+    "severity": "CRITICAL",
+    "file": "ProfileEditActivity.kt (observed in video)",
+    "location": "obilka.MOV: frame_028–frame_029, Дипл.docx §2.2.4",
+    "code_original": "// Password field visible as plain EditText on profile edit screen\n// Fields observed: Фамилия, Имя, Отчество, Аватар, Описание, Email, Пароль",
+    "problem": "Password displayed as editable field on profile edit screen. Even if using inputType='textPassword', the value must come from somewhere — meaning password is either stored locally or fetched from server. Both are CRITICAL security violations. Firebase Auth does NOT expose password via API.",
+    "replacement": "Remove password from profile edit entirely. Separate 'Change Password' flow using Firebase Auth reauthentication + updatePassword().",
+    "patch": "// domain/usecase/ChangePasswordUseCase.kt\nclass ChangePasswordUseCase @Inject constructor(\n    private val auth: AuthRepository\n) {\n    suspend operator fun invoke(\n        currentPassword: String,\n        newPassword: String\n    ): Result<Unit> = runCatching {\n        val user = auth.requireFirebaseUser()\n        val credential = EmailAuthProvider.getCredential(user.email!!, currentPassword)\n        user.reauthenticate(credential).await()\n        user.updatePassword(newPassword).await()\n    }\n}"
+  }
+]

@@ -1,0 +1,209 @@
+{
+  "$comment": "JSON Schemas for ЯСНО production backend. Source: Дипл.docx §2.2.1–§2.2.6, §3.2–§3.4, technical_specification.json, obilka.MOV",
+
+  "User": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://yasno.app/schemas/user.json",
+    "title": "User",
+    "description": "Пользователь системы. Diploma §2.2.1 (User) + §2.2.2 (Student) — flattened hierarchy.",
+    "type": "object",
+    "required": ["id", "email", "first_name", "last_name", "role_id", "is_active"],
+    "properties": {
+      "id":                    { "type": "string", "format": "uuid" },
+      "firebase_uid":          { "type": ["string", "null"], "maxLength": 128, "description": "Firebase Auth UID" },
+      "email":                 { "type": "string", "format": "email", "maxLength": 320, "x-pii": true, "x-encrypt": "AES-256-GCM", "description": "[PII][ENC] Email address" },
+      "first_name":            { "type": "string", "minLength": 2, "maxLength": 100, "pattern": "^[А-ЯЁA-Z][а-яёa-zA-Z\\-]{1,}$", "x-pii": true, "description": "[PII] Validated per diploma §3.3 regex" },
+      "last_name":             { "type": "string", "minLength": 2, "maxLength": 100, "pattern": "^[А-ЯЁA-Z][а-яёa-zA-Z\\-]{1,}$", "x-pii": true },
+      "middle_name":           { "type": ["string", "null"], "maxLength": 100, "x-pii": true },
+      "role_id":               { "type": "integer", "enum": [1, 2, 3], "description": "1=student, 2=member, 3=leader" },
+      "university_id":         { "type": ["string", "null"], "format": "uuid" },
+      "scientific_supervisor": { "type": ["string", "null"], "maxLength": 200, "x-pii": true },
+      "profile_description":   { "type": ["string", "null"] },
+      "profile_image_url":     { "type": ["string", "null"], "format": "uri", "maxLength": 2048 },
+      "gender":                { "type": ["string", "null"], "enum": ["male", "female", "other", "prefer_not_to_say", null], "x-pii": true },
+      "date_of_birth":         { "type": ["string", "null"], "format": "date", "x-pii": true, "x-encrypt": "AES-256-GCM", "description": "[PII][ENC]" },
+      "social_links": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": ["platform", "url"],
+          "properties": {
+            "id":       { "type": "string", "format": "uuid" },
+            "platform": { "type": "string", "enum": ["telegram", "vk", "github", "website", "other"] },
+            "url":      { "type": "string", "format": "uri", "maxLength": 2048, "x-pii": true }
+          }
+        },
+        "description": "Diploma §2.2.2 SocialLinks. Video shows Telegram + VK icons."
+      },
+      "fcm_token":  { "type": ["string", "null"], "maxLength": 512, "x-sensitive": true, "description": "FCM push token — rotate per device, never log" },
+      "is_active":  { "type": "boolean", "default": true },
+      "created_at": { "type": "string", "format": "date-time" },
+      "updated_at": { "type": "string", "format": "date-time" }
+    },
+    "x-deprecated-diploma-fields": {
+      "password_hash": "NEVER store passwords server-side. Diploma §3.3 stores email+password in Firestore — this is INSECURE. Delegate to Firebase Auth or bcrypt-based auth service.",
+      "sno_as_string": "Diploma §3.3 Листинг 4 stores 'sno' as empty string in user doc. Replaced by sno_memberships junction table."
+    }
+  },
+
+  "SNO": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://yasno.app/schemas/sno.json",
+    "title": "SNO (Student Scientific Society)",
+    "description": "Студенческое научное общество. Diploma §2.2.6 — 9 attributes.",
+    "type": "object",
+    "required": ["id", "full_name", "university_id", "head_id"],
+    "properties": {
+      "id":                { "type": "string", "format": "uuid" },
+      "full_name":         { "type": "string", "maxLength": 500 },
+      "description":       { "type": ["string", "null"] },
+      "university_id":     { "type": "string", "format": "uuid" },
+      "head_id":           { "type": "string", "format": "uuid", "description": "FK → users.id (leader role)" },
+      "profile_image_url": { "type": ["string", "null"], "format": "uri", "maxLength": 2048 },
+      "social_links": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": ["platform", "url"],
+          "properties": {
+            "id":       { "type": "string", "format": "uuid" },
+            "platform": { "type": "string", "enum": ["telegram", "vk", "website", "other"] },
+            "url":      { "type": "string", "format": "uri" }
+          }
+        }
+      },
+      "member_count":      { "type": "integer", "readOnly": true, "description": "Computed: COUNT(*) FROM sno_memberships WHERE status='approved'" },
+      "event_count":       { "type": "integer", "readOnly": true, "description": "Computed: COUNT(*) FROM events WHERE sno_id=this.id" },
+      "created_at":        { "type": "string", "format": "date-time" },
+      "updated_at":        { "type": "string", "format": "date-time" }
+    },
+    "x-deprecated-diploma-fields": {
+      "numberOfMembers": "Stored as denormalized int in diploma §2.2.6. Use computed COUNT instead.",
+      "numberOfEvents": "Stored as denormalized int in diploma §2.2.6. Use computed COUNT instead.",
+      "descriptionEvent": "Misleading field name from diploma. Renamed to 'description'."
+    }
+  },
+
+  "SNOMembership": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://yasno.app/schemas/sno_membership.json",
+    "title": "SNO Membership",
+    "description": "User ↔ SNO relationship. Diploma §2.2.6 ManageMembers, state diagram 'Добавление студента в списки СНО'.",
+    "type": "object",
+    "required": ["id", "sno_id", "user_id", "position", "status"],
+    "properties": {
+      "id":          { "type": "string", "format": "uuid" },
+      "sno_id":      { "type": "string", "format": "uuid" },
+      "user_id":     { "type": "string", "format": "uuid" },
+      "position":    { "type": "string", "enum": ["chairman", "deputy", "secretary", "member"], "default": "member" },
+      "status":      { "type": "string", "enum": ["pending", "approved", "rejected"], "default": "pending" },
+      "reviewed_by": { "type": ["string", "null"], "format": "uuid" },
+      "joined_at":   { "type": ["string", "null"], "format": "date-time", "description": "Set when status transitions to 'approved'" },
+      "created_at":  { "type": "string", "format": "date-time" },
+      "updated_at":  { "type": "string", "format": "date-time" }
+    }
+  },
+
+  "Event": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://yasno.app/schemas/event.json",
+    "title": "Event",
+    "description": "Научное мероприятие. Diploma §2.2.5 — 19 attributes of class Мероприятие.",
+    "type": "object",
+    "required": ["id", "title", "start_date_time", "end_date_time", "is_online", "organizer_id", "sno_id", "event_type", "status", "approval_status"],
+    "properties": {
+      "id":                    { "type": "string", "format": "uuid" },
+      "title":                 { "type": "string", "minLength": 1, "maxLength": 500 },
+      "description":           { "type": ["string", "null"] },
+      "start_date_time":       { "type": "string", "format": "date-time", "description": "Diploma used String 'yyyy-MM-dd HH:mm' — upgraded to ISO 8601" },
+      "end_date_time":         { "type": "string", "format": "date-time" },
+      "location":              { "type": ["string", "null"], "maxLength": 500 },
+      "is_online":             { "type": "boolean" },
+      "online_link":           { "type": ["string", "null"], "format": "uri", "maxLength": 2048 },
+      "organizer_id":          { "type": "string", "format": "uuid" },
+      "sno_id":                { "type": "string", "format": "uuid" },
+      "category_id":           { "type": ["integer", "null"] },
+      "event_type":            { "type": "string", "enum": ["open", "closed", "internal"], "default": "open" },
+      "status":                { "type": "string", "enum": ["planned", "in_progress", "completed", "cancelled"], "default": "planned" },
+      "approval_status":       { "type": "string", "enum": ["pending", "approved", "rejected"], "default": "pending" },
+      "is_archived":           { "type": "boolean", "default": false },
+      "registration_deadline": { "type": ["string", "null"], "format": "date-time" },
+      "banner_image_url":      { "type": ["string", "null"], "format": "uri", "maxLength": 2048 },
+      "approved_by":           { "type": ["string", "null"], "format": "uuid" },
+      "tags": {
+        "type": "array",
+        "items": { "type": "string", "maxLength": 100 },
+        "description": "Diploma §2.2.5 Tags: Array<String>. Stored via event_tags junction in SQL."
+      },
+      "created_at": { "type": "string", "format": "date-time" },
+      "updated_at": { "type": "string", "format": "date-time" }
+    },
+    "x-deprecated-diploma-fields": {
+      "organizerName": "Denormalized string in diploma §2.2.5. Remove — use JOIN users ON organizer_id instead.",
+      "startDateTime_as_string": "Diploma stores as String 'yyyy-MM-dd HH:mm'. Use TIMESTAMPTZ for proper timezone handling and range queries.",
+      "approvalStatus_typo": "Diploma mixes 'ApprovalStatus' camelCase. Standardize to snake_case."
+    }
+  },
+
+  "EventApplication": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://yasno.app/schemas/event_application.json",
+    "title": "Event Application",
+    "description": "Заявка на участие в мероприятии. Diploma §3.3 — applicationData.",
+    "type": "object",
+    "required": ["id", "user_id", "event_id", "status"],
+    "properties": {
+      "id":           { "type": "string", "format": "uuid" },
+      "user_id":      { "type": "string", "format": "uuid" },
+      "event_id":     { "type": "string", "format": "uuid" },
+      "contact_info": { "type": ["string", "null"], "maxLength": 500, "x-pii": true, "description": "[PII] Optional extra contact" },
+      "status":       { "type": "string", "enum": ["pending", "approved", "rejected"], "default": "pending" },
+      "reviewed_by":  { "type": ["string", "null"], "format": "uuid" },
+      "created_at":   { "type": "string", "format": "date-time" },
+      "updated_at":   { "type": "string", "format": "date-time" }
+    },
+    "x-deprecated-diploma-fields": {
+      "userName": "Denormalized in diploma §3.3. Remove — use JOIN users ON user_id.",
+      "timestamp_vs_created_at": "Diploma uses FieldValue.serverTimestamp() as 'timestamp'. Standardized to created_at."
+    }
+  },
+
+  "Notification": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://yasno.app/schemas/notification.json",
+    "title": "Notification",
+    "description": "Push/in-app notification. Diploma §2.1 (FCM component), §3.3 (application status updates).",
+    "type": "object",
+    "required": ["id", "user_id", "type", "title"],
+    "properties": {
+      "id":         { "type": "string", "format": "uuid" },
+      "user_id":    { "type": "string", "format": "uuid" },
+      "type":       { "type": "string", "enum": ["event_new", "application_status", "membership_status", "system"] },
+      "title":      { "type": "string", "maxLength": 500 },
+      "body":       { "type": ["string", "null"] },
+      "payload":    { "type": ["object", "null"], "description": "Deep-link data: {event_id, screen, ...}" },
+      "is_read":    { "type": "boolean", "default": false },
+      "created_at": { "type": "string", "format": "date-time" }
+    }
+  },
+
+  "AuditLog": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://yasno.app/schemas/audit_log.json",
+    "title": "Audit Log",
+    "description": "Security audit trail. Not in diploma — added for production compliance.",
+    "type": "object",
+    "required": ["id", "action", "entity_type", "created_at"],
+    "properties": {
+      "id":          { "type": "integer" },
+      "actor_id":    { "type": ["string", "null"], "format": "uuid" },
+      "action":      { "type": "string", "enum": ["create", "update", "delete", "login", "logout", "role_change"] },
+      "entity_type": { "type": "string", "enum": ["user", "event", "sno", "application", "membership"] },
+      "entity_id":   { "type": ["string", "null"], "format": "uuid" },
+      "diff":        { "type": ["object", "null"], "description": "{before:{...}, after:{...}}" },
+      "ip_address":  { "type": ["string", "null"], "format": "ipv4", "x-pii": true },
+      "user_agent":  { "type": ["string", "null"] },
+      "created_at":  { "type": "string", "format": "date-time" }
+    }
+  }
+}

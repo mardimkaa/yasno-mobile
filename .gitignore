@@ -1,0 +1,74 @@
+# ── Build outputs ─────────────────────────────────────────────
+*.iml
+.gradle/
+build/
+/captures
+.externalNativeBuild/
+.cxx/
+local.properties
+
+# ── IDE ───────────────────────────────────────────────────────
+.idea/
+*.swp
+*~
+.DS_Store
+
+# ── Secrets & signing ────────────────────────────────────────
+*.jks
+*.keystore
+*.p12
+*.pem
+*.key
+.env
+.env.*
+
+# ── SSH keys / known_hosts (never commit) ────────────────────
+.ssh/
+**/.ssh/
+id_rsa
+id_rsa.pub
+id_ed25519
+id_ed25519.pub
+*_rsa
+*_ed25519
+yasno_codex_deploy
+yasno_codex_deploy.pub
+
+# ── Firebase ──────────────────────────────────────────────────
+google-services.json
+GoogleService-Info.plist
+
+# ── Python ───────────────────────────────────────────────────
+__pycache__/
+*.pyc
+
+# ── Kotlin / Android ─────────────────────────────────────────
+*.hprof
+*.log
+
+# ── JVM crash dumps ──────────────────────────────────────────
+hs_err_pid*.log
+hs_err_pid*
+
+# ── Temp / backup artifacts ──────────────────────────────────
+*.tmp
+*.bak
+*.old
+
+# ── OS junk ──────────────────────────────────────────────────
+Thumbs.db
+ehthumbs.db
+
+# ── Node (only docs-gen tooling has package.json) ────────────
+node_modules/
+
+# ── Local thesis / audit work area ───────────────────────────
+.thesis_audit_work/
+
+# ── Local large binary artifacts (videos, personal docx) ────
+# Project should not host author's personal Word documents or videos.
+# Keep .docx allowed by default (so docs/ examples still work), but
+# explicitly ignore the legacy diploma artifact name and known videos.
+/obilka.MOV
+/plan_design.docx
+/Дипл.docx

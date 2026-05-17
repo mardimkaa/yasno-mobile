@@ -1,0 +1,160 @@
+# =============================================================
+# ЯСНО — Fastlane Configuration
+# =============================================================
+# Source: architecture/ARCHITECTURE.md, libs.versions.toml
+#
+# Required environment / GitHub Secrets:
+#   KEYSTORE_PATH           – path to release.jks
+#   KEYSTORE_PASSWORD       – keystore password
+#   KEY_ALIAS               – signing key alias
+#   KEY_PASSWORD             – signing key password
+#   PLAY_STORE_KEY_PATH      – path to Play Store service account JSON
+# =============================================================
+
+default_platform(:android)
+
+platform :android do
+
+  # ── SHARED HELPERS ──────────────────────────────────────────
+
+  before_all do
+    ensure_git_status_clean unless is_ci
+  end
+
+  # ── LANE: lint ──────────────────────────────────────────────
+  desc "Run ktlint + detekt static analysis"
+  lane :lint do
+    gradle(task: "ktlintCheck", flags: "--continue")
+    gradle(task: "detekt", flags: "--continue")
+  end
+
+  # ── LANE: test ──────────────────────────────────────────────
+  desc "Run all unit tests"
+  lane :test do
+    gradle(
+      task: "testDebugUnitTest",
+      flags: "--continue"
+    )
+  end
+
+  # ── LANE: build_debug ──────────────────────────────────────
+  desc "Build debug APK"
+  lane :build_debug do
+    gradle(
+      task: "assembleDebug"
+    )
+  end
+
+  # ── LANE: build_staging ────────────────────────────────────
+  desc "Build staging APK (signed with debug key, staging API)"
+  lane :build_staging do
+    gradle(
+      task: "assembleStagingRelease"
+    )
+  end
+
+  # ── LANE: build_release ────────────────────────────────────
+  desc "Build signed release AAB + APK"
+  lane :build_release do |options|
+    version_name = options[:version] || last_git_tag.gsub("v", "")
+    version_code = options[:code] || Time.now.strftime("%Y%m%d%H").to_i
+
+    gradle(
+      task: "bundleRelease",
+      properties: {
+        "android.injected.signing.store.file"     => ENV["KEYSTORE_PATH"] || "app/release.jks",
+        "android.injected.signing.store.password"  => ENV["KEYSTORE_PASSWORD"],
+        "android.injected.signing.key.alias"       => ENV["KEY_ALIAS"],
+        "android.injected.signing.key.password"    => ENV["KEY_PASSWORD"],
+        "versionName" => version_name,
+        "versionCode" => version_code,
+      }
+    )
+
+    # Also produce APK for internal QA distribution
+    gradle(
+      task: "assembleRelease",
+      properties: {
+        "android.injected.signing.store.file"     => ENV["KEYSTORE_PATH"] || "app/release.jks",
+        "android.injected.signing.store.password"  => ENV["KEYSTORE_PASSWORD"],
+        "android.injected.signing.key.alias"       => ENV["KEY_ALIAS"],
+        "android.injected.signing.key.password"    => ENV["KEY_PASSWORD"],
+        "versionName" => version_name,
+        "versionCode" => version_code,
+      }
+    )
+
+    UI.success("Built v#{version_name} (#{version_code})")
+  end
+
+  # ── LANE: deploy_play ──────────────────────────────────────
+  desc "Deploy AAB to Google Play (internal/alpha/production)"
+  lane :deploy_play do |options|
+    track = options[:track] || "internal"
+
+    build_release(options) unless options[:skip_build]
+
+    supply(
+      aab:                  "app/build/outputs/bundle/release/app-release.aab",
+      track:                track,
+      json_key:             ENV["PLAY_STORE_KEY_PATH"] || "fastlane/play-store-key.json",
+      skip_upload_metadata: true,
+      skip_upload_images:   true,
+      skip_upload_changelogs: false,
+      release_status:       track == "production" ? "completed" : "draft"
+    )
+
+    UI.success("Deployed to Play Store track: #{track}")
+  end
+
+  # ── LANE: bump_version ─────────────────────────────────────
+  desc "Bump versionCode, tag, push"
+  lane :bump_version do |options|
+    # Semantic: major, minor, patch
+    bump_type = options[:type] || "patch"
+
+    current_tag = last_git_tag || "v0.0.0"
+    current_version = current_tag.gsub("v", "")
+    parts = current_version.split(".").map(&:to_i)
+
+    case bump_type
+    when "major"
+      parts[0] += 1; parts[1] = 0; parts[2] = 0
+    when "minor"
+      parts[1] += 1; parts[2] = 0
+    when "patch"
+      parts[2] += 1
+    end
+
+    new_version = parts.join(".")
+    new_tag = "v#{new_version}"
+
+    # Generate changelog
+    changelog = changelog_from_git_commits(
+      commits_count: 20,
+      pretty: "- %s (%an, %h)"
+    )
+
+    UI.message("Bumping: #{current_tag} → #{new_tag}")
+    UI.message("Changelog:\n#{changelog}")
+
+    add_git_tag(tag: new_tag, message: "Release #{new_tag}\n\n#{changelog}")
+    push_git_tags
+
+    UI.success("Tagged #{new_tag} and pushed")
+  end
+
+  # ── LANE: full_release ─────────────────────────────────────
+  desc "Full release: bump → build → deploy to Play internal → GitHub"
+  lane :full_release do |options|
+    lint
+    test
+    bump_version(type: options[:bump] || "patch")
+    deploy_play(track: options[:track] || "internal")
+  end
+
+  # ── ERROR HANDLING ─────────────────────────────────────────
+  error do |lane, exception|
+    UI.error("Lane #{lane} failed: #{exception.message}")
+  end
+end

@@ -1,0 +1,5 @@
+-- Deprecated Docker bootstrap placeholder.
+--
+-- Runtime schema is managed by Flyway migrations in db/migration.
+-- Local development seed data lives in db/dev_seed.sql and must be applied
+-- manually only on disposable development databases.

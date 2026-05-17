@@ -1,0 +1,17 @@
+{
+  "user": {
+    "id": "user-2",
+    "email": "new@example.com",
+    "first_name": "Anna",
+    "last_name": "Smirnova",
+    "middle_name": null,
+    "role": "student",
+    "university_id": "uni-2",
+    "profile_description": "",
+    "profile_image_url": null,
+    "social_links": []
+  },
+  "access_token": "access-token-2",
+  "refresh_token": "refresh-token-2",
+  "expires_in": 3600
+}

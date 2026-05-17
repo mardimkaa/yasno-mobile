@@ -1,0 +1,53 @@
+# =============================================================
+# ЯСНО — detekt configuration
+# =============================================================
+# Place in: config/detekt/detekt.yml
+# Run: ./gradlew detekt
+
+build:
+  maxIssues: 0
+  weights:
+    complexity: 2
+    style: 1
+    comments: 0
+
+complexity:
+  LongMethod:
+    threshold: 30
+  ComplexMethod:
+    threshold: 10
+  TooManyFunctions:
+    thresholdInFiles: 20
+    thresholdInClasses: 15
+
+style:
+  MagicNumber:
+    active: true
+    ignoreNumbers: ["-1", "0", "1", "2"]
+    ignoreHashCodeFunction: true
+    ignorePropertyDeclaration: true
+    ignoreAnnotation: true
+  ForbiddenComment:
+    active: true
+    values: ["TODO:", "FIXME:", "HACK:"]
+    allowedPatterns: "TODO\\(\\w+\\)"  # allow TODO(owner)
+  MaxLineLength:
+    maxLineLength: 120
+
+potential-bugs:
+  UnsafeCast:
+    active: true
+  UnreachableCode:
+    active: true
+
+# Security-specific rules
+custom-rules:
+  # Ensure no Log.d/Log.e in production code
+  ForbiddenMethodCall:
+    active: true
+    methods:
+      - "android.util.Log.d"
+      - "android.util.Log.v"
+      - "android.util.Log.i"
+      - "android.util.Log.w"
+      - "android.util.Log.e"

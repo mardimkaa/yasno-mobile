@@ -1,0 +1,215 @@
+%% ============================================================
+%% ЯСНО — Entity Relationship Diagram (Production Backend)
+%% ============================================================
+%% Source: Дипл.docx §2.2.1–§2.2.6 (классы), §3.2–§3.4 (листинги),
+%%         technical_specification.json (data_entities),
+%%         obilka.MOV (UI fields observed on screens)
+%%
+%% Legend:
+%%   PK  = Primary Key
+%%   FK  = Foreign Key
+%%   PII = Personally Identifiable Information
+%%   ENC = Should be encrypted at rest (AES-256-GCM / pgcrypto)
+%%   IDX = Indexed column
+%% ============================================================
+
+erDiagram
+
+    %% ── Core lookup tables ──────────────────────────────────────
+
+    roles {
+        int       id           PK
+        varchar   code             "student | member | leader"
+        varchar   display_name
+    }
+
+    universities {
+        uuid      id           PK
+        varchar   full_name        "IDX"
+        varchar   short_name
+        varchar   city
+        timestamp created_at
+    }
+
+    event_categories {
+        int       id           PK
+        varchar   code             "seminar | conference | workshop | hackathon | lecture"
+        varchar   display_name
+    }
+
+    %% ── Users ───────────────────────────────────────────────────
+    %% Diploma §2.2.1 (User), §2.2.2 (Student)
+    %% Flattened hierarchy: User ← Student ← Member ← Leader
+    %% stored as single table + role FK
+
+    users {
+        uuid      id                PK  "maps to Firebase UID"
+        varchar   email                 "UNIQUE IDX · PII · ENC-at-rest"
+        varchar   password_hash         "DEPRECATED: never store — delegate to Firebase Auth / bcrypt"
+        varchar   first_name            "PII"
+        varchar   last_name             "PII"
+        varchar   middle_name           "PII · nullable"
+        int       role_id          FK   "→ roles.id"
+        uuid      university_id    FK   "→ universities.id · nullable"
+        varchar   profile_description   "nullable"
+        varchar   profile_image_url     "nullable · Firebase Storage path"
+        varchar   gender                "PII · nullable"
+        date      date_of_birth         "PII · ENC-at-rest · nullable"
+        varchar   scientific_supervisor "PII · nullable"
+        varchar   fcm_token             "nullable · rotated per device"
+        boolean   is_active             "soft-delete flag"
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    %% ── Social links (1-to-many from users) ─────────────────────
+    %% Diploma §2.2.2 SocialLinks: Array<String>
+
+    user_social_links {
+        uuid      id            PK
+        uuid      user_id       FK  "→ users.id · IDX"
+        varchar   platform          "telegram | vk | github | website"
+        varchar   url               "PII"
+        timestamp created_at
+    }
+
+    %% ── СНО (Student Scientific Society) ────────────────────────
+    %% Diploma §2.2.6 — 9 attributes
+
+    sno {
+        uuid      id               PK
+        varchar   full_name            "IDX"
+        text      description
+        uuid      university_id    FK  "→ universities.id · IDX"
+        uuid      head_id          FK  "→ users.id"
+        varchar   profile_image_url    "nullable"
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    sno_social_links {
+        uuid      id            PK
+        uuid      sno_id        FK  "→ sno.id · IDX"
+        varchar   platform          "telegram | vk | website"
+        varchar   url
+        timestamp created_at
+    }
+
+    %% ── SNO Membership (many-to-many) ───────────────────────────
+    %% Diploma §2.2.6 ManageMembers, §3.3 (заявка на вступление)
+
+    sno_memberships {
+        uuid      id            PK
+        uuid      sno_id        FK  "→ sno.id · IDX"
+        uuid      user_id       FK  "→ users.id · IDX"
+        varchar   position          "chairman | deputy | secretary | member"
+        varchar   status            "pending | approved | rejected"
+        uuid      reviewed_by   FK  "→ users.id · nullable"
+        timestamp joined_at         "nullable — set on approval"
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    %% ── Events ──────────────────────────────────────────────────
+    %% Diploma §2.2.5 — 19 attributes
+
+    events {
+        uuid      id                  PK
+        varchar   title                   "IDX"
+        text      description
+        timestamp start_date_time         "IDX"
+        timestamp end_date_time
+        varchar   location                "nullable"
+        boolean   is_online
+        varchar   online_link             "nullable"
+        uuid      organizer_id       FK   "→ users.id · IDX"
+        uuid      sno_id             FK   "→ sno.id · IDX"
+        int       category_id        FK   "→ event_categories.id"
+        varchar   event_type              "open | closed | internal"
+        varchar   status                  "planned | in_progress | completed | cancelled"
+        varchar   approval_status         "pending | approved | rejected"
+        boolean   is_archived             "default false"
+        timestamp registration_deadline   "nullable"
+        varchar   banner_image_url        "nullable"
+        uuid      approved_by        FK   "→ users.id · nullable"
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    %% ── Event tags (many-to-many) ───────────────────────────────
+
+    tags {
+        int       id       PK
+        varchar   name         "UNIQUE IDX"
+    }
+
+    event_tags {
+        uuid      event_id  FK  "→ events.id"
+        int       tag_id    FK  "→ tags.id"
+    }
+
+    %% ── Event applications (registrations) ──────────────────────
+    %% Diploma §3.3 — applicationData: userId, eventId, status, timestamp
+
+    event_applications {
+        uuid      id            PK
+        uuid      user_id       FK  "→ users.id · IDX"
+        uuid      event_id      FK  "→ events.id · IDX"
+        varchar   contact_info      "PII · nullable"
+        varchar   status            "pending | approved | rejected"
+        uuid      reviewed_by   FK  "→ users.id · nullable"
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    %% ── Notifications ───────────────────────────────────────────
+    %% Diploma §3.3, §2.1 component diagram (FCM)
+
+    notifications {
+        uuid      id            PK
+        uuid      user_id       FK  "→ users.id · IDX"
+        varchar   type              "event_new | application_status | membership_status | system"
+        varchar   title
+        text      body
+        jsonb     payload           "nullable — deep-link data"
+        boolean   is_read           "default false"
+        timestamp created_at
+    }
+
+    %% ── Audit log (security requirement) ────────────────────────
+
+    audit_log {
+        bigint    id            PK  "BIGSERIAL"
+        uuid      actor_id      FK  "→ users.id"
+        varchar   action            "create | update | delete | login | role_change"
+        varchar   entity_type       "user | event | sno | application | membership"
+        uuid      entity_id
+        jsonb     diff              "nullable — before/after snapshot"
+        inet      ip_address        "PII"
+        timestamp created_at        "IDX"
+    }
+
+    %% ── Relationships ───────────────────────────────────────────
+
+    users          ||--o{ user_social_links    : "has"
+    users          }o--|| roles                : "has role"
+    users          }o--o| universities         : "studies at"
+
+    sno            ||--o{ sno_social_links     : "has"
+    sno            }o--|| universities         : "belongs to"
+    sno            }o--|| users                : "headed by"
+
+    sno_memberships }o--|| sno                 : "membership in"
+    sno_memberships }o--|| users               : "member"
+
+    events         }o--|| users                : "organized by"
+    events         }o--|| sno                  : "hosted by"
+    events         }o--|| event_categories     : "categorized as"
+    events         ||--o{ event_tags           : "tagged with"
+    event_tags     }o--|| tags                 : "is"
+
+    event_applications }o--|| users             : "applicant"
+    event_applications }o--|| events            : "for event"
+
+    notifications  }o--|| users                : "sent to"
+    audit_log      }o--|| users                : "performed by"

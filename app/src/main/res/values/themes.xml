@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  ЯСНО — Material3 Theme (XML layer)
+  Compose manages the full Material3 theme via MaterialTheme {};
+  this XML is ONLY for:
+    1. Activity window chrome (status bar, nav bar) before Compose loads
+    2. Splash screen appearance
+  Source: architecture/ARCHITECTURE.md §2 (dark theme primary for v1.0)
+-->
+<resources>
+
+    <!-- ── Base Theme: transparent chrome, API 24+ safe ──── -->
+    <style name="Theme.Yasno" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <!-- windowLightNavigationBar (API 27+) and cutoutMode (API 28+) are in values-v28 -->
+        <item name="android:windowBackground">@color/yasno_light_background</item>
+    </style>
+
+    <!-- ── Splash variant: shown before Compose renders ──────── -->
+    <style name="Theme.Yasno.Splash" parent="Theme.Yasno">
+        <item name="android:windowBackground">@color/yasno_light_background</item>
+    </style>
+
+</resources>

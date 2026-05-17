@@ -1,0 +1,24 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "Ktor API + PostgreSQL (Docker)",
+      "runtimeExecutable": "docker",
+      "runtimeArgs": ["compose", "-f", "backend/docker-compose.yml", "up"],
+      "port": 8080
+    },
+    {
+      "name": "Ktor API (Gradle dev mode)",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": ["/c", "backend\\build-and-run.bat"],
+      "port": 8080
+    },
+    {
+      "name": "PostgreSQL only (Docker)",
+      "runtimeExecutable": "docker",
+      "runtimeArgs": ["compose", "-f", "backend/docker-compose.yml", "up", "postgres"],
+      "port": 5432,
+      "autoPort": false
+    }
+  ]
+}

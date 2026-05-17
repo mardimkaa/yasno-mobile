@@ -1,0 +1,13 @@
+{
+  "name": "yasno-migration-scripts",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Firestore → PostgreSQL migration ETL scripts",
+  "scripts": {
+    "export": "node firestore_export.js",
+    "cleanup": "node firestore_cleanup.js --dry-run"
+  },
+  "dependencies": {
+    "firebase-admin": "^12.0.0"
+  }
+}

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  ЯСНО — Material3 Theme (dark mode, XML layer)
+  Auto-selected by system when dark mode is active.
+  Compose MaterialTheme handles actual dark palette; this is window chrome only.
+-->
+<resources>
+
+    <style name="Theme.Yasno" parent="android:Theme.Material.NoActionBar">
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <!-- windowLightNavigationBar (API 27+) and cutoutMode (API 28+) are in values-night-v28 -->
+        <item name="android:windowBackground">@color/yasno_dark_background</item>
+    </style>
+
+    <style name="Theme.Yasno.Splash" parent="Theme.Yasno">
+        <item name="android:windowBackground">@color/yasno_dark_background</item>
+    </style>
+
+</resources>

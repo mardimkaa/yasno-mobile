@@ -1,0 +1,124 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "defaultMode": "acceptEdits",
+    "allow": [
+      "Bash(git status*)",
+      "Bash(git diff*)",
+      "Bash(git log*)",
+      "Bash(git branch*)",
+
+      "Bash(./gradlew projects*)",
+      "Bash(./gradlew tasks*)",
+      "Bash(./gradlew properties*)",
+
+      "Bash(./gradlew *compileDebugKotlin*)",
+      "Bash(./gradlew *testDebugUnitTest*)",
+      "Bash(./gradlew *lintDebug*)",
+      "Bash(./gradlew *assembleDebug*)",
+      "Bash(./gradlew ktlintCheck*)",
+      "Bash(./gradlew ktlintFormat*)",
+      "Bash(./gradlew detekt*)",
+      "Bash(./gradlew spotlessCheck*)",
+      "Bash(./gradlew spotlessApply*)",
+
+      "Bash(adb devices*)",
+      "Bash(adb logcat -d*)",
+
+      "WebFetch(domain:developer.android.com)",
+      "WebFetch(domain:kotlinlang.org)",
+      "WebFetch(domain:github.com)",
+      "WebFetch(domain:githubusercontent.com)"
+    ],
+    "ask": [
+      "Bash(git add*)",
+      "Bash(git commit*)",
+      "Bash(git checkout*)",
+      "Bash(git switch*)",
+      "Bash(git restore*)",
+
+      "Bash(adb install*)",
+      "Bash(adb shell*)",
+
+      "Bash(./gradlew clean*)"
+    ],
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(./**/.env)",
+      "Read(./**/.env.*)",
+      "Read(./local.properties)",
+      "Read(./**/local.properties)",
+      "Read(./secrets.properties)",
+      "Read(./**/secrets.properties)",
+      "Read(./keystore.properties)",
+      "Read(./**/keystore.properties)",
+      "Read(./**/*.jks)",
+      "Read(./**/*.keystore)",
+      "Read(./**/*.p12)",
+      "Read(./**/google-services.json)",
+      "Read(./**/GoogleService-Info.plist)",
+
+      "Edit(./.env)",
+      "Edit(./.env.*)",
+      "Edit(./**/.env)",
+      "Edit(./**/.env.*)",
+      "Edit(./local.properties)",
+      "Edit(./**/local.properties)",
+      "Edit(./secrets.properties)",
+      "Edit(./**/secrets.properties)",
+      "Edit(./keystore.properties)",
+      "Edit(./**/keystore.properties)",
+      "Edit(./**/*.jks)",
+      "Edit(./**/*.keystore)",
+      "Edit(./**/*.p12)",
+      "Edit(./**/google-services.json)",
+      "Edit(./**/GoogleService-Info.plist)",
+
+      "Bash(git push*)",
+      "Bash(git reset --hard*)",
+      "Bash(git clean*)",
+      "Bash(rm -rf*)",
+      "Bash(curl*)",
+      "Bash(wget*)",
+      "Bash(./gradlew publish*)",
+      "Bash(./gradlew upload*)",
+      "Bash(./gradlew signingReport*)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/guard.sh"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/format-kotlin.sh"
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "matcher": "startup|resume|compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo 'Project reminder: Android Kotlin MVVM app. Backend is separate. Do not read secrets. Inspect existing patterns before editing. Run focused Gradle checks before final response.'"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,22 @@
+[
+  {
+    "id": "sno-1",
+    "full_name": "СНО ИИ",
+    "description": "Сообщество исследователей ИИ",
+    "university_id": "uni-1",
+    "university_name": "МГУ",
+    "head_id": "user-2",
+    "head_name": "Мария Соколова",
+    "profile_image_url": null,
+    "social_links": [
+      {
+        "platform": "telegram",
+        "url": "https://t.me/sno_ai"
+      }
+    ],
+    "category": "Информационные технологии",
+    "tags": ["AI", "machine learning"],
+    "member_count": 42,
+    "event_count": 7
+  }
+]

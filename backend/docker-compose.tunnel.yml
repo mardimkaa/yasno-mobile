@@ -1,0 +1,15 @@
+services:
+  quick-tunnel:
+    image: cloudflare/cloudflared:latest
+    container_name: yasno-quick-tunnel
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_started
+    command:
+      - tunnel
+      - --no-autoupdate
+      - --protocol
+      - http2
+      - --url
+      - http://api:8080

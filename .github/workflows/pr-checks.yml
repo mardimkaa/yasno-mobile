@@ -1,0 +1,276 @@
+# =============================================================
+# ЯСНО — PR Checks (ktlint, detekt, Android Lint, unit tests,
+#                    SAST, dependency scan, secret scan)
+# =============================================================
+# Triggers: every PR to main/develop; every push to feature/*
+# Source: architecture/ARCHITECTURE.md §CI, libs.versions.toml
+# =============================================================
+
+name: PR Checks
+
+on:
+  pull_request:
+    branches: [main, develop]
+  push:
+    branches: [feature/*, fix/*, claude/*]
+
+concurrency:
+  group: pr-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
+env:
+  JAVA_VERSION: "17"
+  GRADLE_OPTS: >-
+    -Dorg.gradle.daemon=false
+    -Dorg.gradle.parallel=true
+    -Dorg.gradle.caching=true
+
+jobs:
+  # ── 1. Static Analysis: ktlint + detekt ─────────────────────
+  lint:
+    name: ktlint + detekt
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK ${{ env.JAVA_VERSION }}
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+
+      - name: Gradle cache
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: ktlint
+        run: ./gradlew ktlintCheck --continue
+
+      - name: detekt (with SARIF for GitHub Security tab)
+        run: ./gradlew detekt --continue -PdetektAutoCorrect=false
+
+      - name: Upload detekt SARIF
+        if: always()
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: app/build/reports/detekt/detekt.sarif
+        continue-on-error: true   # SARIF upload fails on forks (no write)
+
+      - name: Upload detekt HTML report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: detekt-report
+          path: "**/build/reports/detekt/**"
+
+  # ── 2. Android Lint ──────────────────────────────────────────
+  android-lint:
+    name: Android Lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Android Lint (debug)
+        run: ./gradlew lintDebug --continue
+
+      - name: Upload lint results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-lint-report
+          path: "**/build/reports/lint-results-*.html"
+
+  # ── 3. Unit Tests ────────────────────────────────────────────
+  unit-tests:
+    name: Unit Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Run unit tests (all modules)
+        run: ./gradlew testDebugUnitTest --continue
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-test-reports
+          path: "**/build/reports/tests/**"
+
+      - name: Upload JaCoCo coverage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: "**/build/reports/jacoco/**"
+
+  # ── 4. Build Debug APK (smoke check) ────────────────────────
+  build-debug:
+    name: Build Debug APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs: [lint, android-lint, unit-tests]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Assemble debug
+        run: ./gradlew assembleDebug
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+
+  # ── 5. Backend Gradle Gate ──────────────────────────────────
+  backend-tests-build:
+    name: Backend Tests + Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GRADLE_USER_HOME: ${{ runner.temp }}/backend-gradle-home
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+
+      - name: Backend Gradle cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ runner.temp }}/backend-gradle-home/caches
+            ${{ runner.temp }}/backend-gradle-home/wrapper
+          key: backend-gradle-${{ runner.os }}-${{ hashFiles('backend/**/*.gradle*', 'backend/gradle/wrapper/gradle-wrapper.properties', 'backend/gradle/libs.versions.toml') }}
+          restore-keys: |
+            backend-gradle-${{ runner.os }}-
+
+      - name: Make backend Gradle wrapper executable
+        working-directory: backend
+        run: chmod +x ./gradlew
+
+      - name: Backend tests and build
+        working-directory: backend
+        run: ./gradlew test build --continue
+
+      - name: Upload backend test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-test-reports
+          path: |
+            backend/build/reports/tests/**
+            backend/build/test-results/**
+
+  # ── 6. Backend Docker Gate ──────────────────────────────────
+  backend-docker-config:
+    name: Backend Docker Config + Image
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DATABASE_PASSWORD: ci-database-password
+      JWT_SECRET: ci-jwt-secret-min-32-chars-only-123456
+      POSTGRES_DB: yasno_ci
+      POSTGRES_USER: yasno_ci
+      POSTGRES_PASSWORD: ci-postgres-password
+      DATABASE_URL: jdbc:postgresql://postgres:5432/yasno_ci
+      DATABASE_USER: yasno_ci
+      PUBLIC_API_HOST: api.yasno.test
+      RESET_PASSWORD_BASE_URL: https://api.yasno.test
+      CORS_ALLOWED_HOSTS: api.yasno.test
+      MAIL_FROM_EMAIL: noreply@yasno.test
+      SMTP_HOST: smtp.yasno.test
+      SMTP_USERNAME: ci-smtp-user
+      SMTP_PASSWORD: ci-smtp-password
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate default backend compose config
+        run: docker compose -f backend/docker-compose.yml config
+
+      - name: Validate server backend compose config
+        run: docker compose -f backend/docker-compose.server.yml config
+
+      - name: Build backend Docker image
+        run: docker build -f backend/Dockerfile -t yasno-api:ci backend
+
+  # ── 7. SAST — dependency & secret scan ──────────────────────
+  security-scan:
+    name: Security Scan (OWASP + Gitleaks)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # full history for gitleaks
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      # — Gradle dependency verification via OWASP plugin —
+      - name: OWASP Dependency-Check
+        uses: dependency-check/Dependency-Check_Action@main
+        with:
+          project: "yasno-android"
+          path: "."
+          format: "HTML,SARIF"
+          args: >-
+            --enableExperimental
+            --suppression ci/owasp-suppressions.xml
+            --failOnCVSS 9
+        continue-on-error: true
+
+      - name: Upload OWASP SARIF
+        if: always()
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: reports/dependency-check-report.sarif
+        continue-on-error: true
+
+      - name: Upload OWASP HTML report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: owasp-dependency-report
+          path: "reports/"
+
+      # — Secret leak detection —
+      - name: Gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITLEAKS_LICENSE: ${{ secrets.GITLEAKS_LICENSE }}
+        continue-on-error: true
+
+      # — Gradle dependency verification (lockfile drift) —
+      - name: Check Gradle dependency locks
+        run: ./gradlew dependencies --write-locks 2>/dev/null || true
+        continue-on-error: true

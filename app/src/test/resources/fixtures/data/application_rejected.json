@@ -1,0 +1,9 @@
+{
+  "id": "application-2",
+  "user_id": "user-2",
+  "first_name": "Анна",
+  "last_name": "Смирнова",
+  "event_id": "event-1",
+  "status": "REJECTED",
+  "created_at": "2026-05-01T11:00:00Z"
+}

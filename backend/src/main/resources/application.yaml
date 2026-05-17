@@ -1,0 +1,35 @@
+ktor:
+  application:
+    modules:
+      - ru.yasno.api.ApplicationKt.module
+  deployment:
+    host: 0.0.0.0
+    port: 8080
+
+database:
+  url: "jdbc:postgresql://localhost:5432/yasno"
+  user: "yasno"
+  password: ""
+  maxPoolSize: 10
+
+cors:
+  allowedHosts: "api.yasno.ru"
+
+android:
+  assetlinks:
+    releasePackage: "ru.yasno.app"
+    releaseSha256: ""
+    debugPackage: "ru.yasno.app.debug"
+    debugSha256: ""
+
+google:
+  auth:
+    clientIds: ""
+
+jwt:
+  secret: ""
+  issuer: "yasno-api"
+  audience: "yasno-android"
+  realm: "yasno"
+  accessTokenExpireMs: 3600000
+  refreshTokenExpireMs: 2592000000

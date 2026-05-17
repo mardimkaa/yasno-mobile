@@ -1,0 +1,134 @@
+# =============================================================
+# ЯСНО — E2E / Instrumented Tests (Espresso + Compose UI Tests)
+# =============================================================
+# Runs on: merge to develop, manual dispatch
+# =============================================================
+
+name: E2E Tests
+
+on:
+  push:
+    branches: [develop]
+  workflow_dispatch:
+  schedule:
+    - cron: "0 3 * * 1"    # nightly Monday 03:00 UTC
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  JAVA_VERSION: "17"
+
+jobs:
+  # ── Backend Gate ───────────────────────────────────────────
+  backend-tests-build:
+    name: Backend Tests + Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      GRADLE_USER_HOME: ${{ runner.temp }}/backend-gradle-home
+      DATABASE_PASSWORD: ci-database-password
+      JWT_SECRET: ci-jwt-secret-min-32-chars-only-123456
+      POSTGRES_DB: yasno_ci
+      POSTGRES_USER: yasno_ci
+      POSTGRES_PASSWORD: ci-postgres-password
+      DATABASE_URL: jdbc:postgresql://postgres:5432/yasno_ci
+      DATABASE_USER: yasno_ci
+      PUBLIC_API_HOST: api.yasno.test
+      RESET_PASSWORD_BASE_URL: https://api.yasno.test
+      CORS_ALLOWED_HOSTS: api.yasno.test
+      MAIL_FROM_EMAIL: noreply@yasno.test
+      SMTP_HOST: smtp.yasno.test
+      SMTP_USERNAME: ci-smtp-user
+      SMTP_PASSWORD: ci-smtp-password
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+
+      - name: Backend Gradle cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ runner.temp }}/backend-gradle-home/caches
+            ${{ runner.temp }}/backend-gradle-home/wrapper
+          key: backend-gradle-${{ runner.os }}-${{ hashFiles('backend/**/*.gradle*', 'backend/gradle/wrapper/gradle-wrapper.properties', 'backend/gradle/libs.versions.toml') }}
+          restore-keys: |
+            backend-gradle-${{ runner.os }}-
+
+      - name: Make backend Gradle wrapper executable
+        working-directory: backend
+        run: chmod +x ./gradlew
+
+      - name: Backend tests and build
+        working-directory: backend
+        run: ./gradlew test build --continue
+
+      - name: Validate default backend compose config
+        run: docker compose -f backend/docker-compose.yml config
+
+      - name: Validate server backend compose config
+        run: docker compose -f backend/docker-compose.server.yml config
+
+      - name: Build backend Docker image
+        run: docker build -f backend/Dockerfile -t yasno-api:ci backend
+
+      - name: Upload backend test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-e2e-test-reports
+          path: |
+            backend/build/reports/tests/**
+            backend/build/test-results/**
+
+  # ── Local Emulator Tests ──────────────────────────────────
+  instrumented-local:
+    name: Instrumented Tests (emulator)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: [backend-tests-build]
+    strategy:
+      matrix:
+        api-level: [28, 34]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: AVD cache
+        uses: actions/cache@v4
+        id: avd-cache
+        with:
+          path: |
+            ~/.android/avd/*
+            ~/.android/adb*
+          key: avd-${{ matrix.api-level }}
+
+      - name: Run Espresso + Compose UI tests
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api-level }}
+          arch: x86_64
+          profile: Nexus 6
+          heap-size: 512M
+          ram-size: 2048M
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio
+          disable-animations: true
+          script: ./gradlew connectedDebugAndroidTest --continue
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-results-api${{ matrix.api-level }}
+          path: "**/build/reports/androidTests/**"

@@ -1,0 +1,324 @@
+# =============================================================
+# ЯСНО — Build & Test (assembleDebug, unit tests, instrumented)
+# =============================================================
+# Triggers:
+#   - Push to develop (post-merge integration check)
+#   - Manual dispatch (on-demand full build)
+#   - Nightly schedule (catch flaky tests)
+# =============================================================
+
+name: Build & Test
+
+on:
+  push:
+    branches: [develop]
+  workflow_dispatch:
+    inputs:
+      run-instrumented:
+        description: "Run instrumented (emulator) tests?"
+        required: false
+        default: "true"
+        type: choice
+        options:
+          - "true"
+          - "false"
+  schedule:
+    - cron: "30 2 * * 1-5"   # weekdays 02:30 UTC
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  JAVA_VERSION: "17"
+  GRADLE_OPTS: >-
+    -Dorg.gradle.daemon=false
+    -Dorg.gradle.parallel=true
+    -Dorg.gradle.caching=true
+
+jobs:
+  # ── 1. Build Debug APK ──────────────────────────────────────
+  assemble-debug:
+    name: assembleDebug
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: assembleDebug
+        run: ./gradlew assembleDebug
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+
+      - name: Build test APKs (for instrumented)
+        run: ./gradlew assembleDebugAndroidTest
+        continue-on-error: true
+
+      - name: Upload test APK
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-apk
+          path: app/build/outputs/apk/androidTest/debug/*.apk
+
+  # ── 2. Unit Tests ────────────────────────────────────────────
+  unit-tests:
+    name: Unit Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: testDebugUnitTest
+        run: ./gradlew testDebugUnitTest --continue
+
+      - name: Test report summary
+        if: always()
+        uses: dorny/test-reporter@v1
+        with:
+          name: Unit Test Results
+          path: "**/build/test-results/**/TEST-*.xml"
+          reporter: java-junit
+        continue-on-error: true
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-test-reports
+          path: "**/build/reports/tests/**"
+
+      - name: Upload JaCoCo coverage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: "**/build/reports/jacoco/**"
+
+  # ── 3. SAST: detekt + Android Lint ──────────────────────────
+  sast:
+    name: SAST (detekt + Android Lint)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: detekt (SARIF output)
+        run: ./gradlew detekt --continue
+
+      - name: Android Lint
+        run: ./gradlew lintDebug --continue
+
+      - name: Upload detekt SARIF to GitHub Security
+        if: always()
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: app/build/reports/detekt/detekt.sarif
+        continue-on-error: true
+
+      - name: Upload SAST reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sast-reports
+          path: |
+            **/build/reports/detekt/**
+            **/build/reports/lint-results-*.html
+
+  # ── 4. Dependency Scan ───────────────────────────────────────
+  dependency-scan:
+    name: Dependency Vulnerability Scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: OWASP Dependency-Check
+        uses: dependency-check/Dependency-Check_Action@main
+        with:
+          project: "yasno-android"
+          path: "."
+          format: "HTML,SARIF"
+          args: >-
+            --enableExperimental
+            --failOnCVSS 9
+        continue-on-error: true
+
+      - name: Upload OWASP SARIF
+        if: always()
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: reports/dependency-check-report.sarif
+        continue-on-error: true
+
+      - name: Upload OWASP report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: owasp-report
+          path: "reports/"
+
+  # ── 5. Instrumented Tests (emulator) ─────────────────────────
+  instrumented-tests:
+    name: Instrumented Tests (API ${{ matrix.api-level }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: [assemble-debug]
+    if: >-
+      github.event_name != 'workflow_dispatch' ||
+      github.event.inputs.run-instrumented == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        api-level: [28, 34]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: AVD cache
+        uses: actions/cache@v4
+        id: avd-cache
+        with:
+          path: |
+            ~/.android/avd/*
+            ~/.android/adb*
+          key: avd-${{ matrix.api-level }}-v2
+
+      - name: Run instrumented tests
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api-level }}
+          arch: x86_64
+          profile: Nexus 6
+          heap-size: 512M
+          ram-size: 2048M
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio
+          disable-animations: true
+          script: ./gradlew connectedDebugAndroidTest --continue
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: instrumented-results-api${{ matrix.api-level }}
+          path: "**/build/reports/androidTests/**"
+
+  # ── 6. Backend Gradle Gate ──────────────────────────────────
+  backend-tests-build:
+    name: Backend Tests + Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GRADLE_USER_HOME: ${{ runner.temp }}/backend-gradle-home
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+
+      - name: Backend Gradle cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ runner.temp }}/backend-gradle-home/caches
+            ${{ runner.temp }}/backend-gradle-home/wrapper
+          key: backend-gradle-${{ runner.os }}-${{ hashFiles('backend/**/*.gradle*', 'backend/gradle/wrapper/gradle-wrapper.properties', 'backend/gradle/libs.versions.toml') }}
+          restore-keys: |
+            backend-gradle-${{ runner.os }}-
+
+      - name: Make backend Gradle wrapper executable
+        working-directory: backend
+        run: chmod +x ./gradlew
+
+      - name: Backend tests and build
+        working-directory: backend
+        run: ./gradlew test build --continue
+
+      - name: Backend test report summary
+        if: always()
+        uses: dorny/test-reporter@v1
+        with:
+          name: Backend Test Results
+          path: backend/build/test-results/test/TEST-*.xml
+          reporter: java-junit
+        continue-on-error: true
+
+      - name: Upload backend test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-test-reports
+          path: |
+            backend/build/reports/tests/**
+            backend/build/test-results/**
+
+  # ── 7. Backend Docker Gate ──────────────────────────────────
+  backend-docker-config:
+    name: Backend Docker Config + Image
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DATABASE_PASSWORD: ci-database-password
+      JWT_SECRET: ci-jwt-secret-min-32-chars-only-123456
+      POSTGRES_DB: yasno_ci
+      POSTGRES_USER: yasno_ci
+      POSTGRES_PASSWORD: ci-postgres-password
+      DATABASE_URL: jdbc:postgresql://postgres:5432/yasno_ci
+      DATABASE_USER: yasno_ci
+      PUBLIC_API_HOST: api.yasno.test
+      RESET_PASSWORD_BASE_URL: https://api.yasno.test
+      CORS_ALLOWED_HOSTS: api.yasno.test
+      MAIL_FROM_EMAIL: noreply@yasno.test
+      SMTP_HOST: smtp.yasno.test
+      SMTP_USERNAME: ci-smtp-user
+      SMTP_PASSWORD: ci-smtp-password
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate default backend compose config
+        run: docker compose -f backend/docker-compose.yml config
+
+      - name: Validate server backend compose config
+        run: docker compose -f backend/docker-compose.server.yml config
+
+      - name: Build backend Docker image
+        run: docker build -f backend/Dockerfile -t yasno-api:ci backend

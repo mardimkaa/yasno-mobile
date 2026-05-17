@@ -1,0 +1,38 @@
+# =============================================================
+# ЯСНО — local.properties (TEMPLATE — copy to local.properties)
+# =============================================================
+# NEVER commit local.properties to git!
+# This file contains signing secrets for local development.
+# =============================================================
+
+# --- Android SDK ---
+sdk.dir=/path/to/Android/Sdk
+
+# --- ЯСНО API debug override ---
+# Public/default:
+# YASNO_API_BASE_URL=https://api.yasno.ru/
+#
+# Android emulator to host machine:
+# YASNO_API_BASE_URL=http://10.0.2.2:8080/
+#
+# USB + adb reverse:
+# YASNO_API_BASE_URL=http://127.0.0.1:8080/
+#
+# Physical device on current LAN:
+# YASNO_API_BASE_URL=http://192.168.0.236:8081/
+YASNO_API_BASE_URL=http://10.0.2.2:8080/
+
+# remote = real backend, stub = in-memory development auth.
+YASNO_AUTH_MODE=remote
+
+# Optional release/error reporting.
+SENTRY_DSN=
+
+# Google OAuth web client ID used by Android Credential Manager.
+GOOGLE_WEB_CLIENT_ID=
+
+# --- Release Signing ---
+KEYSTORE_PATH=release.jks
+KEYSTORE_PASSWORD=changeme
+KEY_ALIAS=yasno-release
+KEY_PASSWORD=changeme

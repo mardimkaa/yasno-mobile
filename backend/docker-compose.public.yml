@@ -1,0 +1,59 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: yasno-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: yasno
+      POSTGRES_USER: yasno
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:?DATABASE_PASSWORD is required}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U yasno -d yasno"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: yasno-api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    expose:
+      - "8080"
+    environment:
+      DATABASE_URL: jdbc:postgresql://postgres:5432/yasno
+      DATABASE_USER: yasno
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD:?DATABASE_PASSWORD is required}
+      DATABASE_BASELINE_ON_MIGRATE: ${DATABASE_BASELINE_ON_MIGRATE:-false}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
+      PUBLIC_API_HOST: ${PUBLIC_API_HOST:-api.yasno.ru}
+      RESET_PASSWORD_BASE_URL: ${RESET_PASSWORD_BASE_URL:-https://${PUBLIC_API_HOST:-api.yasno.ru}}
+      CORS_ALLOWED_HOSTS: ${CORS_ALLOWED_HOSTS:-${PUBLIC_API_HOST:-api.yasno.ru}}
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: yasno-caddy
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_started
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      PUBLIC_API_HOST: ${PUBLIC_API_HOST:-api.yasno.ru}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:
