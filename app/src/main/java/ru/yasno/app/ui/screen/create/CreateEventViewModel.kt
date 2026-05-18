@@ -367,8 +367,8 @@ class CreateEventViewModel
                     _uiState.update {
                         it.copy(
                             selectedImageUri = localUri,
-                            isUploadingImage = true,
                             uploadedImageUrl = "",
+                            isUploadingImage = false,
                             imageError = null,
                         )
                     }
@@ -385,32 +385,11 @@ class CreateEventViewModel
                             _uiState.update { state ->
                                 state.copy(selectedImageUri = stagedUri)
                             }
-                            uploadEventImageUseCase(stagedUri).fold(
-                                onSuccess = { remoteUrl ->
-                                    _uiState.update {
-                                        it.copy(
-                                            isUploadingImage = false,
-                                            uploadedImageUrl = remoteUrl,
-                                            imageError = null,
-                                        )
-                                    }
-                                    _events.emit(CreateEventNavEvent.ShowMessage("Фото мероприятия загружено"))
-                                },
-                                onFailure = { error ->
-                                    _uiState.update {
-                                        it.copy(
-                                            isUploadingImage = false,
-                                            uploadedImageUrl = "",
-                                            imageError = error.message ?: "Не удалось загрузить изображение",
-                                        )
-                                    }
-                                },
-                            )
                         },
                         onFailure = { error ->
                             _uiState.update {
                                 it.copy(
-                                    isUploadingImage = false,
+                                    selectedImageUri = "",
                                     uploadedImageUrl = "",
                                     imageError = error.message ?: "Не удалось подготовить изображение",
                                 )
@@ -437,20 +416,24 @@ class CreateEventViewModel
          * Включает или отключает поле регистрации.
          * Если поле уже включено — снимает выбор. Если нет — добавляет с флагом required.
          */
-        fun toggleRegistrationField(key: RegistrationFieldKey, required: Boolean = true) {
+        fun toggleRegistrationField(
+            key: RegistrationFieldKey,
+            required: Boolean = true,
+        ) {
             _uiState.update { state ->
                 val current = state.registrationFields
                 val existing = current.find { it.key == key }
-                val updated = if (existing != null) {
-                    // Если флаг required не изменился — убираем поле; иначе обновляем required
-                    if (existing.required == required) {
-                        current.filter { it.key != key }
+                val updated =
+                    if (existing != null) {
+                        // Если флаг required не изменился — убираем поле; иначе обновляем required
+                        if (existing.required == required) {
+                            current.filter { it.key != key }
+                        } else {
+                            current.map { if (it.key == key) it.copy(required = required) else it }
+                        }
                     } else {
-                        current.map { if (it.key == key) it.copy(required = required) else it }
+                        current + RegistrationFieldConfig(key = key, required = required)
                     }
-                } else {
-                    current + RegistrationFieldConfig(key = key, required = required)
-                }
                 state.copy(registrationFields = updated)
             }
         }
@@ -458,18 +441,36 @@ class CreateEventViewModel
         fun onPublish() {
             val currentState = _uiState.value
             if (currentState.isUploadingImage || currentState.isLoadingExistingEvent) return
-            if (currentState.selectedImageUri.isNotBlank() && currentState.uploadedImageUrl.isBlank()) {
-                _uiState.update {
-                    it.copy(
-                        imageError = it.imageError ?: "Не удалось загрузить изображение",
-                        error = null,
-                    )
-                }
-                return
-            }
             viewModelScope.launch {
                 _uiState.update { it.copy(isPublishing = true, error = null) }
-                val state = _uiState.value
+                var state = _uiState.value
+                var bannerImageUrl = state.uploadedImageUrl
+                if (state.selectedImageUri.isNotBlank() && bannerImageUrl.isBlank()) {
+                    _uiState.update { it.copy(isUploadingImage = true, imageError = null) }
+                    uploadEventImageUseCase(state.selectedImageUri).fold(
+                        onSuccess = { remoteUrl ->
+                            bannerImageUrl = remoteUrl
+                            _uiState.update {
+                                it.copy(
+                                    uploadedImageUrl = remoteUrl,
+                                    isUploadingImage = false,
+                                    imageError = null,
+                                )
+                            }
+                            state = _uiState.value
+                        },
+                        onFailure = { error ->
+                            _uiState.update {
+                                it.copy(
+                                    isPublishing = false,
+                                    isUploadingImage = false,
+                                    imageError = error.message ?: "Не удалось загрузить изображение",
+                                )
+                            }
+                            return@launch
+                        },
+                    )
+                }
                 val input =
                     CreateEventInput(
                         title = state.title,
@@ -495,7 +496,7 @@ class CreateEventViewModel
                         selectedTagIds = state.selectedTagIds,
                         maxParticipants = state.maxParticipants,
                         snoId = state.selectedSnoId,
-                        bannerImageUrl = state.uploadedImageUrl,
+                        bannerImageUrl = bannerImageUrl,
                         registrationFields = state.registrationFields,
                     )
                 val result =

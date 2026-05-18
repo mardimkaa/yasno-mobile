@@ -425,7 +425,7 @@ private fun SettingsPanel(
         ) {
             YasnoAvatar(
                 seed = state.sno?.name.orEmpty(),
-                avatarUrl = state.settingsAvatarUrl,
+                avatarUrl = state.settingsAvatarLocalUri.ifBlank { state.settingsAvatarUrl },
                 size = 64.dp,
             )
             Column(modifier = Modifier.weight(1f)) {
@@ -435,7 +435,7 @@ private fun SettingsPanel(
                     fontWeight = FontWeight.SemiBold,
                 )
                 Text(
-                    text = "Изображение загрузится и сохранится сразу",
+                    text = "Изображение сохранится после нажатия «Сохранить»",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.62f),
                 )

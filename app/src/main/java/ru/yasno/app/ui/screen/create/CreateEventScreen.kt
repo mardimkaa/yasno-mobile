@@ -615,8 +615,7 @@ private fun EventImagePreview(
             onError = { state ->
                 Timber.w(
                     state.result.throwable,
-                    "CreateEvent: preview load failed imageUri=%s",
-                    imageUri,
+                    "CreateEvent: preview load failed",
                 )
             },
         )
@@ -732,16 +731,17 @@ private fun RegistrationFieldsSelector(
     selectedFields: List<RegistrationFieldConfig>,
     onToggle: (RegistrationFieldKey, Boolean) -> Unit,
 ) {
-    val allFields = listOf(
-        RegistrationFieldKey.FULL_NAME to "ФИО",
-        RegistrationFieldKey.GROUP_NUMBER to "Группа / курс",
-        RegistrationFieldKey.UNIVERSITY_ID to "ВУЗ",
-        RegistrationFieldKey.EMAIL to "Email",
-        RegistrationFieldKey.CONTACT to "Телефон / Telegram",
-        RegistrationFieldKey.PASSPORT_DATA to "Паспортные данные",
-        RegistrationFieldKey.SNILS to "СНИЛС",
-        RegistrationFieldKey.COMMENT to "Комментарий",
-    )
+    val allFields =
+        listOf(
+            RegistrationFieldKey.FULL_NAME to "ФИО",
+            RegistrationFieldKey.GROUP_NUMBER to "Группа / курс",
+            RegistrationFieldKey.UNIVERSITY_ID to "ВУЗ",
+            RegistrationFieldKey.EMAIL to "Email",
+            RegistrationFieldKey.CONTACT to "Телефон / Telegram",
+            RegistrationFieldKey.PASSPORT_DATA to "Паспортные данные",
+            RegistrationFieldKey.SNILS to "СНИЛС",
+            RegistrationFieldKey.COMMENT to "Комментарий",
+        )
     FlowRow(
         modifier = Modifier.padding(vertical = YasnoSpacing.space6),
         horizontalArrangement = Arrangement.spacedBy(YasnoSpacing.space8),

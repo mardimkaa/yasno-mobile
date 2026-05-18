@@ -1,5 +1,6 @@
 package ru.yasno.app.domain.events
 
+import android.net.Uri
 import ru.yasno.app.auth.AuthRepository
 import ru.yasno.app.domain.session.UserRelationsRepository
 import ru.yasno.app.domain.sno.Sno
@@ -178,6 +179,27 @@ class LoadEventApplicationsUseCase
         private val eventsRepository: EventsRepository,
     ) {
         suspend operator fun invoke(eventId: String): Result<List<EventApplication>> = eventsRepository.getEventApplications(eventId)
+    }
+
+class ExportEventApplicationsUseCase
+    @Inject
+    constructor(
+        private val eventsRepository: EventsRepository,
+    ) {
+        suspend operator fun invoke(
+            eventId: String,
+            destinationUri: Uri,
+            status: ApplicationStatus? = null,
+            includeSensitive: Boolean = false,
+            onProgress: (Int) -> Unit = {},
+        ): Result<Unit> =
+            eventsRepository.exportEventApplicationsToExcel(
+                eventId = eventId,
+                destinationUri = destinationUri,
+                status = status,
+                includeSensitive = includeSensitive,
+                onProgress = onProgress,
+            )
     }
 
 class UpdateEventApplicationStatusUseCase

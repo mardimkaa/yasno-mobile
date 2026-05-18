@@ -31,6 +31,98 @@ object ApplicationRepository {
             .map { it.toApplicationDto() }
     }
 
+    fun findExportEventInfo(eventId: String): EventExportInfoDto? = transaction {
+        Events
+            .join(Snos, JoinType.LEFT, additionalConstraint = { Events.snoId eq Snos.id })
+            .join(Users, JoinType.LEFT, additionalConstraint = { Events.organizerId eq Users.id })
+            .select(
+                Events.id,
+                Events.title,
+                Events.startDateTime,
+                Snos.fullName,
+                Users.firstName,
+                Users.lastName,
+                Users.middleName,
+            )
+            .where { Events.id eq eventId }
+            .singleOrNull()
+            ?.let { row ->
+                EventExportInfoDto(
+                    eventId = row[Events.id],
+                    eventTitle = row[Events.title],
+                    eventDateTime = row[Events.startDateTime].toString(),
+                    snoName = row.getOrNull(Snos.fullName),
+                    organizerName = row.userDisplayName(),
+                )
+            }
+    }
+
+    fun findExportPage(
+        eventId: String,
+        status: String?,
+        cursor: String?,
+        limit: Int,
+        includeSensitive: Boolean,
+    ): ExportApplicationsPage = transaction {
+        val offset = cursor?.toLongOrNull()?.coerceAtLeast(0L) ?: 0L
+        val conditions = mutableListOf<Op<Boolean>>(EventApplications.eventId eq eventId)
+        status?.trim()?.uppercase()?.takeIf { it.isNotBlank() }?.let { normalized ->
+            conditions += EventApplications.status eq normalized
+        }
+        val where = conditions.reduce { acc, op -> acc and op }
+        val requestedColumns =
+            buildList {
+                addAll(
+                    listOf(
+                        EventApplications.id,
+                        EventApplications.status,
+                        EventApplications.createdAt,
+                        EventApplications.fullName,
+                        EventApplications.email,
+                        EventApplications.contact,
+                        EventApplications.universityName,
+                        EventApplications.groupOrCourse,
+                        EventApplications.comment,
+                        EventApplications.personalDataConsent,
+                        Users.firstName,
+                        Users.lastName,
+                        Users.middleName,
+                        Users.email,
+                        Users.universityId,
+                        Universities.name,
+                    ),
+                )
+                if (includeSensitive) {
+                    add(EventApplications.passportData)
+                    add(EventApplications.snils)
+                }
+            }
+        val rows =
+            EventApplications
+                .join(Users, JoinType.INNER, additionalConstraint = { EventApplications.userId eq Users.id })
+                .join(Universities, JoinType.LEFT, additionalConstraint = { Users.universityId eq Universities.id })
+                .select(requestedColumns)
+                .where { where }
+                .orderBy(EventApplications.createdAt, SortOrder.ASC)
+                .limit(limit + 1)
+                .offset(offset)
+                .toList()
+
+        val pageRows = rows.take(limit)
+        val hasMore = rows.size > limit
+        ExportApplicationsPage(
+            applications =
+                pageRows.mapIndexed { index, row ->
+                    row.toExportRow(
+                        rowNumber = (offset + index + 1).toInt(),
+                        includeSensitive = includeSensitive,
+                    )
+                },
+            nextCursor = if (hasMore) (offset + pageRows.size).toString() else null,
+            hasMore = hasMore,
+        )
+    }
+
     fun findByUser(userId: String): List<ApplicationDto> = transaction {
         EventApplications.selectAll()
             .where { EventApplications.userId eq userId }
@@ -198,6 +290,12 @@ object ApplicationRepository {
     }
 }
 
+data class ExportApplicationsPage(
+    val applications: List<EventApplicationExportRowDto>,
+    val nextCursor: String?,
+    val hasMore: Boolean,
+)
+
 private val RegistrationFieldListSerializer = ListSerializer(RegistrationFieldConfig.serializer())
 
 internal fun requireReviewApplicationStatus(status: String): String {
@@ -252,5 +350,40 @@ private fun ResultRow.toApplicationDto(): ApplicationDto {
         createdAt = this[EventApplications.createdAt].toString(),
     )
 }
+
+private fun ResultRow.toExportRow(
+    rowNumber: Int,
+    includeSensitive: Boolean,
+): EventApplicationExportRowDto {
+    val explicitFullName = this[EventApplications.fullName]
+    val userFullName = explicitFullName?.takeIf { it.isNotBlank() } ?: userDisplayName().orEmpty().ifBlank { "Пользователь" }
+    val profileUniversityName =
+        this.getOrNull(Universities.name)
+            ?: this.getOrNull(Users.universityId)
+
+    return EventApplicationExportRowDto(
+        rowNumber = rowNumber,
+        applicationId = this[EventApplications.id],
+        status = this[EventApplications.status],
+        createdAt = this[EventApplications.createdAt].toString(),
+        updatedAt = this[EventApplications.createdAt].toString(),
+        userFullName = userFullName,
+        email = this[EventApplications.email] ?: this[Users.email],
+        phone = this[EventApplications.contact],
+        universityName = this[EventApplications.universityName] ?: profileUniversityName,
+        groupOrCourse = this[EventApplications.groupOrCourse],
+        comment = this[EventApplications.comment],
+        personalDataConsent = this[EventApplications.personalDataConsent],
+        passportData = if (includeSensitive) this[EventApplications.passportData] else null,
+        snils = if (includeSensitive) this[EventApplications.snils] else null,
+    )
+}
+
+private fun ResultRow.userDisplayName(): String? =
+    listOfNotNull(
+        getOrNull(Users.lastName),
+        getOrNull(Users.firstName),
+        getOrNull(Users.middleName),
+    ).joinToString(" ").ifBlank { null }
 
 private fun String?.cleanOrNull(): String? = this?.trim()?.takeIf { it.isNotBlank() }

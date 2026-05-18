@@ -371,4 +371,5 @@ dependencies {
 
     // ── Instrumented Tests ──────────────────────────────────
     androidTestImplementation(libs.bundles.testing.android)
+    androidTestImplementation(libs.truth)
 }

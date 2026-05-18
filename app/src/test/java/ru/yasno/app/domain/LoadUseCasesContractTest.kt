@@ -15,6 +15,8 @@ import okhttp3.mockwebserver.RecordedRequest
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
+import ru.yasno.app.data.events.EventApplicationsFileExportManager
+import ru.yasno.app.data.events.EventApplicationsXlsxWriter
 import ru.yasno.app.data.events.EventImageUploader
 import ru.yasno.app.data.events.EventsRepositoryImpl
 import ru.yasno.app.data.local.PreferencesManager
@@ -117,6 +119,8 @@ class LoadUseCasesContractTest {
                 sessionStateStore = sessionStateStore,
                 eventImageUploader = eventImageUploader,
                 moshi = moshi,
+                exportFileManager = mockk<EventApplicationsFileExportManager>(relaxed = true),
+                xlsxWriter = EventApplicationsXlsxWriter(),
             )
         snoRepository =
             SnoRepositoryImpl(

@@ -198,7 +198,8 @@ class CreateEventViewModelTest {
             runCurrent()
 
             assertThat(viewModel.uiState.value.selectedImageUri).isEqualTo("file:///cache/event_drafts/event-cover.jpg")
-            assertThat(viewModel.uiState.value.isUploadingImage).isTrue()
+            assertThat(viewModel.uiState.value.isUploadingImage).isFalse()
+            assertThat(eventsRepository.uploadRequests).isEmpty()
 
             viewModel.onRemoveImage()
 
@@ -222,7 +223,7 @@ class CreateEventViewModelTest {
             viewModel.onImageSelected("content://failed-cover")
             advanceUntilIdle()
 
-            assertThat(viewModel.uiState.value.imageError).isEqualTo("Upload failed")
+            assertThat(viewModel.uiState.value.imageError).isNull()
             viewModel.onPublish()
             advanceUntilIdle()
 
@@ -232,20 +233,19 @@ class CreateEventViewModelTest {
         }
 
     @Test
-    fun onImageSelected_successEmitsPhotoUploadedMessage() =
+    fun onImageSelected_stagesPreviewWithoutUploading() =
         runTest {
-            val viewModel = createViewModel()
+            val eventsRepository = FakeCreateEventRepository()
+            val viewModel = createViewModel(eventsRepository)
 
-            viewModel.events.test {
-                viewModel.onImageSelected("content://event-cover")
-                advanceUntilIdle()
+            viewModel.onImageSelected("content://event-cover")
+            advanceUntilIdle()
 
-                assertThat(awaitItem()).isEqualTo(CreateEventNavEvent.ShowMessage("Фото мероприятия загружено"))
-                assertThat(viewModel.uiState.value.uploadedImageUrl).isEqualTo("https://cdn.yasno.ru/test.jpg")
-                assertThat(viewModel.uiState.value.imageError).isNull()
-                assertThat(viewModel.uiState.value.isUploadingImage).isFalse()
-                cancelAndIgnoreRemainingEvents()
-            }
+            assertThat(viewModel.uiState.value.selectedImageUri).isEqualTo("file:///cache/event_drafts/event-cover.jpg")
+            assertThat(viewModel.uiState.value.uploadedImageUrl).isEmpty()
+            assertThat(viewModel.uiState.value.imageError).isNull()
+            assertThat(viewModel.uiState.value.isUploadingImage).isFalse()
+            assertThat(eventsRepository.uploadRequests).isEmpty()
         }
 
     @Test
@@ -377,6 +377,7 @@ private class FakeCreateEventRepository(
     var createdEvent: Event? = null
     var updatedEvent: Event? = null
     var updatedExpectedVersion: Int? = null
+    val uploadRequests = mutableListOf<String>()
 
     override suspend fun getEvents(forceRefresh: Boolean): Result<List<Event>> = Result.success(emptyList())
 
@@ -419,7 +420,10 @@ private class FakeCreateEventRepository(
 
     override suspend fun hasReminder(eventId: String): Boolean = false
 
-    override suspend fun uploadEventBanner(localUri: String): Result<String> = uploadBanner(localUri)
+    override suspend fun uploadEventBanner(localUri: String): Result<String> {
+        uploadRequests += localUri
+        return uploadBanner(localUri)
+    }
 
     override suspend fun createEvent(event: Event): Result<Event> {
         createdEvent = event

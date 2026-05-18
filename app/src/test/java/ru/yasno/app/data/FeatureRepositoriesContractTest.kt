@@ -1,5 +1,6 @@
 package ru.yasno.app.data
 
+import android.net.Uri
 import com.google.common.truth.Truth.assertThat
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
@@ -15,6 +16,8 @@ import okhttp3.mockwebserver.MockWebServer
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
+import ru.yasno.app.data.events.EventApplicationsFileExportManager
+import ru.yasno.app.data.events.EventApplicationsXlsxWriter
 import ru.yasno.app.data.events.EventImageUploader
 import ru.yasno.app.data.events.EventsRepositoryImpl
 import ru.yasno.app.data.local.PreferencesManager
@@ -37,6 +40,7 @@ import ru.yasno.app.testutil.TestApiFactory
 import ru.yasno.app.testutil.TestTokenStorage
 import ru.yasno.app.testutil.enqueueEmptyResponse
 import ru.yasno.app.testutil.enqueueJsonFixture
+import java.io.ByteArrayOutputStream
 import java.util.concurrent.TimeUnit
 
 class FeatureRepositoriesContractTest {
@@ -106,6 +110,8 @@ class FeatureRepositoriesContractTest {
                 sessionStateStore = sessionStateStore,
                 eventImageUploader = eventImageUploader,
                 moshi = moshi,
+                exportFileManager = mockk<EventApplicationsFileExportManager>(relaxed = true),
+                xlsxWriter = EventApplicationsXlsxWriter(),
             )
         snoRepository =
             SnoRepositoryImpl(
@@ -238,6 +244,103 @@ class FeatureRepositoriesContractTest {
             assertThat(rejectRequest.method).isEqualTo("PUT")
             assertThat(rejectRequest.requestUrl?.encodedPath).isEqualTo("/api/v1/applications/application-2/status")
             assertThat(rejectRequest.body.readUtf8()).contains("\"status\":\"REJECTED\"")
+        }
+
+    @Test
+    fun exportEventApplicationsToExcel_fetchesAllPagesBeforeWritingFile() =
+        runTest {
+            val output = ByteArrayOutputStream()
+            val exportFileManager =
+                mockk<EventApplicationsFileExportManager> {
+                    every { openOutputStream(any()) } answers {
+                        assertThat(mockWebServer.requestCount).isEqualTo(2)
+                        output
+                    }
+                }
+            eventsRepository =
+                EventsRepositoryImpl(
+                    eventCacheDao = eventCacheDao,
+                    snoCacheDao = snoCacheDao,
+                    api = TestApiFactory.createApi(mockWebServer.url("/"), tokenStorage),
+                    sessionStateStore = sessionStateStore,
+                    eventImageUploader = eventImageUploader,
+                    moshi =
+                        Moshi.Builder()
+                            .addLast(KotlinJsonAdapterFactory())
+                            .build(),
+                    exportFileManager = exportFileManager,
+                    xlsxWriter = EventApplicationsXlsxWriter(),
+                )
+            mockWebServer.enqueue(exportPageResponse(nextCursor = "1", hasMore = true, applicationId = "application-1"))
+            mockWebServer.enqueue(exportPageResponse(nextCursor = null, hasMore = false, applicationId = "application-2"))
+
+            val result =
+                eventsRepository.exportEventApplicationsToExcel(
+                    eventId = "event-1",
+                    destinationUri = mockk<Uri>(relaxed = true),
+                    status = null,
+                    includeSensitive = false,
+                    onProgress = {},
+                )
+
+            assertThat(result.isSuccess).isTrue()
+            assertThat(output.size()).isGreaterThan(0)
+            val requests = drainRequests()
+            assertThat(requests.map { it.requestUrl?.encodedPath }).containsExactly(
+                "/api/v1/events/event-1/applications/export-data",
+                "/api/v1/events/event-1/applications/export-data",
+            ).inOrder()
+            assertThat(requests[0].requestUrl?.queryParameter("cursor")).isNull()
+            assertThat(requests[1].requestUrl?.queryParameter("cursor")).isEqualTo("1")
+            assertThat(requests[0].requestUrl?.queryParameter("limit")).isEqualTo("100")
+            assertThat(requests[1].requestUrl?.queryParameter("limit")).isEqualTo("100")
+        }
+
+    @Test
+    fun exportEventApplicationsToExcel_fallsBackToLegacyApplicationsWhenExportEndpointIsMissing() =
+        runTest {
+            val output = ByteArrayOutputStream()
+            val exportFileManager =
+                mockk<EventApplicationsFileExportManager> {
+                    every { openOutputStream(any()) } answers {
+                        assertThat(mockWebServer.requestCount).isEqualTo(3)
+                        output
+                    }
+                }
+            eventsRepository =
+                EventsRepositoryImpl(
+                    eventCacheDao = eventCacheDao,
+                    snoCacheDao = snoCacheDao,
+                    api = TestApiFactory.createApi(mockWebServer.url("/"), tokenStorage),
+                    sessionStateStore = sessionStateStore,
+                    eventImageUploader = eventImageUploader,
+                    moshi =
+                        Moshi.Builder()
+                            .addLast(KotlinJsonAdapterFactory())
+                            .build(),
+                    exportFileManager = exportFileManager,
+                    xlsxWriter = EventApplicationsXlsxWriter(),
+                )
+            mockWebServer.enqueue(MockResponse().setResponseCode(404).setBody("Not Found"))
+            mockWebServer.enqueueJsonFixture("fixtures/data/event_detail.json")
+            mockWebServer.enqueueJsonFixture("fixtures/data/event_applications.json")
+
+            val result =
+                eventsRepository.exportEventApplicationsToExcel(
+                    eventId = "event-1",
+                    destinationUri = mockk<Uri>(relaxed = true),
+                    status = null,
+                    includeSensitive = false,
+                    onProgress = {},
+                )
+
+            assertThat(result.isSuccess).isTrue()
+            assertThat(output.size()).isGreaterThan(0)
+            assertThat(drainRequests().map { it.requestUrl?.encodedPath }).containsExactly(
+                "/api/v1/events/event-1/applications/export-data",
+                "/api/v1/events/event-1",
+                "/api/v1/events/event-1/applications",
+            ).inOrder()
         }
 
     @Test
@@ -615,4 +718,47 @@ class FeatureRepositoriesContractTest {
                 add(request)
             }
         }
+
+    private fun exportPageResponse(
+        nextCursor: String?,
+        hasMore: Boolean,
+        applicationId: String,
+    ): MockResponse {
+        val nextCursorJson = nextCursor?.let { "\"$it\"" } ?: "null"
+        return MockResponse()
+            .setResponseCode(200)
+            .setHeader("Content-Type", "application/json")
+            .setBody(
+                """
+                {
+                  "event": {
+                    "event_id": "event-1",
+                    "event_title": "Конференция",
+                    "event_date_time": "2026-05-10T09:00:00Z",
+                    "sno_name": "СНО ИИ",
+                    "organizer_name": "Организатор"
+                  },
+                  "applications": [
+                    {
+                      "row_number": 1,
+                      "application_id": "$applicationId",
+                      "status": "PENDING",
+                      "created_at": "2026-05-01T09:00:00Z",
+                      "updated_at": "2026-05-01T09:00:00Z",
+                      "user_full_name": "Иван Иванов",
+                      "email": "ivan@example.com",
+                      "phone": "+79990000000",
+                      "university_name": "Университет",
+                      "group_or_course": "101",
+                      "comment": "Комментарий",
+                      "personal_data_consent": true
+                    }
+                  ],
+                  "next_cursor": $nextCursorJson,
+                  "has_more": $hasMore,
+                  "generated_at": "2026-05-17T09:00:00Z"
+                }
+                """.trimIndent(),
+            )
+    }
 }

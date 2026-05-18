@@ -18,12 +18,16 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import ru.yasno.api.model.EventApplicationExportRowDto
+import ru.yasno.api.model.EventApplicationsExportPageResponse
 import ru.yasno.api.model.EventDto
+import ru.yasno.api.model.EventExportInfoDto
 import ru.yasno.api.model.PaginatedResponse
 import ru.yasno.api.plugins.configureSecurity
 import ru.yasno.api.plugins.configureSerialization
 import ru.yasno.api.plugins.configureStatusPages
 import ru.yasno.api.repository.EventDataSource
+import ru.yasno.api.service.EventApplicationsExportDataSource
 
 class EventRoutesTest {
 
@@ -158,6 +162,42 @@ class EventRoutesTest {
         assertEquals(HttpStatusCode.BadRequest, response.status)
     }
 
+    @Test
+    fun exportApplicationsDataRoute_isRegisteredBehindAuth() = testApplication {
+        installEventRoute()
+
+        val response = client.get("/api/v1/events/event-1/applications/export-data")
+
+        assertEquals(HttpStatusCode.Unauthorized, response.status)
+    }
+
+    @Test
+    fun exportApplicationsDataRoute_matchesAuthorizedRequestAndPassesParameters() = testApplication {
+        val exportService = FakeEventApplicationsExportService()
+        installEventRoute(exportService = exportService)
+        val token = testAccessToken("user-1", "leader")
+
+        val response = client.get(
+            "/api/v1/events/event-1/applications/export-data?status=PENDING&cursor=100&limit=1000&includeSensitive=true",
+        ) {
+            bearerAuth(token)
+        }
+
+        assertEquals(HttpStatusCode.OK, response.status)
+        assertEquals(
+            ExportPageCall(
+                eventId = "event-1",
+                requesterUserId = "user-1",
+                requesterRole = "leader",
+                status = "PENDING",
+                cursor = "100",
+                limit = 1000,
+                includeSensitive = true,
+            ),
+            exportService.lastCall,
+        )
+    }
+
     private fun testAccessToken(userId: String, role: String): String =
         JWT.create()
             .withIssuer("yasno-api")
@@ -170,6 +210,7 @@ class EventRoutesTest {
 
     private fun ApplicationTestBuilder.installEventRoute(
         repository: EventDataSource = FakeEventDataSource(),
+        exportService: EventApplicationsExportDataSource = FakeEventApplicationsExportService(),
     ) {
         environment {
             config = MapApplicationConfig(
@@ -187,7 +228,7 @@ class EventRoutesTest {
             configureStatusPages()
             configureSecurity()
             routing {
-                eventRoutes(repository)
+                eventRoutes(repository, exportService)
             }
         }
     }
@@ -209,6 +250,62 @@ private data class EventRecommendationCall(
     val size: Int,
     val viewerUserId: String,
 )
+
+private data class ExportPageCall(
+    val eventId: String,
+    val requesterUserId: String,
+    val requesterRole: String,
+    val status: String?,
+    val cursor: String?,
+    val limit: Int?,
+    val includeSensitive: Boolean,
+)
+
+private class FakeEventApplicationsExportService : EventApplicationsExportDataSource {
+    var lastCall: ExportPageCall? = null
+
+    override fun exportPage(
+        eventId: String,
+        requesterUserId: String,
+        requesterRole: String,
+        status: String?,
+        cursor: String?,
+        limit: Int?,
+        includeSensitive: Boolean,
+    ): EventApplicationsExportPageResponse {
+        lastCall =
+            ExportPageCall(
+                eventId = eventId,
+                requesterUserId = requesterUserId,
+                requesterRole = requesterRole,
+                status = status,
+                cursor = cursor,
+                limit = limit,
+                includeSensitive = includeSensitive,
+            )
+        return EventApplicationsExportPageResponse(
+            event =
+                EventExportInfoDto(
+                    eventId = eventId,
+                    eventTitle = "Conference",
+                    eventDateTime = "2026-05-10T09:00:00Z",
+                    snoName = "SNO",
+                    organizerName = "Organizer",
+                ),
+            applications =
+                listOf(
+                    EventApplicationExportRowDto(
+                        rowNumber = 1,
+                        applicationId = "application-1",
+                        status = "PENDING",
+                        createdAt = "2026-05-01T09:00:00Z",
+                        userFullName = "User",
+                    ),
+                ),
+            generatedAt = "2026-05-17T09:00:00Z",
+        )
+    }
+}
 
 private class FakeEventDataSource : EventDataSource {
     var lastCall: EventFindAllCall? = null

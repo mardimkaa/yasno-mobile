@@ -741,6 +741,43 @@ data class ApplicationDto(
 )
 
 @Serializable
+data class EventApplicationsExportPageResponse(
+    val event: EventExportInfoDto,
+    val applications: List<EventApplicationExportRowDto>,
+    @SerialName("next_cursor") val nextCursor: String? = null,
+    @SerialName("has_more") val hasMore: Boolean = false,
+    @SerialName("generated_at") val generatedAt: String,
+    @SerialName("generated_by") val generatedBy: String? = null,
+)
+
+@Serializable
+data class EventExportInfoDto(
+    @SerialName("event_id") val eventId: String,
+    @SerialName("event_title") val eventTitle: String,
+    @SerialName("event_date_time") val eventDateTime: String,
+    @SerialName("sno_name") val snoName: String? = null,
+    @SerialName("organizer_name") val organizerName: String? = null,
+)
+
+@Serializable
+data class EventApplicationExportRowDto(
+    @SerialName("row_number") val rowNumber: Int,
+    @SerialName("application_id") val applicationId: String,
+    val status: String,
+    @SerialName("created_at") val createdAt: String,
+    @SerialName("updated_at") val updatedAt: String? = null,
+    @SerialName("user_full_name") val userFullName: String,
+    val email: String? = null,
+    val phone: String? = null,
+    @SerialName("university_name") val universityName: String? = null,
+    @SerialName("group_or_course") val groupOrCourse: String? = null,
+    val comment: String? = null,
+    @SerialName("personal_data_consent") val personalDataConsent: Boolean = false,
+    @SerialName("passport_data") val passportData: String? = null,
+    val snils: String? = null,
+)
+
+@Serializable
 data class EventApplicationRequest(
     @SerialName("full_name") val fullName: String? = null,
     @SerialName("university_id") val universityId: String? = null,
