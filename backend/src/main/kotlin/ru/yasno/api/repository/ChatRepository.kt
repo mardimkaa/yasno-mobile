@@ -769,9 +769,10 @@ private fun ResultRow.toChatSummaryProjection(viewerUserId: String): ChatSummary
     val lastReadAt = ChatRepository.run { readStateRow(chatId, viewerUserId) }?.get(ChatReadStates.lastReadAt)
     val type = this[Chats.type]
     val snoId = this[Chats.snoId]
-    val snoName = snoId?.let { value ->
-        Snos.selectAll().where { Snos.id eq value }.singleOrNull()?.get(Snos.fullName)
+    val sno = snoId?.let { value ->
+        Snos.selectAll().where { Snos.id eq value }.singleOrNull()
     }
+    val snoName = sno?.get(Snos.fullName)
     val peer = when (type) {
         CHAT_TYPE_DIRECT -> ChatRepository.run { directPeerForViewer(this@toChatSummaryProjection, viewerUserId) }
         CHAT_TYPE_SNO_CONTACT -> {
@@ -816,7 +817,7 @@ private fun ResultRow.toChatSummaryProjection(viewerUserId: String): ChatSummary
             title = title,
             peerUserId = peer?.userId,
             peerName = peer?.name,
-            peerAvatarUrl = peer?.avatarUrl,
+            peerAvatarUrl = peer?.avatarUrl ?: sno?.get(Snos.profileImageUrl),
             lastMessagePreview = lastMessage?.toPreview(),
             lastMessageAt = lastMessage?.get(ChatMessages.createdAt)?.toString(),
             unreadCount = ChatRepository.run { unreadCountForChat(viewerUserId, chatId, lastReadAt) },

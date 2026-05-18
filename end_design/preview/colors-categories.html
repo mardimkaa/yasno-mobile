@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><title>Category gradients</title>
+<link rel="stylesheet" href="_base.css">
+<style>
+  .grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-bottom: 16px; }
+  .glyph {
+    aspect-ratio: 1 / 1;
+    border-radius: 18px;
+    display: flex; align-items: flex-end;
+    padding: 14px;
+    color: #fff;
+    box-shadow: 0 8px 20px rgba(0,0,0,.25);
+  }
+  .glyph .label { font: 600 13px/16px var(--font-sans); letter-spacing: -0.01em; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    height: 26px; padding: 0 10px; border-radius: 999px;
+    font: var(--t-label-m); color: #fff;
+  }
+  .chip .dot { width: 6px; height: 6px; border-radius: 999px; background: #fff; }
+  .label-row { font: var(--t-label-s); opacity:.6; letter-spacing: .04em; text-transform: uppercase; margin: 12px 0 8px 4px; }
+</style></head>
+<body>
+<div class="card-root" data-theme="dark">
+  <div class="grid">
+    <div class="glyph" style="background:linear-gradient(135deg,#6E5BFF 0%,#3B7BFF 100%);"><span class="label">Конференция</span></div>
+    <div class="glyph" style="background:linear-gradient(135deg,#00B894 0%,#00D4A5 100%);"><span class="label">Хакатон</span></div>
+    <div class="glyph" style="background:linear-gradient(135deg,#2A6FDB 0%,#4FB3FF 100%);"><span class="label">Вебинар</span></div>
+    <div class="glyph" style="background:linear-gradient(135deg,#E45A6F 0%,#B23E7C 100%);"><span class="label">Круглый стол</span></div>
+    <div class="glyph" style="background:linear-gradient(135deg,#FFA726 0%,#FF7043 100%);"><span class="label">Мастер-класс</span></div>
+  </div>
+  <div class="label-row">Solid · для чипов и точек</div>
+  <div class="chips">
+    <div class="chip" style="background:#5B6BFF;"><div class="dot"></div>Конференция</div>
+    <div class="chip" style="background:#00B894;"><div class="dot"></div>Хакатон</div>
+    <div class="chip" style="background:#3B8FE8;"><div class="dot"></div>Вебинар</div>
+    <div class="chip" style="background:#C7466F;"><div class="dot"></div>Круглый стол</div>
+    <div class="chip" style="background:#F2913A;"><div class="dot"></div>Мастер-класс</div>
+  </div>
+</div>
+</body></html>

@@ -378,6 +378,7 @@ private fun MemberRow(
     Card(onClick = { expanded = !expanded }, modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                YasnoAvatar(seed = member.displayName, avatarUrl = member.avatarUrl, size = 40.dp)
                 Column(modifier = Modifier.weight(1f)) {
                     Text(text = member.displayName, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(text = member.email, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)

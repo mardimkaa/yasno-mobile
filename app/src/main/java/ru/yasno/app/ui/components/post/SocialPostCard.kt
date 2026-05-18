@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Comment
@@ -40,7 +39,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
@@ -51,6 +49,7 @@ import coil.compose.AsyncImage
 import ru.yasno.app.domain.events.Event
 import ru.yasno.app.domain.social.PostMedia
 import ru.yasno.app.domain.social.SocialPost
+import ru.yasno.app.ui.components.YasnoAvatar
 import ru.yasno.app.ui.components.yasnoCardShape
 import ru.yasno.app.ui.components.yasnoSurfaceCardColors
 import ru.yasno.app.ui.components.yasnoSurfaceCardElevation
@@ -141,6 +140,19 @@ private fun PostHeader(
     post: SocialPost,
     actions: PostActions,
 ) {
+    val title = post.snoName?.takeIf { it.isNotBlank() } ?: post.authorName
+    val avatarUrl =
+        if (!post.snoName.isNullOrBlank()) {
+            post.snoProfileImageUrl ?: post.authorProfileImageUrl
+        } else {
+            post.authorProfileImageUrl
+        }
+    val onAvatarClick =
+        if (!post.snoId.isNullOrBlank() && !post.snoName.isNullOrBlank()) {
+            actions.onSnoClick
+        } else {
+            actions.onAuthorClick
+        }
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.fillMaxWidth(),
@@ -148,32 +160,13 @@ private fun PostHeader(
         Box(
             modifier =
                 Modifier
-                    .size(40.dp)
-                    .background(MaterialTheme.colorScheme.surfaceVariant, CircleShape)
-                    .clickable(enabled = actions.onAuthorClick != null) { actions.onAuthorClick?.invoke() },
+                    .clickable(enabled = onAvatarClick != null) { onAvatarClick?.invoke() },
             contentAlignment = Alignment.Center,
         ) {
-            if (!post.authorProfileImageUrl.isNullOrBlank()) {
-                AsyncImage(
-                    model = post.authorProfileImageUrl,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier =
-                        Modifier
-                            .size(40.dp)
-                            .background(Color.Transparent, CircleShape),
-                )
-            } else {
-                Text(
-                    text = post.authorName.firstOrNull()?.uppercase() ?: "?",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                )
-            }
+            YasnoAvatar(seed = title, avatarUrl = avatarUrl, size = 40.dp)
         }
         Spacer(Modifier.width(YasnoSpacing.space10))
         Column(Modifier.weight(1f)) {
-            val title = post.snoName?.takeIf { it.isNotBlank() } ?: post.authorName
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = title,
@@ -535,11 +528,24 @@ private fun RepostPreview(repost: ru.yasno.app.domain.social.RepostedPostPreview
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(Modifier.padding(YasnoSpacing.space10)) {
-            Text(
-                text = repost.snoName?.takeIf { it.isNotBlank() } ?: repost.authorName,
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.SemiBold,
-            )
+            val title = repost.snoName?.takeIf { it.isNotBlank() } ?: repost.authorName
+            val avatarUrl =
+                if (!repost.snoName.isNullOrBlank()) {
+                    repost.snoProfileImageUrl ?: repost.authorProfileImageUrl
+                } else {
+                    repost.authorProfileImageUrl
+                }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                YasnoAvatar(seed = title, avatarUrl = avatarUrl, size = 28.dp)
+                Spacer(Modifier.width(YasnoSpacing.space8))
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
             if (repost.body.isNotBlank()) {
                 Spacer(Modifier.height(YasnoSpacing.space4))
                 Text(

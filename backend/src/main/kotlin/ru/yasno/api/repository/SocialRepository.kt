@@ -1,10 +1,12 @@
 package ru.yasno.api.repository
 
+import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 import org.jetbrains.exposed.sql.*
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
+import org.jetbrains.exposed.sql.SqlExpressionBuilder.greaterEq
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.inList
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.less
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.like
@@ -15,9 +17,14 @@ import ru.yasno.api.plugins.AuthorizationException
 import ru.yasno.api.plugins.ConflictException
 import ru.yasno.api.plugins.NotFoundException
 import ru.yasno.api.plugins.VersionConflictException
+import java.time.Duration
 import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
 import java.util.Base64
 import java.util.UUID
+import java.util.zip.CRC32
+import kotlin.math.ln
 
 private const val VISIBILITY_VISIBLE = "VISIBLE"
 private const val VISIBILITY_HIDDEN = "HIDDEN"
@@ -579,26 +586,32 @@ object PostRepository {
 
 object FeedRepository {
     fun findForUser(userId: String, cursor: String?, limit: Int): CursorPageDto<FeedItemDto> = transaction {
-        val cursorValue = decodeCursor(cursor)
-        val baseCondition = (FeedItems.recipientUserId eq userId) and
-            (FeedItems.visibility eq VISIBILITY_VISIBLE) and
-            (FeedItems.itemType inList PUBLIC_FEED_ITEM_TYPES)
-        val cursorCondition = cursorValue?.let { (time, id) ->
-            (FeedItems.rankTime less time) or ((FeedItems.rankTime eq time) and (FeedItems.id less id))
-        }
-        val rows = FeedItems.selectAll()
-            .where { cursorCondition?.let { baseCondition and it } ?: baseCondition }
-            .orderBy(FeedItems.rankTime, SortOrder.DESC)
-            .orderBy(FeedItems.id, SortOrder.DESC)
-            .limit(limit + 1)
-            .toList()
-        val page = rows.take(limit)
+        val pageSize = limit.coerceIn(1, 50)
+        val cursorValue = decodeMixedFeedCursor(cursor)
+        val seedDate = cursorValue?.seedDate ?: LocalDate.now(ZoneOffset.UTC).toString()
+        val offset = cursorValue?.offset ?: 0
+        val now = Instant.now()
+        val candidateLimit = mixedFeedCandidateLimit(offset, pageSize)
+        val signals = loadMixedFeedSignals(userId)
+        val candidates =
+            loadPublicPostFeedCandidates(candidateLimit) +
+                loadPublicEventFeedCandidates(candidateLimit, now)
+        val ranked =
+            antiClusterMixedFeedCandidates(
+                rankMixedFeedCandidates(
+                    candidates = candidates,
+                    signals = signals,
+                    viewerUserId = userId,
+                    seedDate = seedDate,
+                    now = now,
+                ),
+            )
+        val page = ranked.drop(offset).take(pageSize)
+        val hasMore = ranked.size > offset + pageSize
         CursorPageDto(
-            items = page.map { it.toFeedItemDto(userId) },
-            nextCursor = page.lastOrNull()
-                ?.takeIf { rows.size > limit }
-                ?.let { encodeCursor(it[FeedItems.rankTime], it[FeedItems.id]) },
-            hasMore = rows.size > limit,
+            items = page.mapNotNull { it.toFeedItemDto(userId) },
+            nextCursor = if (hasMore) encodeMixedFeedCursor(offset + pageSize, seedDate) else null,
+            hasMore = hasMore,
         )
     }
 
@@ -695,6 +708,439 @@ object FeedRepository {
             it[FeedItems.dedupeKey] = dedupeKey
         }
     }
+}
+
+internal data class MixedFeedCursor(
+    val offset: Int,
+    val seedDate: String,
+)
+
+internal data class MixedFeedSignals(
+    val preferredSnoIds: Set<String> = emptySet(),
+    val preferredCategories: Set<String> = emptySet(),
+    val preferredTags: Set<String> = emptySet(),
+)
+
+internal data class MixedFeedCandidate(
+    val id: String,
+    val itemType: String,
+    val sourceType: String,
+    val sourceId: String,
+    val targetType: String,
+    val targetId: String,
+    val actorUserId: String? = null,
+    val snoId: String? = null,
+    val postId: String? = null,
+    val eventId: String? = null,
+    val summary: String,
+    val createdAt: Instant,
+    val rankTime: Instant,
+    val category: String? = null,
+    val tags: Set<String> = emptySet(),
+    val likesCount: Int = 0,
+    val commentsCount: Int = 0,
+    val registrationsCount: Int = 0,
+    val startAt: Instant? = null,
+    val endAt: Instant? = null,
+)
+
+private data class ScoredMixedFeedCandidate(
+    val candidate: MixedFeedCandidate,
+    val score: Double,
+)
+
+private data class EventTopicSignal(
+    val category: String?,
+    val tags: Set<String>,
+)
+
+private fun mixedFeedCandidateLimit(
+    offset: Int,
+    pageSize: Int,
+): Int = ((offset + pageSize + 1) * 4).coerceIn(80, 320)
+
+private fun loadPublicPostFeedCandidates(limit: Int): List<MixedFeedCandidate> {
+    val rows =
+        Posts.selectAll()
+            .where { Posts.visibility eq VISIBILITY_VISIBLE }
+            .orderBy(Posts.createdAt, SortOrder.DESC)
+            .orderBy(Posts.id, SortOrder.DESC)
+            .limit(limit)
+            .toList()
+    if (rows.isEmpty()) return emptyList()
+
+    val postIds = rows.map { it[Posts.id] }
+    val likesByPost = countPostLikes(postIds)
+    val commentsByPost = countVisiblePostComments(postIds)
+    val eventTopicById =
+        loadEventTopicSignals(
+            rows.mapNotNull { it[Posts.attachedEventId] }.distinct(),
+        )
+
+    return rows.map { row ->
+        val postId = row[Posts.id]
+        val attachedEvent = row[Posts.attachedEventId]?.let(eventTopicById::get)
+        val snoId = row[Posts.snoId]
+        MixedFeedCandidate(
+            id = "post_$postId",
+            itemType = "POST_CREATED",
+            sourceType = if (snoId == null) "USER" else "SNO",
+            sourceId = snoId ?: row[Posts.authorUserId],
+            targetType = "POST",
+            targetId = postId,
+            actorUserId = row[Posts.authorUserId],
+            snoId = snoId,
+            postId = postId,
+            eventId = row[Posts.attachedEventId],
+            summary = "Публикация",
+            createdAt = row[Posts.createdAt],
+            rankTime = row[Posts.createdAt],
+            category = attachedEvent?.category,
+            tags = attachedEvent?.tags.orEmpty(),
+            likesCount = likesByPost[postId] ?: 0,
+            commentsCount = commentsByPost[postId] ?: 0,
+        )
+    }
+}
+
+private fun loadPublicEventFeedCandidates(
+    limit: Int,
+    now: Instant,
+): List<MixedFeedCandidate> {
+    val rows =
+        Events.selectAll()
+            .where {
+                (Events.visibility eq VISIBILITY_VISIBLE) and
+                    (Events.approvalStatus eq "APPROVED") and
+                    (Events.isArchived eq false) and
+                    (Events.eventType eq "OPEN") and
+                    (Events.status neq "CANCELLED") and
+                    (Events.endDateTime greaterEq now)
+            }
+            .orderBy(Events.startDateTime, SortOrder.ASC)
+            .orderBy(Events.id, SortOrder.ASC)
+            .limit(limit)
+            .toList()
+    if (rows.isEmpty()) return emptyList()
+
+    val eventIds = rows.map { it[Events.id] }
+    val registrationsByEvent = countActiveEventApplications(eventIds)
+
+    return rows.map { row ->
+        val eventId = row[Events.id]
+        MixedFeedCandidate(
+            id = "event_$eventId",
+            itemType = "EVENT_CREATED",
+            sourceType = "SNO",
+            sourceId = row[Events.snoId],
+            targetType = "EVENT",
+            targetId = eventId,
+            actorUserId = row[Events.organizerId],
+            snoId = row[Events.snoId],
+            eventId = eventId,
+            summary = "Мероприятие",
+            createdAt = row[Events.createdAt],
+            rankTime = row[Events.startDateTime],
+            category = row[Events.category],
+            tags = decodeTags(row[Events.tags]).toSet(),
+            registrationsCount = registrationsByEvent[eventId] ?: 0,
+            startAt = row[Events.startDateTime],
+            endAt = row[Events.endDateTime],
+        )
+    }
+}
+
+private fun loadMixedFeedSignals(userId: String): MixedFeedSignals {
+    val preferredSnoIds = mutableSetOf<String>()
+    val preferredCategories = mutableSetOf<String>()
+    val preferredTags = mutableSetOf<String>()
+
+    SnoMembers.selectAll()
+        .where {
+            (SnoMembers.userId eq userId) and
+                (SnoMembers.status neq MEMBERSHIP_STATUS_REJECTED)
+        }
+        .forEach { row -> preferredSnoIds += row[SnoMembers.snoId] }
+
+    SnoSubscriptions.selectAll()
+        .where { SnoSubscriptions.userId eq userId }
+        .forEach { row -> preferredSnoIds += row[SnoSubscriptions.snoId] }
+
+    EventResponsibilities.selectAll()
+        .where { EventResponsibilities.userId eq userId }
+        .forEach { row -> preferredSnoIds += row[EventResponsibilities.snoId] }
+
+    val historicalEventIds =
+        EventApplications.selectAll()
+            .where {
+                (EventApplications.userId eq userId) and
+                    (EventApplications.status neq "REJECTED")
+            }
+            .map { it[EventApplications.eventId] }
+            .distinct()
+
+    if (historicalEventIds.isNotEmpty()) {
+        Events.selectAll()
+            .where { Events.id inList historicalEventIds }
+            .forEach { row ->
+                preferredSnoIds += row[Events.snoId]
+                row[Events.category]?.let { preferredCategories += it }
+                preferredTags += decodeTags(row[Events.tags])
+            }
+    }
+
+    return MixedFeedSignals(
+        preferredSnoIds = preferredSnoIds,
+        preferredCategories = preferredCategories,
+        preferredTags = preferredTags,
+    )
+}
+
+private fun countPostLikes(postIds: List<String>): Map<String, Int> {
+    if (postIds.isEmpty()) return emptyMap()
+    val counts = mutableMapOf<String, Int>()
+    PostReactions.selectAll()
+        .where {
+            (PostReactions.postId inList postIds) and
+                (PostReactions.type eq POST_REACTION_LIKE)
+        }
+        .forEach { row ->
+            val postId = row[PostReactions.postId]
+            counts[postId] = (counts[postId] ?: 0) + 1
+        }
+    return counts
+}
+
+private fun countVisiblePostComments(postIds: List<String>): Map<String, Int> {
+    if (postIds.isEmpty()) return emptyMap()
+    val counts = mutableMapOf<String, Int>()
+    PostComments.selectAll()
+        .where {
+            (PostComments.postId inList postIds) and
+                (PostComments.visibility eq VISIBILITY_VISIBLE)
+        }
+        .forEach { row ->
+            val postId = row[PostComments.postId]
+            counts[postId] = (counts[postId] ?: 0) + 1
+        }
+    return counts
+}
+
+private fun countActiveEventApplications(eventIds: List<String>): Map<String, Int> {
+    if (eventIds.isEmpty()) return emptyMap()
+    val counts = mutableMapOf<String, Int>()
+    EventApplications.selectAll()
+        .where {
+            (EventApplications.eventId inList eventIds) and
+                (EventApplications.status neq "REJECTED")
+        }
+        .forEach { row ->
+            val eventId = row[EventApplications.eventId]
+            counts[eventId] = (counts[eventId] ?: 0) + 1
+        }
+    return counts
+}
+
+private fun loadEventTopicSignals(eventIds: List<String>): Map<String, EventTopicSignal> {
+    if (eventIds.isEmpty()) return emptyMap()
+    return Events.selectAll()
+        .where { Events.id inList eventIds }
+        .associate { row ->
+            row[Events.id] to
+                EventTopicSignal(
+                    category = row[Events.category],
+                    tags = decodeTags(row[Events.tags]).toSet(),
+                )
+        }
+}
+
+internal fun rankMixedFeedCandidates(
+    candidates: List<MixedFeedCandidate>,
+    signals: MixedFeedSignals,
+    viewerUserId: String,
+    seedDate: String,
+    now: Instant,
+): List<MixedFeedCandidate> =
+    candidates
+        .map { candidate ->
+            ScoredMixedFeedCandidate(
+                candidate = candidate,
+                score = mixedFeedScore(candidate, signals, viewerUserId, seedDate, now),
+            )
+        }
+        .sortedWith(
+            compareByDescending<ScoredMixedFeedCandidate> { it.score }
+                .thenByDescending { it.candidate.rankTime }
+                .thenBy { it.candidate.id },
+        )
+        .map { it.candidate }
+
+internal fun antiClusterMixedFeedCandidates(
+    candidates: List<MixedFeedCandidate>,
+    maxSourceRun: Int = 2,
+): List<MixedFeedCandidate> {
+    if (candidates.size <= 2) return candidates
+    val remaining = candidates.toMutableList()
+    val result = mutableListOf<MixedFeedCandidate>()
+
+    while (remaining.isNotEmpty()) {
+        val last = result.lastOrNull()
+        val currentSourceRun =
+            if (last == null) {
+                0
+            } else {
+                result.asReversed().takeWhile { it.sourceClusterKey() == last.sourceClusterKey() }.size
+            }
+        val preferredIndex = remaining.indexOfFirst { candidate ->
+            val sourceAllowed = last == null ||
+                candidate.sourceClusterKey() != last.sourceClusterKey() ||
+                currentSourceRun < maxSourceRun
+            val typeAlternates = last == null || candidate.targetType != last.targetType
+            sourceAllowed && typeAlternates
+        }
+        val sourceSafeIndex =
+            if (preferredIndex >= 0) {
+                preferredIndex
+            } else {
+                remaining.indexOfFirst { candidate ->
+                    last == null ||
+                        candidate.sourceClusterKey() != last.sourceClusterKey() ||
+                        currentSourceRun < maxSourceRun
+                }
+            }
+        val index = if (sourceSafeIndex >= 0) sourceSafeIndex else 0
+        result += remaining.removeAt(index)
+    }
+
+    return result
+}
+
+private fun mixedFeedScore(
+    candidate: MixedFeedCandidate,
+    signals: MixedFeedSignals,
+    viewerUserId: String,
+    seedDate: String,
+    now: Instant,
+): Double {
+    val recencyScore =
+        if (candidate.targetType == "EVENT") {
+            eventTimingScore(candidate.startAt ?: candidate.rankTime, now)
+        } else {
+            postRecencyScore(candidate.createdAt, now)
+        }
+    val engagementScore =
+        if (candidate.targetType == "EVENT") {
+            normalizedEngagement(candidate.registrationsCount)
+        } else {
+            normalizedEngagement(candidate.likesCount + candidate.commentsCount)
+        }
+    val topicScore = topicAffinityScore(candidate, signals)
+    val eventRelevanceScore =
+        if (candidate.targetType == "EVENT") {
+            eventTimingScore(candidate.startAt ?: candidate.rankTime, now)
+        } else {
+            0.5
+        }
+    val randomScore = deterministicFeedRandomScore(viewerUserId, candidate.id, seedDate)
+    return 0.25 * recencyScore +
+        0.25 * engagementScore +
+        0.20 * topicScore +
+        0.15 * eventRelevanceScore +
+        0.15 * randomScore
+}
+
+private fun postRecencyScore(createdAt: Instant, now: Instant): Double {
+    val ageHours = Duration.between(createdAt, now).toHours().coerceAtLeast(0).toDouble()
+    return (1.0 / (1.0 + ageHours / 72.0)).coerceIn(0.0, 1.0)
+}
+
+private fun eventTimingScore(startAt: Instant, now: Instant): Double {
+    val daysUntil = Duration.between(now, startAt).toHours().toDouble() / 24.0
+    if (daysUntil < 0.0) return 0.0
+    return (1.0 / (1.0 + daysUntil / 14.0)).coerceIn(0.0, 1.0)
+}
+
+private fun normalizedEngagement(count: Int): Double =
+    (ln(1.0 + count.coerceAtLeast(0).toDouble()) / ln(50.0)).coerceIn(0.0, 1.0)
+
+private fun topicAffinityScore(
+    candidate: MixedFeedCandidate,
+    signals: MixedFeedSignals,
+): Double {
+    val snoMatch = candidate.snoId != null && candidate.snoId in signals.preferredSnoIds
+    val categoryMatch = candidate.category != null && candidate.category in signals.preferredCategories
+    val tagMatch = candidate.tags.any { it in signals.preferredTags }
+    return when {
+        snoMatch -> 1.0
+        categoryMatch -> 0.8
+        tagMatch -> 0.7
+        else -> 0.5
+    }
+}
+
+internal fun deterministicFeedRandomScore(
+    viewerUserId: String,
+    itemId: String,
+    seedDate: String,
+): Double {
+    val crc = CRC32()
+    crc.update("$viewerUserId|$itemId|$seedDate".toByteArray())
+    return crc.value.toDouble() / 0xffffffffL.toDouble()
+}
+
+private fun MixedFeedCandidate.sourceClusterKey(): String =
+    snoId ?: actorUserId ?: sourceId
+
+private fun MixedFeedCandidate.toFeedItemDto(viewerUserId: String): FeedItemDto? {
+    val post = postId?.let { PostRepository.findById(it, viewerUserId) }
+    val event = eventId?.let { EventRepository.findById(it, viewerUserId) }
+    if (postId != null && post == null) return null
+    if (eventId != null && event == null) return null
+    val actor = actorUserId?.let { userId ->
+        Users.selectAll().where { Users.id eq userId }.singleOrNull()
+    }
+    val sno = snoId?.let { id ->
+        Snos.selectAll().where { Snos.id eq id }.singleOrNull()
+    }
+    return FeedItemDto(
+        id = id,
+        itemType = itemType,
+        sourceType = sourceType,
+        sourceId = sourceId,
+        sourceName = if (sourceType == "SNO") sno?.get(Snos.fullName) else actor?.displayName(),
+        targetType = targetType,
+        targetId = targetId,
+        actorUserId = actorUserId,
+        actorName = actor?.displayName(),
+        snoId = snoId,
+        snoName = sno?.get(Snos.fullName),
+        eventId = eventId,
+        postId = postId,
+        summary = summary,
+        createdAt = createdAt.toString(),
+        rankTime = rankTime.toString(),
+        post = post,
+        event = event,
+    )
+}
+
+private fun encodeMixedFeedCursor(offset: Int, seedDate: String): String =
+    Base64.getUrlEncoder().withoutPadding().encodeToString("mixed|$seedDate|$offset".toByteArray())
+
+private fun decodeMixedFeedCursor(cursor: String?): MixedFeedCursor? {
+    if (cursor.isNullOrBlank()) return null
+    return runCatching {
+        val decoded = String(Base64.getUrlDecoder().decode(cursor))
+        val parts = decoded.split("|")
+        if (parts.size == 3 && parts[0] == "mixed") {
+            MixedFeedCursor(
+                seedDate = parts[1],
+                offset = parts[2].toInt().coerceAtLeast(0),
+            )
+        } else {
+            null
+        }
+    }.getOrNull()
 }
 
 object WallRepository {
@@ -1398,6 +1844,7 @@ private fun ResultRow.toPostDto(viewerUserId: String): PostDto {
         authorProfileImageUrl = author?.get(Users.profileImageUrl),
         snoId = this[Posts.snoId],
         snoName = sno?.get(Snos.fullName),
+        snoProfileImageUrl = sno?.get(Snos.profileImageUrl),
         body = this[Posts.body].takeIf { body -> body.isNotBlank() },
         media = findPostMedia(postId),
         attachedEvent = this[Posts.attachedEventId]?.let { EventRepository.findById(it, viewerUserId) },
@@ -1456,6 +1903,7 @@ private fun ResultRow.toRepostedPostPreviewDto(viewerUserId: String): RepostedPo
         authorProfileImageUrl = author?.get(Users.profileImageUrl),
         snoId = this[Posts.snoId],
         snoName = sno?.get(Snos.fullName),
+        snoProfileImageUrl = sno?.get(Snos.profileImageUrl),
         body = this[Posts.body].takeIf { body -> body.isNotBlank() },
         media = findPostMedia(this[Posts.id]),
         attachedEvent = this[Posts.attachedEventId]?.let { EventRepository.findById(it, viewerUserId) },
@@ -1521,6 +1969,7 @@ private fun ResultRow.toPostCommentDto(viewerUserId: String, post: ResultRow): P
         postId = this[PostComments.postId],
         authorUserId = authorUserId,
         authorName = author?.displayName().orEmpty(),
+        authorProfileImageUrl = author?.get(Users.profileImageUrl),
         body = this[PostComments.body],
         version = this[PostComments.version],
         createdAt = this[PostComments.createdAt].toString(),
@@ -1851,12 +2300,17 @@ private fun eventActivitySummary(type: String): String = when (type) {
 }
 
 private val MapStringSerializer = MapSerializer(String.serializer(), String.serializer())
+private val StringListSerializer = ListSerializer(String.serializer())
 
 private fun encodeMap(value: Map<String, String>): String = Json.encodeToString(MapStringSerializer, value)
 
 private fun decodeMap(value: String): Map<String, String> = runCatching {
     Json.decodeFromString(MapStringSerializer, value)
 }.getOrDefault(emptyMap())
+
+private fun decodeTags(value: String): List<String> = runCatching {
+    Json.decodeFromString(StringListSerializer, value)
+}.getOrDefault(emptyList())
 
 private fun encodeCursor(time: Instant, id: String): String =
     Base64.getUrlEncoder().withoutPadding().encodeToString("${time.toEpochMilli()}|$id".toByteArray())

@@ -947,6 +947,8 @@ data class EventResponsibleResponse(
     val lastName: String,
     @Json(name = "middle_name")
     val middleName: String? = null,
+    @Json(name = "profile_image_url")
+    val profileImageUrl: String? = null,
     @Json(name = "display_name")
     val displayName: String,
     @Json(name = "contribution_order")
@@ -1101,6 +1103,8 @@ data class PostResponse(
     val snoId: String? = null,
     @Json(name = "sno_name")
     val snoName: String? = null,
+    @Json(name = "sno_profile_image_url")
+    val snoProfileImageUrl: String? = null,
     val body: String? = null,
     val media: List<PostMediaResponse> = emptyList(),
     @Json(name = "attached_event")
@@ -1201,6 +1205,8 @@ data class RepostedPostPreviewResponse(
     val snoId: String? = null,
     @Json(name = "sno_name")
     val snoName: String? = null,
+    @Json(name = "sno_profile_image_url")
+    val snoProfileImageUrl: String? = null,
     val body: String? = null,
     val media: List<PostMediaResponse> = emptyList(),
     @Json(name = "attached_event")
@@ -1223,6 +1229,8 @@ data class PostCommentResponse(
     val authorUserId: String,
     @Json(name = "author_name")
     val authorName: String,
+    @Json(name = "author_profile_image_url")
+    val authorProfileImageUrl: String? = null,
     val body: String,
     val version: Int = 1,
     @Json(name = "created_at")
@@ -1797,6 +1805,8 @@ data class SnoMembershipRosterEntryResponse(
     val lastName: String,
     @Json(name = "middle_name")
     val middleName: String? = null,
+    @Json(name = "profile_image_url")
+    val profileImageUrl: String? = null,
     val status: String,
     val position: String,
     val role: String = "",

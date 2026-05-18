@@ -123,6 +123,7 @@ import ru.yasno.app.ui.components.ErrorState
 import ru.yasno.app.ui.components.EventStatusBadge
 import ru.yasno.app.ui.components.LoadingState
 import ru.yasno.app.ui.components.UniversityDropdown
+import ru.yasno.app.ui.components.YasnoAvatar
 import ru.yasno.app.ui.components.eventCategoryLabel
 import ru.yasno.app.ui.components.eventStatusLabel
 import ru.yasno.app.ui.theme.YasnoConferenceEnd
@@ -1487,6 +1488,12 @@ private fun InviteResponsibleDialog(
                                             .padding(10.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
+                                    YasnoAvatar(
+                                        seed = candidate.displayName,
+                                        avatarUrl = candidate.avatarUrl,
+                                        size = 36.dp,
+                                    )
+                                    Spacer(modifier = Modifier.width(10.dp))
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
                                             text = candidate.displayName,
@@ -1577,21 +1584,11 @@ private fun ResponsibleSection(
                             .padding(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Box(
-                        modifier =
-                            Modifier
-                                .size(38.dp)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = responsible.displayName.firstOrNull()?.toString().orEmpty(),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.Bold,
-                        )
-                    }
+                    YasnoAvatar(
+                        seed = responsible.displayName,
+                        avatarUrl = responsible.profileImageUrl,
+                        size = 38.dp,
+                    )
                     Spacer(modifier = Modifier.width(10.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
@@ -1802,6 +1799,11 @@ private fun EventApplicationRow(
             verticalAlignment = Alignment.Top,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
+            YasnoAvatar(
+                seed = application.userName,
+                avatarUrl = application.profileImageUrl,
+                size = 34.dp,
+            )
             Text(
                 text = application.userName,
                 style = MaterialTheme.typography.bodyMedium,

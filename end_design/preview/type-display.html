@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><title>Type display + headline</title>
+<link rel="stylesheet" href="_base.css">
+<style>
+  .stack { display:flex; flex-direction:column; gap: 18px; }
+  .item { display: flex; align-items: baseline; gap: 18px; padding-bottom: 14px; border-bottom: 1px solid var(--outline-soft); }
+  .lbl { width: 110px; font: 500 11px/14px ui-monospace, monospace; opacity: .55; text-transform: uppercase; letter-spacing: .04em; flex: none; padding-top: 8px; }
+  .sample-dl { font: 700 32px/40px var(--font-sans); letter-spacing: -.01em; }
+  .sample-ds { font: 700 26px/34px var(--font-sans); letter-spacing: -.01em; }
+  .sample-h  { font: 600 22px/28px var(--font-sans); }
+  .sample-tl { font: 600 18px/24px var(--font-sans); }
+  .sample-tm { font: 600 16px/22px var(--font-sans); }
+</style></head>
+<body>
+<div class="card-root" data-theme="dark">
+  <div class="stack">
+    <div class="item"><div class="lbl">display-l<br/>32 / 40 · 700</div><div class="sample-dl">Конференция по биоинформатике</div></div>
+    <div class="item"><div class="lbl">display-s<br/>26 / 34 · 700</div><div class="sample-ds">Хакатон по машинному обучению</div></div>
+    <div class="item"><div class="lbl">headline<br/>22 / 28 · 600</div><div class="sample-h">Студенческие научные общества</div></div>
+    <div class="item"><div class="lbl">title-l<br/>18 / 24 · 600</div><div class="sample-tl">Профиль учёного</div></div>
+    <div class="item" style="border:none;"><div class="lbl">title-m<br/>16 / 22 · 600</div><div class="sample-tm">О мероприятии</div></div>
+  </div>
+</div>
+</body></html>

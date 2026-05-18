@@ -11,13 +11,13 @@ import ru.yasno.app.data.local.EventCacheEntity
 import ru.yasno.app.data.local.SnoCacheDao
 import ru.yasno.app.data.local.toEntity
 import ru.yasno.app.data.local.toEvent
+import ru.yasno.app.data.remote.ApplicationResponse
 import ru.yasno.app.data.remote.CreateEventRequest
 import ru.yasno.app.data.remote.CreateEventResponsibilityInviteRequest
-import ru.yasno.app.data.remote.ApplicationResponse
 import ru.yasno.app.data.remote.EventApplicationExportRowResponse
+import ru.yasno.app.data.remote.EventApplicationRequest
 import ru.yasno.app.data.remote.EventApplicationsExportPageResponse
 import ru.yasno.app.data.remote.EventExportInfoResponse
-import ru.yasno.app.data.remote.EventApplicationRequest
 import ru.yasno.app.data.remote.ModerationActionRequest
 import ru.yasno.app.data.remote.RegistrationFieldConfigResponse
 import ru.yasno.app.data.remote.ReorderEventResponsiblesRequest
@@ -98,14 +98,16 @@ class EventsRepositoryImpl
             )
         }
 
-        private suspend fun loadEventsFromRemote(): List<Event> =
-            runCatching {
-                api.getRecommendedEvents(size = EVENTS_PAGE_SIZE)
-            }.recoverCatching {
-                api.getEvents(size = EVENTS_PAGE_SIZE)
-            }.getOrThrow()
-                .content
-                .map { it.toEvent() }
+        private suspend fun loadEventsFromRemote(): List<Event> {
+            val events = mutableListOf<Event>()
+            var page = 0
+            do {
+                val response = api.getEvents(page = page, size = EVENTS_PAGE_SIZE)
+                events += response.content.map { it.toEvent() }
+                page += 1
+            } while (page < response.totalPages)
+            return events
+        }
 
         override suspend fun getEvent(eventId: String): Result<Event> {
             sessionStateStore.ensureLoaded()

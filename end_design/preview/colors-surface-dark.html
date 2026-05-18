@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><title>Dark surface scale</title>
+<link rel="stylesheet" href="_base.css">
+<style>
+  .stack { display: flex; flex-direction: column; gap: 8px; }
+  .row { display: grid; grid-template-columns: 80px 1fr 140px 120px; gap: 16px; align-items: center; padding: 14px 16px; border-radius: 12px; }
+  .row .swatch-box { width: 60px; height: 56px; border-radius: 10px; border: 1px solid var(--outline-soft); }
+  .row .name { font: var(--t-label-l); }
+  .row .hex { font: var(--t-label-m); opacity: .7; font-feature-settings: 'tnum'; }
+  .row .var { font: 500 11px/14px ui-monospace, monospace; opacity: .55; }
+</style></head>
+<body>
+<div class="card-root" data-theme="dark">
+  <div class="stack">
+    <div class="row" style="background:var(--surface);">
+      <div class="swatch-box" style="background:#0D1B2A;"></div>
+      <div><div class="name">bg</div><div class="hex" style="opacity:.55;">System background</div></div>
+      <div class="hex">#0D1B2A</div><div class="var">--bg</div>
+    </div>
+    <div class="row" style="background:var(--surface);">
+      <div class="swatch-box" style="background:#142233;"></div>
+      <div><div class="name">surface</div><div class="hex" style="opacity:.55;">Top bar, body</div></div>
+      <div class="hex">#142233</div><div class="var">--surface</div>
+    </div>
+    <div class="row" style="background:var(--surface);">
+      <div class="swatch-box" style="background:#1B2D43;"></div>
+      <div><div class="name">surface-1</div><div class="hex" style="opacity:.55;">Card</div></div>
+      <div class="hex">#1B2D43</div><div class="var">--surface-1</div>
+    </div>
+    <div class="row" style="background:var(--surface);">
+      <div class="swatch-box" style="background:#233954;"></div>
+      <div><div class="name">surface-2</div><div class="hex" style="opacity:.55;">Input, elevated card</div></div>
+      <div class="hex">#233954</div><div class="var">--surface-2</div>
+    </div>
+    <div class="row" style="background:var(--surface);">
+      <div class="swatch-box" style="background:#2B4566;"></div>
+      <div><div class="name">surface-3</div><div class="hex" style="opacity:.55;">Nav, dialog, sheet</div></div>
+      <div class="hex">#2B4566</div><div class="var">--surface-3</div>
+    </div>
+  </div>
+</div>
+</body></html>

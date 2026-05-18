@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><title>FAB & app bar</title>
+<link rel="stylesheet" href="_base.css">
+<style>
+  .stack { display:flex; flex-direction:column; gap: 16px; }
+  .topbar {
+    height: 56px; padding: 0 8px 0 16px; display: flex; align-items: center; gap: 8px;
+    background: var(--surface); border-radius: 12px;
+  }
+  .topbar h1 { margin: 0; font: 600 22px/28px var(--font-sans); flex: 1; }
+  .icon-btn { width: 40px; height: 40px; border-radius: 999px; display: inline-flex; align-items:center; justify-content:center; background: transparent; color: var(--on-surface); border:none; cursor:pointer; }
+  .icon-btn.tonal { background: var(--surface-2); }
+  .ms { font-family:'Material Symbols Rounded'; }
+  .fab {
+    width: 56px; height: 56px; border-radius: 18px;
+    background: var(--primary); color: var(--on-primary);
+    display: inline-flex; align-items: center; justify-content: center;
+    border: none; cursor: pointer; box-shadow: 0 12px 28px rgba(0,212,91,.35);
+  }
+  .fab .ms { font-size: 24px; }
+  .fab.ext { width: auto; padding: 0 20px; gap: 10px; font: 500 14px/1 var(--font-sans); }
+  .row { display:flex; gap: 16px; align-items: center; }
+  .cap { font: 600 11px/14px var(--font-sans); letter-spacing: .04em; text-transform: uppercase; opacity:.55; padding-left: 4px; }
+</style></head>
+<body>
+<div class="card-root" data-theme="dark">
+  <div class="stack">
+    <div class="cap">Top app bar — заголовок + 1-2 trailing actions</div>
+    <div class="topbar">
+      <button class="icon-btn"><span class="ms">arrow_back</span></button>
+      <h1>Мероприятие</h1>
+      <button class="icon-btn"><span class="ms">search</span></button>
+      <button class="icon-btn"><span class="ms">more_vert</span></button>
+    </div>
+    <div class="cap">FAB — основное действие</div>
+    <div class="row">
+      <button class="fab"><span class="ms">add</span></button>
+      <button class="fab ext"><span class="ms">edit</span>Создать пост</button>
+    </div>
+  </div>
+</div>
+</body></html>

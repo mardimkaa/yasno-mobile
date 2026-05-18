@@ -32,6 +32,10 @@ class RedesignContractsTest {
                 id = "post-1",
                 authorUserId = "user-1",
                 authorName = "Автор",
+                authorProfileImageUrl = "/uploads/images/user-avatar.webp",
+                snoId = "sno-1",
+                snoName = "СНО",
+                snoProfileImageUrl = "/uploads/images/sno-avatar.webp",
                 media = listOf(
                     PostMediaDto(
                         id = "media-1",
@@ -48,6 +52,7 @@ class RedesignContractsTest {
                         postId = "post-1",
                         authorUserId = "user-2",
                         authorName = "Комментатор",
+                        authorProfileImageUrl = "/uploads/images/comment-avatar.webp",
                         body = "Комментарий",
                         createdAt = "2026-04-21T18:00:00Z",
                     ),
@@ -58,6 +63,9 @@ class RedesignContractsTest {
         )
 
         assertTrue(json.contains("\"comments_preview\""))
+        assertTrue(json.contains("\"author_profile_image_url\":\"/uploads/images/user-avatar.webp\""))
+        assertTrue(json.contains("\"sno_profile_image_url\":\"/uploads/images/sno-avatar.webp\""))
+        assertTrue(json.contains("\"author_profile_image_url\":\"/uploads/images/comment-avatar.webp\""))
         assertTrue(json.contains("\"pinned_at\":\"2026-04-21T18:00:00Z\""))
         assertTrue(json.contains("\"sha256\":\"${"a".repeat(64)}\""))
         assertTrue(json.contains("\"size_bytes\":2048"))

@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><title>Avatars</title>
+<link rel="stylesheet" href="_base.css">
+<style>
+  .stack { display:flex; flex-direction:column; gap: 16px; }
+  .row { display: flex; gap: 14px; align-items: flex-end; }
+  .a {
+    display: inline-flex; align-items: center; justify-content: center;
+    font-family: var(--font-sans); font-weight: 600; color: #fff;
+    background: linear-gradient(135deg, #E91E63 0%, #FF5722 100%);
+  }
+  .a.sm { width: 32px; height: 32px; font-size: 13px; border-radius: 999px; }
+  .a.md { width: 40px; height: 40px; font-size: 14px; border-radius: 999px; }
+  .a.lg { width: 56px; height: 56px; font-size: 20px; border-radius: 999px; }
+  .a.xl { width: 80px; height: 80px; font-size: 28px; border-radius: 999px; }
+  .a.sno { background: linear-gradient(135deg,#00B894 0%,#00D4A5 100%); }
+  .a.sno.sm { border-radius: 8px; }
+  .a.sno.md { border-radius: 10px; }
+  .a.sno.lg { border-radius: 14px; }
+  .a.sno.xl { border-radius: 18px; }
+  .cap { font: 600 11px/14px var(--font-sans); letter-spacing: .04em; text-transform: uppercase; opacity:.55; padding-left: 4px; margin-bottom: 6px; }
+  .sub { font: var(--t-label-m); opacity: .6; margin-top: 6px; }
+</style></head>
+<body>
+<div class="card-root" data-theme="dark">
+  <div class="stack">
+    <div>
+      <div class="cap">Пользователь · круг · gradient + initials</div>
+      <div class="row">
+        <div class="a sm">АП</div>
+        <div class="a md">АП</div>
+        <div class="a lg">АП</div>
+        <div class="a xl">АП</div>
+      </div>
+      <div class="sub">32 · 40 · 56 · 80 px</div>
+    </div>
+    <div>
+      <div class="cap">СНО · square · 8 → 18 px радиус</div>
+      <div class="row">
+        <div class="a sno sm">ИИ</div>
+        <div class="a sno md">ИИ</div>
+        <div class="a sno lg">ИИ</div>
+        <div class="a sno xl">ИИ</div>
+      </div>
+      <div class="sub">Форма — сигнал: человек vs сообщество</div>
+    </div>
+  </div>
+</div>
+</body></html>

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><title>Bottom nav</title>
+<link rel="stylesheet" href="_base.css">
+<style>
+  .frame { padding: 20px; background: var(--surface); border-radius: 22px; border: 1px solid var(--outline-soft); }
+  .nav {
+    height: 64px;
+    background: var(--surface-3);
+    border-radius: 24px;
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    align-items: center; padding: 6px 4px;
+    box-shadow: 0 4px 12px rgba(0,0,0,.45);
+  }
+  .item { display: flex; flex-direction: column; align-items: center; gap: 2px; color: var(--on-surface-var); font: 600 11px/14px var(--font-sans); position: relative; }
+  .pill { width: 48px; height: 28px; border-radius: 14px; display: flex; align-items:center; justify-content:center; }
+  .pill .ms { font-family:'Material Symbols Rounded'; font-size: 22px; color: inherit; }
+  .item.active { color: var(--on-secondary-cont); }
+  .item.active .pill { background: var(--secondary-cont); }
+  .item.active .pill .ms { font-variation-settings: 'FILL' 1, 'wght' 500; }
+  .badge {
+    position: absolute; top: 0; left: 50%; transform: translateX(8px);
+    min-width: 16px; height: 16px; border-radius: 8px;
+    background: var(--error); color: #fff;
+    font: 700 10px/16px var(--font-sans); padding: 0 4px;
+    border: 2px solid var(--surface-3);
+  }
+  .cap { font: 600 11px/14px var(--font-sans); letter-spacing: .04em; text-transform: uppercase; opacity:.55; padding-left: 4px; margin-bottom: 12px; }
+</style></head>
+<body>
+<div class="card-root" data-theme="dark">
+  <div class="cap">M3 NavigationBar · 4 items · pill highlight</div>
+  <div class="frame">
+    <div class="nav">
+      <div class="item active"><div class="pill"><span class="ms">home</span></div>Лента</div>
+      <div class="item"><div class="pill"><span class="ms">event</span></div>События</div>
+      <div class="item"><div class="pill"><span class="ms">groups</span></div>СНО</div>
+      <div class="item">
+        <div class="pill"><span class="ms">person</span></div>Профиль
+        <span class="badge">3</span>
+      </div>
+    </div>
+  </div>
+</div>
+</body></html>

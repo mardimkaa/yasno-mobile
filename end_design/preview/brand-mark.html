@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><title>Brand mark</title>
+<link rel="stylesheet" href="_base.css">
+<style>
+  .stage { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .tile { border-radius: 18px; padding: 28px; display: flex; align-items: center; justify-content: center; min-height: 160px; }
+  .tile.dark { background: #0D1B2A; }
+  .tile.light { background: #F4F7FB; border: 1px solid #E4EAF2; }
+  .mark {
+    width: 96px; height: 96px; border-radius: 24px;
+    background: #00C853; display: flex; align-items: center; justify-content: center;
+    font: 700 64px/1 var(--font-sans); color: #062012; letter-spacing: -2px;
+  }
+  .word { display: flex; align-items: center; gap: 18px; }
+  .word .ya {
+    width: 64px; height: 64px; border-radius: 16px;
+    background: #00C853; display: flex; align-items: center; justify-content: center;
+    font: 700 40px/1 var(--font-sans); color: #062012; letter-spacing: -1px;
+  }
+  .word .text { font: 700 36px/1 var(--font-sans); letter-spacing: -0.5px; }
+  .word .text.dark { color: #ECF1F7; }
+  .word .text.light { color: #0E1B2C; }
+</style></head>
+<body>
+<div class="card-root" data-theme="dark" style="background:#191F29;">
+  <div class="stage">
+    <div class="tile dark">
+      <div class="word">
+        <div class="ya">Я</div>
+        <div class="text dark">СНО</div>
+      </div>
+    </div>
+    <div class="tile light">
+      <div class="word">
+        <div class="ya">Я</div>
+        <div class="text light">СНО</div>
+      </div>
+    </div>
+    <div class="tile dark">
+      <div class="mark">Я</div>
+    </div>
+    <div class="tile light">
+      <div class="mark">Я</div>
+    </div>
+  </div>
+</div>
+</body></html>

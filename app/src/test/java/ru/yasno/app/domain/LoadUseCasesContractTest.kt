@@ -159,7 +159,7 @@ class LoadUseCasesContractTest {
             assertThat(drainPaths()).containsExactly(
                 "/api/v1/users/me/applications",
                 "/api/v1/users/me/memberships",
-                "/api/v1/events/recommendations",
+                "/api/v1/events",
             ).inOrder()
         }
 
@@ -173,7 +173,7 @@ class LoadUseCasesContractTest {
                             "/api/v1/users/me/applications" -> jsonFixture("fixtures/data/empty_applications.json")
                             "/api/v1/users/me/memberships" -> jsonFixture("fixtures/data/empty_memberships.json")
                             "/api/v1/users/me/events" -> jsonFixture("fixtures/data/my_events_empty.json")
-                            "/api/v1/events/recommendations" -> jsonFixture("fixtures/data/events_page.json")
+                            "/api/v1/events" -> jsonFixture("fixtures/data/events_page.json")
                             "/api/v1/sno" -> jsonFixture("fixtures/data/sno_list.json")
                             "/api/v1/users/me/sno-subscriptions" -> jsonFixture("fixtures/data/sno_list.json")
                             else -> MockResponse().setResponseCode(404)
@@ -195,7 +195,7 @@ class LoadUseCasesContractTest {
             ).inOrder()
             assertThat(paths.drop(2).toSet()).containsExactly(
                 "/api/v1/users/me/events",
-                "/api/v1/events/recommendations",
+                "/api/v1/events",
                 "/api/v1/sno",
                 "/api/v1/users/me/sno-subscriptions",
             )

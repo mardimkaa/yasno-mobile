@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><title>Buttons</title>
+<link rel="stylesheet" href="_base.css">
+<style>
+  .stack { display: flex; flex-direction: column; gap: 14px; }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    height: 48px; padding: 0 24px;
+    border-radius: 999px;
+    font: 500 14px/20px var(--font-sans);
+    border: none; cursor: pointer;
+  }
+  .btn.fill { background: var(--primary); color: var(--on-primary); }
+  .btn.tonal { background: var(--secondary-cont); color: var(--on-secondary-cont); }
+  .btn.outline { background: transparent; color: var(--primary); box-shadow: inset 0 0 0 1px var(--outline); }
+  .btn.text { background: transparent; color: var(--primary); padding: 0 12px; }
+  .btn.danger { background: var(--error); color: #fff; }
+  .btn.dense { height: 36px; padding: 0 16px; font: 500 12px/16px var(--font-sans); }
+  .btn.disabled { opacity:.42; }
+  .ms { font-family: 'Material Symbols Rounded'; font-size:18px; }
+  .cap { font: 600 11px/14px var(--font-sans); letter-spacing: .04em; text-transform: uppercase; opacity:.55; padding-left: 4px; }
+</style></head>
+<body>
+<div class="card-root" data-theme="dark">
+  <div class="stack">
+    <div>
+      <div class="cap" style="margin-bottom:8px;">Primary actions · pill · h48</div>
+      <div class="row">
+        <button class="btn fill">Войти</button>
+        <button class="btn fill"><span class="ms">add</span>Создать событие</button>
+        <button class="btn fill disabled">Загрузка…</button>
+      </div>
+    </div>
+    <div>
+      <div class="cap" style="margin-bottom:8px;">Secondary · tonal · outline · text</div>
+      <div class="row">
+        <button class="btn tonal">Подписаться</button>
+        <button class="btn outline">Подробнее</button>
+        <button class="btn text">Забыли пароль?</button>
+        <button class="btn danger"><span class="ms">logout</span>Выйти</button>
+      </div>
+    </div>
+    <div>
+      <div class="cap" style="margin-bottom:8px;">Dense · h36 · для inline-actions</div>
+      <div class="row">
+        <button class="btn fill dense">Сохранить</button>
+        <button class="btn tonal dense">Отменить</button>
+      </div>
+    </div>
+  </div>
+</div>
+</body></html>

@@ -1,0 +1,214 @@
+/* ─────────────────────────────────────────────────────────────────
+ * ЯСНО — Design Tokens (CSS)
+ * ─────────────────────────────────────────────────────────────────
+ * Extracted from the project's HTML mockup and from the Android
+ * codebase (YasnoTheme.kt + YasnoDesignTokens.kt).
+ *
+ * Dual-theme system. Apply via:
+ *   <div data-theme="dark"> ... </div>
+ *   <div data-theme="light"> ... </div>
+ *
+ * Brand axis  ▸ navy (#0D1B2A) × electric green (#00C853)
+ * Type        ▸ Golos Text (Cyrillic-native), Material Symbols Rounded
+ * Surface     ▸ Material 3-compatible (primary/onPrimary/surface…)
+ * Density     ▸ Mobile-first, 4dp base grid
+ * ─────────────────────────────────────────────────────────────── */
+
+@import url('https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,300..700,0..1,-50..200&display=swap');
+
+:root {
+  /* ───────── Type families ───────── */
+  --font-sans: 'Golos Text', 'Roboto', system-ui, sans-serif;
+  --font-icon: 'Material Symbols Rounded';
+
+  /* ───────── Type scale (Material 3-ish, mobile) ─────────
+   * Shorthand: weight size/line family — for use as `font: var(--t-…)`. */
+  --t-display-l: 700 32px/40px var(--font-sans);
+  --t-display-s: 700 26px/34px var(--font-sans);
+  --t-headline:  600 22px/28px var(--font-sans);
+  --t-title-l:   600 18px/24px var(--font-sans);
+  --t-title-m:   600 16px/22px var(--font-sans);
+  --t-body-l:    400 16px/24px var(--font-sans);
+  --t-body-m:    400 14px/20px var(--font-sans);
+  --t-body-s:    400 13px/18px var(--font-sans);
+  --t-label-l:   500 14px/20px var(--font-sans);
+  --t-label-m:   500 12px/16px var(--font-sans);
+  --t-label-s:   600 11px/14px var(--font-sans);
+
+  /* ───────── Spacing — 4dp base grid ───────── */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;   /* default screen padding */
+  --s-5: 20px;
+  --s-6: 24px;   /* section gap */
+  --s-7: 32px;
+  --s-8: 48px;
+
+  /* ───────── Radius ───────── */
+  --r-xs:   4px;
+  --r-sm:   8px;
+  --r-md:  12px;   /* inputs */
+  --r-lg:  16px;   /* cards */
+  --r-xl:  24px;   /* sheets, big surfaces */
+  --r-pill: 999px; /* buttons, chips */
+
+  /* ───────── Elevation (z, not shadow) ───────── */
+  --e-0: 0;
+  --e-1: 1;
+  --e-2: 2;
+
+  /* ───────── Brand axis — constant across themes ───────── */
+  --brand-green:    #00C853;
+  --brand-green-on: #062012;
+  --brand-navy:     #1B3A5C;
+
+  /* ───────── Category gradients (events) — identical in both themes ───── */
+  --cat-conference:  linear-gradient(135deg, #6E5BFF 0%, #3B7BFF 100%);
+  --cat-hackathon:   linear-gradient(135deg, #00B894 0%, #00D4A5 100%);
+  --cat-webinar:     linear-gradient(135deg, #2A6FDB 0%, #4FB3FF 100%);
+  --cat-roundtable:  linear-gradient(135deg, #E45A6F 0%, #B23E7C 100%);
+  --cat-masterclass: linear-gradient(135deg, #FFA726 0%, #FF7043 100%);
+
+  /* ───────── Category solid colors (chips, dots) ───────── */
+  --cat-conference-solid:  #5B6BFF;
+  --cat-hackathon-solid:   #00B894;
+  --cat-webinar-solid:     #3B8FE8;
+  --cat-roundtable-solid:  #C7466F;
+  --cat-masterclass-solid: #F2913A;
+
+  /* ───────── Social brand colors ───────── */
+  --soc-telegram: #0088CC;
+  --soc-vk:       #4C75A3;
+}
+
+/* ─────────────────────────────────────────────────────────────────
+ * DARK THEME — default brand surface (deep navy)
+ * Higher chroma green primary for AA contrast on dark.
+ * ───────────────────────────────────────────────────────────── */
+[data-theme="dark"] {
+  /* Surfaces (background → surface → tonal containers) */
+  --bg:             #0D1B2A;  /* navy 950 — system background */
+  --surface:        #142233;  /* navy 900 — top app bar, body */
+  --surface-1:      #1B2D43;  /* navy 800 — card */
+  --surface-2:      #233954;  /* navy 700 — input, elevated card */
+  --surface-3:      #2B4566;  /* navy 600 — nav, dialog, sheet */
+
+  /* Content (foreground) */
+  --on-surface:     #ECF1F7;
+  --on-surface-var: #98A6B8;
+  --outline:        #324963;
+  --outline-soft:   #243a55;
+
+  /* Primary (electric green) */
+  --primary:         #00D45B;
+  --on-primary:      #062012;
+  --primary-cont:    #103E26;
+  --on-primary-cont: #B6F3CC;
+
+  /* Secondary (cool blue) */
+  --secondary:         #88B0E5;
+  --secondary-cont:    #20406A;
+  --on-secondary-cont: #D4E5FA;
+
+  /* Semantic */
+  --error:        #FF7B73;
+  --error-cont:   #4A1815;
+  --on-error-cont:#FFD7D2;
+  --warning:      #FFB95C;
+  --warning-cont: #4A2F08;
+  --success:      #00D45B;
+  --info:         #4FB3FF;
+
+  /* Elevation shadows (intentionally heavier on dark for separation) */
+  --shadow-1: 0 1px 2px rgba(0,0,0,.4);
+  --shadow-2: 0 4px 12px rgba(0,0,0,.45);
+  --shadow-3: 0 12px 28px rgba(0,0,0,.55);
+
+  /* Misc */
+  --scrim:     rgba(4,10,18,.7);
+  --skeleton:  linear-gradient(90deg, #1B2D43 0%, #243a55 50%, #1B2D43 100%);
+}
+
+/* ─────────────────────────────────────────────────────────────────
+ * LIGHT THEME — clean white-blue, darker green for AA contrast.
+ * ───────────────────────────────────────────────────────────── */
+[data-theme="light"] {
+  --bg:             #F4F7FB;
+  --surface:        #FFFFFF;
+  --surface-1:      #FFFFFF;
+  --surface-2:      #EEF2F8;
+  --surface-3:      #E2E8F2;
+
+  --on-surface:     #0E1B2C;
+  --on-surface-var: #5A6B82;
+  --outline:        #C7D1DE;
+  --outline-soft:   #E4EAF2;
+
+  --primary:         #00A845;
+  --on-primary:      #FFFFFF;
+  --primary-cont:    #C7F4D8;
+  --on-primary-cont: #003317;
+
+  --secondary:         #1B3A5C;
+  --secondary-cont:    #DCE7F6;
+  --on-secondary-cont: #0B1E33;
+
+  --error:        #B3261E;
+  --error-cont:   #FBE0DE;
+  --on-error-cont:#4F1311;
+  --warning:      #B8580E;
+  --warning-cont: #FCE6CC;
+  --success:      #00A845;
+  --info:         #1976D2;
+
+  --shadow-1: 0 1px 2px rgba(20,35,60,.06);
+  --shadow-2: 0 4px 12px rgba(20,35,60,.08);
+  --shadow-3: 0 12px 28px rgba(20,35,60,.12);
+
+  --scrim:    rgba(20,35,60,.45);
+  --skeleton: linear-gradient(90deg, #EEF2F8 0%, #E2E8F2 50%, #EEF2F8 100%);
+}
+
+/* ─────────────────────────────────────────────────────────────────
+ * SEMANTIC ALIASES — convenience names used directly in HTML
+ * (any of these resolve via the theme tokens above).
+ * ───────────────────────────────────────────────────────────── */
+:root {
+  /* Text */
+  --fg:        var(--on-surface);
+  --fg-muted:  var(--on-surface-var);
+
+  /* Headings */
+  --h1:        var(--t-display-s);
+  --h2:        var(--t-headline);
+  --h3:        var(--t-title-l);
+  --h4:        var(--t-title-m);
+
+  /* Body & label */
+  --p:         var(--t-body-m);
+  --p-lg:      var(--t-body-l);
+  --p-sm:      var(--t-body-s);
+  --lbl:       var(--t-label-m);
+  --lbl-lg:    var(--t-label-l);
+  --caps:      var(--t-label-s);
+
+  /* Component surfaces */
+  --card:      var(--surface-1);
+  --input:     var(--surface-2);
+  --nav:       var(--surface-3);
+}
+
+/* ─────────────────────────────────────────────────────────────────
+ * Skeleton shimmer
+ * ───────────────────────────────────────────────────────────── */
+@keyframes yas-shimmer {
+  0%   { background-position: -200px 0; }
+  100% { background-position:  200px 0; }
+}
+.skeleton {
+  background: var(--skeleton);
+  background-size: 400px 100%;
+  animation: yas-shimmer 1.4s linear infinite;
+  border-radius: var(--r-sm);
+}

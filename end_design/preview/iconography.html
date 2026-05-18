@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><title>Iconography</title>
+<link rel="stylesheet" href="_base.css">
+<style>
+  .stack { display:flex; flex-direction:column; gap: 14px; }
+  .row { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+  .ms { font-family: 'Material Symbols Rounded'; font-weight: 400; line-height: 1; display: inline-block; user-select: none; font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+  .ms.fill { font-variation-settings: 'FILL' 1, 'wght' 500; }
+  .size-24 { font-size: 24px; }
+  .size-28 { font-size: 28px; }
+  .size-32 { font-size: 32px; }
+  .size-36 { font-size: 36px; }
+  .col { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .col .lbl { font: 600 11px/14px ui-monospace, monospace; opacity:.55; }
+  .cap { font: 600 11px/14px var(--font-sans); letter-spacing: .04em; text-transform: uppercase; opacity:.55; padding-left: 4px; }
+</style></head>
+<body>
+<div class="card-root" data-theme="dark">
+  <div class="stack">
+    <div class="cap">Material Symbols Rounded · variable font · единственная иконотека</div>
+    <div class="row">
+      <div class="col"><span class="ms size-32">home</span><span class="lbl">home</span></div>
+      <div class="col"><span class="ms size-32">event</span><span class="lbl">event</span></div>
+      <div class="col"><span class="ms size-32">groups</span><span class="lbl">groups</span></div>
+      <div class="col"><span class="ms size-32">person</span><span class="lbl">person</span></div>
+      <div class="col"><span class="ms size-32">notifications</span><span class="lbl">notif.</span></div>
+      <div class="col"><span class="ms size-32">chat</span><span class="lbl">chat</span></div>
+      <div class="col"><span class="ms size-32">search</span><span class="lbl">search</span></div>
+      <div class="col"><span class="ms size-32">add</span><span class="lbl">add</span></div>
+      <div class="col"><span class="ms size-32">settings</span><span class="lbl">settings</span></div>
+    </div>
+    <div class="cap">FILL axis · idle vs active</div>
+    <div class="row">
+      <div class="col"><span class="ms size-32">favorite</span><span class="lbl">FILL 0</span></div>
+      <div class="col"><span class="ms fill size-32">favorite</span><span class="lbl">FILL 1</span></div>
+      <div class="col"><span class="ms size-32">bookmark</span><span class="lbl">FILL 0</span></div>
+      <div class="col"><span class="ms fill size-32">bookmark</span><span class="lbl">FILL 1</span></div>
+      <div class="col"><span class="ms size-32">notifications</span><span class="lbl">FILL 0</span></div>
+      <div class="col"><span class="ms fill size-32">notifications</span><span class="lbl">FILL 1</span></div>
+    </div>
+    <div class="cap">Размеры · 20 / 24 / 28 / 36</div>
+    <div class="row">
+      <span class="ms" style="font-size:20px;">school</span>
+      <span class="ms size-24">school</span>
+      <span class="ms size-28">school</span>
+      <span class="ms size-36">school</span>
+    </div>
+  </div>
+</div>
+</body></html>

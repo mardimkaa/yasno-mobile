@@ -220,6 +220,10 @@ class ApiMappersContractTest {
                 id = "post-1",
                 authorUserId = "user-1",
                 authorName = "Ivan Petrov",
+                authorProfileImageUrl = "/uploads/images/user-avatar.jpg",
+                snoId = "sno-1",
+                snoName = "AI Club",
+                snoProfileImageUrl = "/uploads/images/sno-avatar.jpg",
                 body = null,
                 media =
                     listOf(
@@ -249,11 +253,33 @@ class ApiMappersContractTest {
                         category = "conference",
                         tags = emptyList(),
                     ),
+                commentsPreview =
+                    listOf(
+                        PostCommentResponse(
+                            id = "comment-1",
+                            postId = "post-1",
+                            authorUserId = "user-2",
+                            authorName = "Comment Author",
+                            authorProfileImageUrl = "/uploads/images/comment-avatar.jpg",
+                            body = "Comment",
+                            createdAt = "2026-04-18T10:01:00Z",
+                            updatedAt = "2026-04-18T10:01:00Z",
+                        ),
+                    ),
                 createdAt = "2026-04-18T10:00:00Z",
                 updatedAt = "2026-04-18T10:00:00Z",
             ).toSocialPost()
 
         assertThat(mapped.body).isEmpty()
+        assertThat(mapped.authorProfileImageUrl).isEqualTo(
+            ServerAssetUrlResolver().toDisplayUrl("/uploads/images/user-avatar.jpg"),
+        )
+        assertThat(mapped.snoProfileImageUrl).isEqualTo(
+            ServerAssetUrlResolver().toDisplayUrl("/uploads/images/sno-avatar.jpg"),
+        )
+        assertThat(mapped.commentsPreview.first().authorProfileImageUrl).isEqualTo(
+            ServerAssetUrlResolver().toDisplayUrl("/uploads/images/comment-avatar.jpg"),
+        )
         assertThat(mapped.media).hasSize(1)
         assertThat(mapped.media.first().url).isEqualTo(
             ServerAssetUrlResolver().toDisplayUrl("http://localhost:8080/uploads/images/post.jpg"),
@@ -361,6 +387,7 @@ class ApiMappersContractTest {
                 firstName = "Owner",
                 lastName = "Lead",
                 middleName = null,
+                profileImageUrl = "/uploads/images/owner-avatar.jpg",
                 status = "APPROVED",
                 position = "leader",
                 isOwner = true,
@@ -375,6 +402,7 @@ class ApiMappersContractTest {
                 firstName = "Student",
                 lastName = "Applicant",
                 middleName = null,
+                profileImageUrl = "/uploads/images/applicant-avatar.jpg",
                 status = "PENDING",
                 position = "member",
                 isOwner = false,
@@ -383,7 +411,13 @@ class ApiMappersContractTest {
 
         assertThat(owner.role).isEqualTo(SnoRole.LEADER)
         assertThat(owner.status).isEqualTo(SnoMembershipStatus.APPROVED)
+        assertThat(owner.avatarUrl).isEqualTo(
+            ServerAssetUrlResolver().toDisplayUrl("/uploads/images/owner-avatar.jpg"),
+        )
         assertThat(applicant.role).isEqualTo(SnoRole.MEMBER)
         assertThat(applicant.status).isEqualTo(SnoMembershipStatus.PENDING)
+        assertThat(applicant.avatarUrl).isEqualTo(
+            ServerAssetUrlResolver().toDisplayUrl("/uploads/images/applicant-avatar.jpg"),
+        )
     }
 }

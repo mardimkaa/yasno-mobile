@@ -154,26 +154,27 @@ class FeatureRepositoriesContractTest {
             assertThat(eventCacheDao.getById("event-1")).isNotNull()
 
             val eventsRequest = mockWebServer.takeRequest()
-            assertThat(eventsRequest.requestUrl?.encodedPath).isEqualTo("/api/v1/events/recommendations")
+            assertThat(eventsRequest.requestUrl?.encodedPath).isEqualTo("/api/v1/events")
             assertThat(eventsRequest.requestUrl?.queryParameter("page")).isEqualTo("0")
             assertThat(eventsRequest.requestUrl?.queryParameter("size")).isEqualTo("100")
             assertThat(eventsRequest.getHeader("Authorization")).isEqualTo("Bearer access-token")
         }
 
     @Test
-    fun getEvents_fallsBackToLegacyEventsEndpoint_whenRecommendationsFail() =
+    fun getEvents_readsAllCatalogPagesWithoutRecommendationsEndpoint() =
         runTest {
-            mockWebServer.enqueueJsonFixture("fixtures/data/unauthorized.json", code = 500)
-            mockWebServer.enqueueJsonFixture("fixtures/data/events_page.json")
+            mockWebServer.enqueue(eventsPageResponse(eventId = "event-1", title = "Первое", page = 0, totalPages = 2))
+            mockWebServer.enqueue(eventsPageResponse(eventId = "event-2", title = "Второе", page = 1, totalPages = 2))
 
             val result = eventsRepository.getEvents(forceRefresh = true)
 
-            assertThat(result.getOrThrow().map { it.id }).containsExactly("event-1")
+            assertThat(result.getOrThrow().map { it.id }).containsExactly("event-1", "event-2").inOrder()
             val requests = drainRequests()
             assertThat(requests.map { it.requestUrl?.encodedPath }).containsExactly(
-                "/api/v1/events/recommendations",
+                "/api/v1/events",
                 "/api/v1/events",
             ).inOrder()
+            assertThat(requests.map { it.requestUrl?.queryParameter("page") }).containsExactly("0", "1").inOrder()
         }
 
     @Test
@@ -761,4 +762,43 @@ class FeatureRepositoriesContractTest {
                 """.trimIndent(),
             )
     }
+
+    private fun eventsPageResponse(
+        eventId: String,
+        title: String,
+        page: Int,
+        totalPages: Int,
+    ): MockResponse =
+        MockResponse()
+            .setResponseCode(200)
+            .setHeader("Content-Type", "application/json")
+            .setBody(
+                """
+                {
+                  "content": [
+                    {
+                      "id": "$eventId",
+                      "title": "$title",
+                      "description": "Описание",
+                      "start_date_time": "2026-05-10T09:00:00Z",
+                      "end_date_time": "2026-05-10T12:00:00Z",
+                      "location": "Москва",
+                      "is_online": false,
+                      "organizer_id": "user-1",
+                      "organizer_name": "Иван Петров",
+                      "sno_id": "sno-$page",
+                      "sno_name": "СНО $page",
+                      "event_type": "OPEN",
+                      "status": "PLANNED",
+                      "approval_status": "APPROVED",
+                      "visibility": "VISIBLE"
+                    }
+                  ],
+                  "page": $page,
+                  "size": 100,
+                  "total_elements": $totalPages,
+                  "total_pages": $totalPages
+                }
+                """.trimIndent(),
+            )
 }

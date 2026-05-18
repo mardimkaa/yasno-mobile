@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><title>Inputs</title>
+<link rel="stylesheet" href="_base.css">
+<style>
+  .stack { display:flex; flex-direction:column; gap: 14px; }
+  .field { display:flex; flex-direction: column; gap: 6px; }
+  .lbl { font: 500 12px/16px var(--font-sans); color: var(--on-surface-var); padding-left: 4px; }
+  .input {
+    height: 56px; width: 100%;
+    border-radius: 12px;
+    background: var(--surface-2);
+    color: var(--on-surface);
+    border: 1px solid transparent;
+    padding: 0 16px;
+    font: 400 16px/24px var(--font-sans);
+    display: flex; align-items: center; gap: 12px;
+    box-sizing: border-box;
+  }
+  .input.focus { border-color: var(--primary); background: var(--surface-1); }
+  .input.error { border-color: var(--error); }
+  .ms { font-family: 'Material Symbols Rounded'; font-size: 22px; color: var(--on-surface-var); }
+  .placeholder { color: var(--on-surface-var); }
+  .helper { font: 600 11px/14px var(--font-sans); padding-left: 4px; }
+  .helper.err { color: var(--error); }
+  .helper.ok { color: var(--on-surface-var); }
+</style></head>
+<body>
+<div class="card-root" data-theme="dark">
+  <div class="stack">
+    <div class="field">
+      <div class="lbl">Email · idle</div>
+      <div class="input"><span class="ms">mail</span><span class="placeholder">student@msu.ru</span></div>
+    </div>
+    <div class="field">
+      <div class="lbl">Пароль · focus</div>
+      <div class="input focus"><span class="ms">lock</span><span>••••••••</span><span class="ms" style="margin-left:auto;">visibility</span></div>
+      <div class="helper ok">Минимум 8 символов</div>
+    </div>
+    <div class="field">
+      <div class="lbl">Email · error</div>
+      <div class="input error"><span class="ms" style="color:var(--error);">error</span><span>not-an-email</span></div>
+      <div class="helper err">Введите корректный email</div>
+    </div>
+  </div>
+</div>
+</body></html>

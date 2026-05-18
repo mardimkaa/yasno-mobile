@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><title>Golos Text specimen</title>
+<link rel="stylesheet" href="_base.css">
+<style>
+  .stack { display:flex; flex-direction:column; gap: 14px; }
+  .name { font: 700 36px/1 var(--font-sans); letter-spacing: -.02em; }
+  .meta { font: var(--t-label-m); opacity: .6; }
+  .glyphs { font: 400 28px/1.3 var(--font-sans); letter-spacing: -.005em; }
+  .weights { display: flex; gap: 16px; flex-wrap: wrap; align-items: baseline; }
+  .weights span { font: 24px/1 var(--font-sans); }
+  .w400 { font-weight: 400; }
+  .w500 { font-weight: 500; }
+  .w600 { font-weight: 600; }
+  .w700 { font-weight: 700; }
+  .div { height: 1px; background: var(--outline-soft); margin: 4px 0; }
+</style></head>
+<body>
+<div class="card-root" data-theme="dark">
+  <div class="stack">
+    <div>
+      <div class="name">Golos Text</div>
+      <div class="meta">Кириллица первого класса · 400 / 500 / 600 / 700 · Google Fonts</div>
+    </div>
+    <div class="div"></div>
+    <div class="glyphs">АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ<br/>абвгдеёжзийклмнопрстуфхцчшщъыьэюя<br/>ABCDEFGHIJKLMNOPQRSTUVWXYZ · 0123456789</div>
+    <div class="div"></div>
+    <div class="weights">
+      <span class="w400">Regular</span>
+      <span class="w500">Medium</span>
+      <span class="w600">SemiBold</span>
+      <span class="w700">Bold</span>
+    </div>
+  </div>
+</div>
+</body></html>

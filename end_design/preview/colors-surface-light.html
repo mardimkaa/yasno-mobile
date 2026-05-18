@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><title>Light surface scale</title>
+<link rel="stylesheet" href="_base.css">
+<style>
+  .stack { display: flex; flex-direction: column; gap: 8px; }
+  .row { display: grid; grid-template-columns: 80px 1fr 140px 120px; gap: 16px; align-items: center; padding: 14px 16px; border-radius: 12px; border: 1px solid #E4EAF2; }
+  .row .swatch-box { width: 60px; height: 56px; border-radius: 10px; border: 1px solid #C7D1DE; }
+  .row .name { font: 600 14px/20px var(--font-sans); color: #0E1B2C; }
+  .row .hex { font: var(--t-label-m); color: #5A6B82; font-feature-settings: 'tnum'; }
+  .row .var { font: 500 11px/14px ui-monospace, monospace; color: #5A6B82; }
+</style></head>
+<body>
+<div class="card-root" data-theme="light" style="background:#FFF;">
+  <div class="stack">
+    <div class="row">
+      <div class="swatch-box" style="background:#F4F7FB;"></div>
+      <div><div class="name">bg</div><div class="hex" style="opacity:.7;">System background</div></div>
+      <div class="hex">#F4F7FB</div><div class="var">--bg</div>
+    </div>
+    <div class="row">
+      <div class="swatch-box" style="background:#FFFFFF;"></div>
+      <div><div class="name">surface / surface-1</div><div class="hex" style="opacity:.7;">Body, card</div></div>
+      <div class="hex">#FFFFFF</div><div class="var">--surface-1</div>
+    </div>
+    <div class="row">
+      <div class="swatch-box" style="background:#EEF2F8;"></div>
+      <div><div class="name">surface-2</div><div class="hex" style="opacity:.7;">Input, elevated card</div></div>
+      <div class="hex">#EEF2F8</div><div class="var">--surface-2</div>
+    </div>
+    <div class="row">
+      <div class="swatch-box" style="background:#E2E8F2;"></div>
+      <div><div class="name">surface-3</div><div class="hex" style="opacity:.7;">Nav, dialog, sheet</div></div>
+      <div class="hex">#E2E8F2</div><div class="var">--surface-3</div>
+    </div>
+    <div class="row">
+      <div class="swatch-box" style="background:#1B3A5C;"></div>
+      <div><div class="name">secondary</div><div class="hex" style="opacity:.7;">Navy accent / on-surface deep</div></div>
+      <div class="hex">#1B3A5C</div><div class="var">--secondary</div>
+    </div>
+  </div>
+</div>
+</body></html>

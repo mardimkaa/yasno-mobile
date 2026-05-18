@@ -6,6 +6,7 @@ import kotlinx.serialization.json.Json
 import org.jetbrains.exposed.sql.*
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.like
+import org.jetbrains.exposed.sql.SqlExpressionBuilder.neq
 import org.jetbrains.exposed.sql.transactions.transaction
 import ru.yasno.api.model.*
 import java.time.Instant
@@ -44,6 +45,11 @@ object EventRepository : EventDataSource {
     ): PaginatedResponse<EventDto> = transaction {
         val conditions = mutableListOf<Op<Boolean>>()
 
+        conditions.add(Events.visibility eq "VISIBLE")
+        conditions.add(Events.approvalStatus eq "APPROVED")
+        conditions.add(Events.isArchived eq false)
+        conditions.add(Events.eventType eq "OPEN")
+        conditions.add(Events.status neq "CANCELLED")
         status?.let { conditions.add(Events.status eq it) }
         category?.let { rawCategory ->
             requireCanonicalEventCategory(rawCategory)?.let { normalizedCategory ->

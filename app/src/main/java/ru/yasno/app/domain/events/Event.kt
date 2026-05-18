@@ -165,6 +165,7 @@ data class EventResponsible(
     val firstName: String,
     val lastName: String,
     val middleName: String = "",
+    val profileImageUrl: String = "",
     val displayName: String,
     val contributionOrder: Int,
     val isPrimary: Boolean,

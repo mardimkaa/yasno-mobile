@@ -409,6 +409,7 @@ object EventResponsibilityRepository {
             firstName = this[Users.firstName],
             lastName = this[Users.lastName],
             middleName = this[Users.middleName],
+            profileImageUrl = this[Users.profileImageUrl],
             displayName = this.displayName(),
             contributionOrder = order,
             isPrimary = order == 0,

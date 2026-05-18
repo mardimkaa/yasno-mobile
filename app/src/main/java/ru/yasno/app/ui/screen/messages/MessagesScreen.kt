@@ -38,12 +38,12 @@ import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -75,7 +75,6 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import coil.compose.AsyncImage
 import ru.yasno.app.R
 import ru.yasno.app.domain.chat.CHAT_TYPE_DIRECT
-import ru.yasno.app.domain.chat.CHAT_TYPE_SNO_CONTACT
 import ru.yasno.app.domain.chat.CHAT_VISIBILITY_DELETED
 import ru.yasno.app.domain.chat.CHAT_VISIBILITY_HIDDEN
 import ru.yasno.app.domain.chat.ChatMessage
@@ -134,9 +133,12 @@ fun MessagesScreen(
                     modifier = Modifier.padding(paddingValues),
                 )
             else ->
-                Column(modifier = Modifier
-                    .padding(paddingValues)
-                    .fillMaxSize()) {
+                Column(
+                    modifier =
+                        Modifier
+                            .padding(paddingValues)
+                            .fillMaxSize(),
+                ) {
                     MessagesFilterRow(
                         activeFilter = uiState.activeFilter,
                         onFilterSelected = viewModel::setFilter,
@@ -761,9 +763,7 @@ private fun ChatSummaryAvatar(
     chat: ChatSummary,
     size: androidx.compose.ui.unit.Dp,
 ) {
-    val avatarUrl = chat.peerAvatarUrl?.takeIf {
-        (chat.chatType == CHAT_TYPE_DIRECT || chat.chatType == CHAT_TYPE_SNO_CONTACT) && it.isNotBlank()
-    }
+    val avatarUrl = chat.peerAvatarUrl?.takeIf { it.isNotBlank() }
     val containerModifier =
         Modifier
             .size(size)
@@ -784,13 +784,12 @@ private fun ChatSummaryAvatar(
         contentAlignment = Alignment.Center,
     ) {
         val initials =
-            chat.peerName
-                ?.split(" ")
-                ?.filter { it.isNotBlank() }
-                ?.take(2)
-                ?.joinToString("") { it.first().uppercaseChar().toString() }
-                .orEmpty()
-        if ((chat.chatType == CHAT_TYPE_DIRECT || chat.chatType == CHAT_TYPE_SNO_CONTACT) && initials.isNotBlank()) {
+            (chat.peerName ?: chat.title.ifBlank { chat.snoName.orEmpty() })
+                .split(" ")
+                .filter { it.isNotBlank() }
+                .take(2)
+                .joinToString("") { it.first().uppercaseChar().toString() }
+        if (initials.isNotBlank()) {
             Text(
                 text = initials,
                 style = MaterialTheme.typography.labelMedium,
@@ -798,8 +797,9 @@ private fun ChatSummaryAvatar(
                 fontWeight = FontWeight.Bold,
             )
         } else {
+            val isUserAvatar = chat.chatType == CHAT_TYPE_DIRECT || !chat.peerUserId.isNullOrBlank()
             Icon(
-                imageVector = if (chat.chatType == CHAT_TYPE_DIRECT || chat.chatType == CHAT_TYPE_SNO_CONTACT) Icons.Default.Person else Icons.Default.Groups,
+                imageVector = if (isUserAvatar) Icons.Default.Person else Icons.Default.Groups,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
             )
