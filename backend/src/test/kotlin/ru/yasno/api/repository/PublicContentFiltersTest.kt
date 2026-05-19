@@ -42,4 +42,11 @@ class PublicContentFiltersTest {
         publicTypes.forEach { type -> assertTrue(isPublicWallItemType(type), type) }
         serviceTypes.forEach { type -> assertFalse(isPublicWallItemType(type), type) }
     }
+
+    @Test
+    fun isCatalogEventApprovalVisible_hidesOnlyRejectedEvents() {
+        assertTrue(isCatalogEventApprovalVisible("APPROVED"))
+        assertTrue(isCatalogEventApprovalVisible("PENDING"))
+        assertFalse(isCatalogEventApprovalVisible("REJECTED"))
+    }
 }

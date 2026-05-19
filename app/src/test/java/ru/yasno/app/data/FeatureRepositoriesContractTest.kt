@@ -21,6 +21,7 @@ import ru.yasno.app.data.events.EventApplicationsXlsxWriter
 import ru.yasno.app.data.events.EventImageUploader
 import ru.yasno.app.data.events.EventsRepositoryImpl
 import ru.yasno.app.data.local.PreferencesManager
+import ru.yasno.app.data.local.toEntity
 import ru.yasno.app.data.notifications.NotificationsRepositoryImpl
 import ru.yasno.app.data.settings.SettingsRepositoryImpl
 import ru.yasno.app.data.shared.SessionStateStore
@@ -175,6 +176,18 @@ class FeatureRepositoriesContractTest {
                 "/api/v1/events",
             ).inOrder()
             assertThat(requests.map { it.requestUrl?.queryParameter("page") }).containsExactly("0", "1").inOrder()
+        }
+
+    @Test
+    fun getEvents_forceRefreshReplacesStaleCatalogCache() =
+        runTest {
+            eventCacheDao.upsertAll(listOf(catalogTestEvent(id = "stale-event", title = "Старое").toEntity()))
+            mockWebServer.enqueue(eventsPageResponse(eventId = "event-1", title = "Новое", page = 0, totalPages = 1))
+
+            val result = eventsRepository.getEvents(forceRefresh = true)
+
+            assertThat(result.getOrThrow().map { it.id }).containsExactly("event-1")
+            assertThat(eventCacheDao.getAll().map { it.id }).containsExactly("event-1")
         }
 
     @Test
@@ -801,4 +814,22 @@ class FeatureRepositoriesContractTest {
                 }
                 """.trimIndent(),
             )
+
+    private fun catalogTestEvent(
+        id: String,
+        title: String,
+    ): Event =
+        Event(
+            id = id,
+            title = title,
+            description = "Описание",
+            date = "10.05.2026",
+            time = "09:00",
+            location = "Москва",
+            isOnline = false,
+            organizerName = "Иван Петров",
+            snoName = "СНО",
+            snoId = "sno-1",
+            category = "CONFERENCE",
+        )
 }

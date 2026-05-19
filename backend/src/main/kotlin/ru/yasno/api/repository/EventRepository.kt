@@ -46,7 +46,7 @@ object EventRepository : EventDataSource {
         val conditions = mutableListOf<Op<Boolean>>()
 
         conditions.add(Events.visibility eq "VISIBLE")
-        conditions.add(Events.approvalStatus eq "APPROVED")
+        conditions.add(Events.approvalStatus neq EVENT_APPROVAL_REJECTED)
         conditions.add(Events.isArchived eq false)
         conditions.add(Events.eventType eq "OPEN")
         conditions.add(Events.status neq "CANCELLED")
@@ -272,6 +272,11 @@ object EventRepository : EventDataSource {
         }
     }
 }
+
+internal const val EVENT_APPROVAL_REJECTED = "REJECTED"
+
+internal fun isCatalogEventApprovalVisible(status: String): Boolean =
+    status.trim().uppercase() != EVENT_APPROVAL_REJECTED
 
 private val TagListSerializer = ListSerializer(String.serializer())
 private val RegistrationFieldListSerializer = ListSerializer(RegistrationFieldConfig.serializer())

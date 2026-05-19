@@ -811,7 +811,7 @@ private fun loadPublicEventFeedCandidates(
         Events.selectAll()
             .where {
                 (Events.visibility eq VISIBILITY_VISIBLE) and
-                    (Events.approvalStatus eq "APPROVED") and
+                    (Events.approvalStatus neq EVENT_APPROVAL_REJECTED) and
                     (Events.isArchived eq false) and
                     (Events.eventType eq "OPEN") and
                     (Events.status neq "CANCELLED") and

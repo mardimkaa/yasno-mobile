@@ -84,7 +84,7 @@ class EventsRepositoryImpl
 
             return runCatching {
                 val events = loadEventsFromRemote()
-                cacheEvents(events)
+                cacheEvents(events, replaceAll = true)
                 events
             }.fold(
                 onSuccess = { Result.success(it) },
@@ -537,8 +537,12 @@ class EventsRepositoryImpl
                 emptyList()
             }
 
-        private suspend fun cacheEvents(events: List<Event>) {
+        private suspend fun cacheEvents(
+            events: List<Event>,
+            replaceAll: Boolean = false,
+        ) {
             try {
+                if (replaceAll) eventCacheDao.deleteAll()
                 eventCacheDao.upsertAll(events.map { it.toEntity() })
             } catch (e: Exception) {
                 Timber.w(e, "Cache write failed")
