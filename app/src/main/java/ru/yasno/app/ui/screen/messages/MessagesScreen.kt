@@ -81,6 +81,7 @@ import ru.yasno.app.domain.chat.ChatMessage
 import ru.yasno.app.domain.chat.ChatSummary
 import ru.yasno.app.ui.components.ErrorState
 import ru.yasno.app.ui.components.LoadingState
+import ru.yasno.app.ui.components.YasnoAvatar
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -763,48 +764,13 @@ private fun ChatSummaryAvatar(
     chat: ChatSummary,
     size: androidx.compose.ui.unit.Dp,
 ) {
-    val avatarUrl = chat.peerAvatarUrl?.takeIf { it.isNotBlank() }
-    val containerModifier =
-        Modifier
-            .size(size)
-            .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
-    if (avatarUrl != null) {
-        AsyncImage(
-            model = avatarUrl,
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = containerModifier,
-        )
-        return
-    }
-
-    Box(
-        modifier = containerModifier,
-        contentAlignment = Alignment.Center,
-    ) {
-        val initials =
-            (chat.peerName ?: chat.title.ifBlank { chat.snoName.orEmpty() })
-                .split(" ")
-                .filter { it.isNotBlank() }
-                .take(2)
-                .joinToString("") { it.first().uppercaseChar().toString() }
-        if (initials.isNotBlank()) {
-            Text(
-                text = initials,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.Bold,
-            )
-        } else {
-            val isUserAvatar = chat.chatType == CHAT_TYPE_DIRECT || !chat.peerUserId.isNullOrBlank()
-            Icon(
-                imageVector = if (isUserAvatar) Icons.Default.Person else Icons.Default.Groups,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-            )
-        }
-    }
+    YasnoAvatar(
+        seed = chat.peerName ?: chat.title.ifBlank { chat.snoName.orEmpty() },
+        avatarUrl = chat.peerAvatarUrl,
+        size = size,
+        contentDescription = null,
+        cacheKey = chat.peerUserId ?: chat.snoId ?: chat.id,
+    )
 }
 
 @Composable

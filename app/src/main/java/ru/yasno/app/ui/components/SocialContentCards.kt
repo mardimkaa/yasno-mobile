@@ -109,9 +109,9 @@ fun SocialPostCard(
             ?: sourceName?.takeIf { it.isNotBlank() && it != primaryTitle }
     val avatarUrl =
         if (isSnoContext) {
-            post.snoProfileImageUrl ?: post.authorProfileImageUrl
+            post.snoProfileImageUrl.takeUnlessBlank() ?: post.authorProfileImageUrl.takeUnlessBlank()
         } else {
-            post.authorProfileImageUrl
+            post.authorProfileImageUrl.takeUnlessBlank()
         }
     var expanded by remember(post.id) { mutableStateOf(false) }
     val shouldOfferExpand = post.body.length > 220
@@ -736,9 +736,9 @@ private fun RepostedPostBlock(
         val repostTitle = repost.snoName ?: repost.authorName
         val repostAvatarUrl =
             if (!repost.snoName.isNullOrBlank()) {
-                repost.snoProfileImageUrl ?: repost.authorProfileImageUrl
+                repost.snoProfileImageUrl.takeUnlessBlank() ?: repost.authorProfileImageUrl.takeUnlessBlank()
             } else {
-                repost.authorProfileImageUrl
+                repost.authorProfileImageUrl.takeUnlessBlank()
             }
         Row(verticalAlignment = Alignment.CenterVertically) {
             YasnoAvatar(seed = repostTitle, avatarUrl = repostAvatarUrl, size = 28.dp)
@@ -770,6 +770,8 @@ private fun RepostedPostBlock(
         }
     }
 }
+
+private fun String?.takeUnlessBlank(): String? = this?.takeIf { it.isNotBlank() }
 
 @Composable
 private fun PostMediaImage(

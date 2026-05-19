@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Image
@@ -49,8 +48,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -59,6 +56,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import ru.yasno.app.R
+import ru.yasno.app.auth.AuthUser
 import ru.yasno.app.domain.social.FeedItem
 import ru.yasno.app.domain.social.SocialPost
 import ru.yasno.app.ui.components.EmptyState
@@ -66,8 +64,7 @@ import ru.yasno.app.ui.components.ErrorState
 import ru.yasno.app.ui.components.FeedEventCard
 import ru.yasno.app.ui.components.LoadingState
 import ru.yasno.app.ui.components.SocialPostCard
-import ru.yasno.app.ui.theme.YasnoAvatarEnd
-import ru.yasno.app.ui.theme.YasnoAvatarStart
+import ru.yasno.app.ui.components.YasnoAvatar
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -291,31 +288,14 @@ private fun HomeComposerEntry(
                     .padding(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(
-                modifier =
-                    Modifier
-                        .size(38.dp)
-                        .clip(CircleShape)
-                        .background(
-                            Brush.linearGradient(
-                                colors = listOf(YasnoAvatarStart, YasnoAvatarEnd),
-                            ),
-                        ),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text =
-                        uiState.authUser?.let { user ->
-                            buildString {
-                                if (user.lastName.isNotBlank()) append(user.lastName.first())
-                                if (user.firstName.isNotBlank()) append(user.firstName.first())
-                            }
-                        }.orEmpty().ifBlank { "Я" },
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onPrimary,
-                    fontWeight = FontWeight.Bold,
-                )
-            }
+            val user = uiState.authUser
+            YasnoAvatar(
+                seed = user?.displayName().orEmpty().ifBlank { "Я" },
+                avatarUrl = user?.avatarUri,
+                size = 38.dp,
+                contentDescription = null,
+                cacheKey = user?.id,
+            )
             Spacer(modifier = Modifier.width(10.dp))
             Text(
                 text = stringResource(R.string.home_create_post_hint),
@@ -348,32 +328,14 @@ private fun HomeHeader(
                 .padding(horizontal = 20.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            modifier =
-                Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(
-                        Brush.linearGradient(
-                            colors = listOf(YasnoAvatarStart, YasnoAvatarEnd),
-                        ),
-                    ),
-            contentAlignment = Alignment.Center,
-        ) {
-            val user = uiState.authUser
-            Text(
-                text =
-                    buildString {
-                        if (user != null) {
-                            if (user.lastName.isNotEmpty()) append(user.lastName.first())
-                            if (user.firstName.isNotEmpty()) append(user.firstName.first())
-                        }
-                    },
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onPrimary,
-                fontWeight = FontWeight.Bold,
-            )
-        }
+        val user = uiState.authUser
+        YasnoAvatar(
+            seed = user?.displayName().orEmpty().ifBlank { "Я" },
+            avatarUrl = user?.avatarUri,
+            size = 40.dp,
+            contentDescription = null,
+            cacheKey = user?.id,
+        )
 
         Spacer(modifier = Modifier.width(10.dp))
 
@@ -562,3 +524,8 @@ private fun SharePostDialog(
         },
     )
 }
+
+private fun AuthUser.displayName(): String =
+    listOf(lastName, firstName, middleName.orEmpty())
+        .filter { it.isNotBlank() }
+        .joinToString(" ")

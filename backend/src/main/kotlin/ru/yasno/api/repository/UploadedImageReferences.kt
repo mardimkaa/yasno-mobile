@@ -17,7 +17,11 @@ internal fun normalizeUploadedImageReference(rawUrl: String): UploadedImageRefer
     val path = when {
         trimmed.startsWith("/") -> {
             require(!trimmed.contains('?') && !trimmed.contains('#')) { "Image URL must not contain query or fragment" }
-            trimmed
+            trimmed.toUploadedImagePath()
+        }
+        trimmed.startsWith("uploads/", ignoreCase = true) -> {
+            require(!trimmed.contains('?') && !trimmed.contains('#')) { "Image URL must not contain query or fragment" }
+            "/$trimmed".toUploadedImagePath()
         }
         trimmed.startsWith("http://", ignoreCase = true) ||
             trimmed.startsWith("https://", ignoreCase = true) -> {
@@ -25,7 +29,7 @@ internal fun normalizeUploadedImageReference(rawUrl: String): UploadedImageRefer
                 throw IllegalArgumentException("Invalid image URL")
             }
             require(uri.rawQuery == null && uri.rawFragment == null) { "Image URL must not contain query or fragment" }
-            uri.rawPath.orEmpty()
+            uri.rawPath.orEmpty().toUploadedImagePath()
         }
         else -> throw IllegalArgumentException("Image URL must point to uploaded image")
     }
@@ -42,6 +46,10 @@ internal fun normalizeOptionalUploadedImageReference(rawUrl: String?): String? =
         ?.trim()
         ?.takeIf { it.isNotBlank() }
         ?.let { normalizeUploadedImageReference(it).url }
+
+private fun String.toUploadedImagePath(): String =
+    replace(Regex("/{2,}"), "/")
+        .removePrefix("/api/v1")
 
 private fun mimeTypeForUploadedImagePath(path: String): String {
     val extension = path.substringAfterLast('.', "").lowercase()

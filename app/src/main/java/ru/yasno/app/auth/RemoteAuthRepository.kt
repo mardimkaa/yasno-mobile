@@ -20,6 +20,8 @@ import ru.yasno.app.data.remote.UpdateProfileRequest
 import ru.yasno.app.data.remote.VkAuthRequest
 import ru.yasno.app.data.remote.YasnoApi
 import ru.yasno.app.data.remote.toAuthUser
+import ru.yasno.app.data.shared.AvatarUpdate
+import ru.yasno.app.data.shared.AvatarUpdateBus
 import timber.log.Timber
 import java.io.IOException
 import javax.inject.Inject
@@ -35,6 +37,7 @@ class RemoteAuthRepository
         private val authStateHolder: AuthStateHolder,
         private val vkIdAuthDataSource: VkIdAuthDataSource,
         private val pkceGenerator: PkceGenerator,
+        private val avatarUpdateBus: AvatarUpdateBus = AvatarUpdateBus(),
     ) : AuthRepository {
         private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         private val assetUrlResolver = ServerAssetUrlResolver()
@@ -166,7 +169,10 @@ class RemoteAuthRepository
                                         ?.let(assetUrlResolver::toPortableUploadReference),
                             ),
                     )
-                updated.toAuthUser().also(authStateHolder::setAuthenticated)
+                updated.toAuthUser().also { user ->
+                    authStateHolder.setAuthenticated(user)
+                    avatarUpdateBus.publish(AvatarUpdate.User(user.id, user.avatarUri))
+                }
             }.mapBackendErrors()
         }
 

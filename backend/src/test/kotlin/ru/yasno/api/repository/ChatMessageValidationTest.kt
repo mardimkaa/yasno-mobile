@@ -34,6 +34,13 @@ class ChatMessageValidationTest {
     }
 
     @Test
+    fun normalizeUploadedImageReference_normalizesRelativeUploadPath() {
+        assertEquals("/uploads/images/chat.webp", normalizeUploadedImageReference("uploads/images/chat.webp").url)
+        assertEquals("/uploads/images/chat.webp", normalizeUploadedImageReference("/api/v1/uploads/images/chat.webp").url)
+        assertEquals("/uploads/images/chat.webp", normalizeUploadedImageReference("//uploads//images//chat.webp").url)
+    }
+
+    @Test
     fun normalizeUploadedImageReference_rejectsInvalidChatAttachmentUrls() {
         assertFailsWith<IllegalArgumentException> {
             normalizeUploadedImageReference("https://evil.example/foo/uploads/images/chat.webp")

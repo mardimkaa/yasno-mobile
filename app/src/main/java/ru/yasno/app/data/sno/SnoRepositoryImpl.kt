@@ -24,6 +24,8 @@ import ru.yasno.app.data.remote.toSno
 import ru.yasno.app.data.remote.toSnoCabinetSummary
 import ru.yasno.app.data.remote.toSnoMembershipRosterEntry
 import ru.yasno.app.data.remote.toSnoSubscriber
+import ru.yasno.app.data.shared.AvatarUpdate
+import ru.yasno.app.data.shared.AvatarUpdateBus
 import ru.yasno.app.data.shared.CachePolicy
 import ru.yasno.app.data.shared.SessionStateStore
 import ru.yasno.app.data.shared.UserRelationsSyncSupport
@@ -56,6 +58,7 @@ class SnoRepositoryImpl
         private val sessionStateStore: SessionStateStore,
         private val userRelationsSyncSupport: UserRelationsSyncSupport,
         private val authRepository: AuthRepository,
+        private val avatarUpdateBus: AvatarUpdateBus = AvatarUpdateBus(),
     ) : SnoRepository {
         override suspend fun getSnoList(forceRefresh: Boolean): Result<List<Sno>> {
             sessionStateStore.ensureLoaded()
@@ -127,6 +130,7 @@ class SnoRepositoryImpl
                         ),
                 ).toSno().also { updated ->
                     cacheSnoList(listOf(updated))
+                    avatarUpdateBus.publish(AvatarUpdate.Sno(updated.id, updated.avatarUrl))
                 }
             }.fold(
                 onSuccess = { Result.success(it) },

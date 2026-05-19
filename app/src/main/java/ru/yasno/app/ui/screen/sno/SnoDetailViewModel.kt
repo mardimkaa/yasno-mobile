@@ -13,6 +13,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import ru.yasno.app.auth.AuthRepository
+import ru.yasno.app.data.shared.AvatarUpdate
+import ru.yasno.app.data.shared.AvatarUpdateBus
 import ru.yasno.app.domain.chat.CHAT_TYPE_SNO
 import ru.yasno.app.domain.chat.LoadChatsUseCase
 import ru.yasno.app.domain.chat.StartSnoChatUseCase
@@ -39,6 +41,8 @@ import ru.yasno.app.domain.social.PostReactionSummary
 import ru.yasno.app.domain.social.SocialPost
 import ru.yasno.app.domain.social.TogglePostReactionUseCase
 import ru.yasno.app.domain.social.WallItem
+import ru.yasno.app.domain.social.withSnoAvatarSnapshot
+import ru.yasno.app.domain.social.withUserAvatarSnapshot
 import javax.inject.Inject
 
 sealed interface SnoDetailUiEffect {
@@ -63,6 +67,7 @@ class SnoDetailViewModel
         private val registerForEventUseCase: RegisterForEventUseCase,
         private val loadChatsUseCase: LoadChatsUseCase,
         private val startSnoChatUseCase: StartSnoChatUseCase,
+        private val avatarUpdateBus: AvatarUpdateBus = AvatarUpdateBus(),
     ) : ViewModel() {
         private val snoId: String = savedStateHandle["snoId"] ?: ""
 
@@ -74,6 +79,7 @@ class SnoDetailViewModel
 
         init {
             observeAuthUser()
+            observeAvatarUpdates()
             load()
         }
 
@@ -81,6 +87,35 @@ class SnoDetailViewModel
             viewModelScope.launch {
                 authRepository.authState.collect { authState ->
                     _uiState.update { it.copy(currentUserId = authState.user?.id) }
+                }
+            }
+        }
+
+        private fun observeAvatarUpdates() {
+            viewModelScope.launch {
+                avatarUpdateBus.events.collect { update ->
+                    _uiState.update { state ->
+                        when (update) {
+                            is AvatarUpdate.User ->
+                                state.copy(
+                                    wallItems =
+                                        state.wallItems.map {
+                                            it.withUserAvatarSnapshot(update.userId, update.avatarUrl)
+                                        },
+                                )
+                            is AvatarUpdate.Sno ->
+                                state.copy(
+                                    sno =
+                                        state.sno?.let {
+                                            if (it.id == update.snoId) it.copy(avatarUrl = update.avatarUrl.orEmpty()) else it
+                                        },
+                                    wallItems =
+                                        state.wallItems.map {
+                                            it.withSnoAvatarSnapshot(update.snoId, update.avatarUrl)
+                                        },
+                                )
+                        }
+                    }
                 }
             }
         }

@@ -143,9 +143,9 @@ private fun PostHeader(
     val title = post.snoName?.takeIf { it.isNotBlank() } ?: post.authorName
     val avatarUrl =
         if (!post.snoName.isNullOrBlank()) {
-            post.snoProfileImageUrl ?: post.authorProfileImageUrl
+            post.snoProfileImageUrl.takeUnlessBlank() ?: post.authorProfileImageUrl.takeUnlessBlank()
         } else {
-            post.authorProfileImageUrl
+            post.authorProfileImageUrl.takeUnlessBlank()
         }
     val onAvatarClick =
         if (!post.snoId.isNullOrBlank() && !post.snoName.isNullOrBlank()) {
@@ -531,9 +531,9 @@ private fun RepostPreview(repost: ru.yasno.app.domain.social.RepostedPostPreview
             val title = repost.snoName?.takeIf { it.isNotBlank() } ?: repost.authorName
             val avatarUrl =
                 if (!repost.snoName.isNullOrBlank()) {
-                    repost.snoProfileImageUrl ?: repost.authorProfileImageUrl
+                    repost.snoProfileImageUrl.takeUnlessBlank() ?: repost.authorProfileImageUrl.takeUnlessBlank()
                 } else {
-                    repost.authorProfileImageUrl
+                    repost.authorProfileImageUrl.takeUnlessBlank()
                 }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 YasnoAvatar(seed = title, avatarUrl = avatarUrl, size = 28.dp)
@@ -571,6 +571,8 @@ private fun RepostPreview(repost: ru.yasno.app.domain.social.RepostedPostPreview
         }
     }
 }
+
+private fun String?.takeUnlessBlank(): String? = this?.takeIf { it.isNotBlank() }
 
 private fun String.shortDateTime(): String {
     // Server returns ISO-8601; trim seconds and TZ for compactness in the post header.

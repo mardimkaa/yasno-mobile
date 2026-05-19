@@ -148,7 +148,11 @@
       "Bash(mv -v /d/SSS-main-V2/package.json /d/SSS-main-V2/tools/docs-gen/)",
       "Bash(mv -v /d/SSS-main-V2/package-lock.json /d/SSS-main-V2/tools/docs-gen/)",
       "Bash(mv -v /d/SSS-main-V2/node_modules /d/SSS-main-V2/tools/docs-gen/)",
-      "Bash([ -e \"/d/SSS-main-V2/$must_keep\" ])"
+      "Bash([ -e \"/d/SSS-main-V2/$must_keep\" ])",
+      "Bash(.\\\\gradlew.bat help *)",
+      "Bash(Select-Object -Last 30)",
+      "PowerShell(.\\\\gradlew.bat help --profile 2>&1)",
+      "PowerShell(.\\\\gradlew.bat :app:kspDebugKotlin --info 2>&1 | Where-Object { $_ -match 'error|Error|exception|Caused by|already exists|IllegalState' -and $_ -notmatch 'stacktrace|--info|--debug|--scan|help\\\\.gradle|ErrorAction|ErrorVariable' } | Select-Object -First 25)"
     ]
   }
 }

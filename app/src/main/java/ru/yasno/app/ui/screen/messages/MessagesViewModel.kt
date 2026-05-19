@@ -12,6 +12,8 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import ru.yasno.app.data.shared.AvatarUpdate
+import ru.yasno.app.data.shared.AvatarUpdateBus
 import ru.yasno.app.domain.chat.CHAT_TYPE_DIRECT
 import ru.yasno.app.domain.chat.CHAT_TYPE_SNO
 import ru.yasno.app.domain.chat.CHAT_TYPE_SNO_CONTACT
@@ -34,6 +36,7 @@ class MessagesViewModel
         savedStateHandle: SavedStateHandle,
         private val loadChatsUseCase: LoadChatsUseCase,
         private val startDirectChatUseCase: StartDirectChatUseCase,
+        private val avatarUpdateBus: AvatarUpdateBus = AvatarUpdateBus(),
     ) : ViewModel() {
         private val initialPeerUserId: String = savedStateHandle["peerUserId"] ?: ""
 
@@ -46,10 +49,44 @@ class MessagesViewModel
         private var didAutoOpenSingleChat = false
 
         init {
+            observeAvatarUpdates()
             if (initialPeerUserId.isNotBlank()) {
                 startDirectChat(initialPeerUserId)
             } else {
                 load()
+            }
+        }
+
+        private fun observeAvatarUpdates() {
+            viewModelScope.launch {
+                avatarUpdateBus.events.collect { update ->
+                    _uiState.update { state ->
+                        when (update) {
+                            is AvatarUpdate.User ->
+                                state.copy(
+                                    chats =
+                                        state.chats.map { chat ->
+                                            if (chat.peerUserId == update.userId) {
+                                                chat.copy(peerAvatarUrl = update.avatarUrl)
+                                            } else {
+                                                chat
+                                            }
+                                        },
+                                )
+                            is AvatarUpdate.Sno ->
+                                state.copy(
+                                    chats =
+                                        state.chats.map { chat ->
+                                            if (chat.snoId == update.snoId) {
+                                                chat.copy(peerAvatarUrl = update.avatarUrl)
+                                            } else {
+                                                chat
+                                            }
+                                        },
+                                )
+                        }
+                    }
+                }
             }
         }
 
