@@ -3,6 +3,8 @@ package ru.yasno.app.ui.screen.events
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -32,6 +34,7 @@ import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Directions
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.KeyboardArrowDown
@@ -129,6 +132,8 @@ import ru.yasno.app.ui.theme.YasnoInfo
 import ru.yasno.app.ui.theme.YasnoPurple
 import ru.yasno.app.ui.theme.YasnoWarning
 import timber.log.Timber
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
 
 @Composable
 fun EventDetailScreen(
@@ -144,12 +149,20 @@ fun EventDetailScreen(
     val uiState by viewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
     var showDeleteDialog by remember { mutableStateOf(false) }
+    val exportDocumentLauncher =
+        rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.CreateDocument(EXCEL_MIME_TYPE),
+        ) { uri ->
+            uri?.let(viewModel::onExportApplications)
+        }
 
     LaunchedEffect(Unit) {
         viewModel.effects.collect { effect ->
             when (effect) {
                 is EventDetailUiEffect.ShowMessage -> snackbarHostState.showSnackbar(effect.message)
                 is EventDetailUiEffect.CloseWithMessage -> onDeleted(effect.message)
+                EventDetailUiEffect.ExportApplicationsSuccess -> snackbarHostState.showSnackbar("Файл Excel сохранён")
+                is EventDetailUiEffect.ExportApplicationsFailure -> snackbarHostState.showSnackbar(effect.message)
             }
         }
     }
@@ -262,6 +275,8 @@ fun EventDetailScreen(
                 isApplicationsLoading = uiState.isApplicationsLoading,
                 applicationsError = uiState.applicationsError,
                 applicationActionId = uiState.applicationActionId,
+                isExportingApplications = uiState.isExportingApplications,
+                exportedApplicationsCount = uiState.exportedApplicationsCount,
                 hasReminder = uiState.hasReminder,
                 canEditEvent = uiState.canEditEvent,
                 canDeleteEvent = uiState.canDeleteEvent,
@@ -286,6 +301,9 @@ fun EventDetailScreen(
                     }
                 },
                 onRetryApplications = viewModel::loadApplications,
+                onExportApplicationsClick = {
+                    exportDocumentLauncher.launch(defaultApplicationsExportFileName(uiState.event!!.id))
+                },
                 onApproveApplication = viewModel::onApproveApplication,
                 onRejectApplication = viewModel::onRejectApplication,
                 onToggleReminder = viewModel::onToggleReminder,
@@ -466,6 +484,8 @@ internal fun EventDetailContent(
     isApplicationsLoading: Boolean = false,
     applicationsError: String? = null,
     applicationActionId: String? = null,
+    isExportingApplications: Boolean = false,
+    exportedApplicationsCount: Int = 0,
     hasReminder: Boolean = false,
     canEditEvent: Boolean = false,
     canDeleteEvent: Boolean = false,
@@ -482,6 +502,7 @@ internal fun EventDetailContent(
     onEditClick: ((String) -> Unit)? = null,
     onRegisterClick: () -> Unit = {},
     onRetryApplications: () -> Unit = {},
+    onExportApplicationsClick: () -> Unit = {},
     onApproveApplication: (EventApplication) -> Unit = {},
     onRejectApplication: (EventApplication) -> Unit = {},
     onToggleReminder: () -> Unit = {},
@@ -1249,7 +1270,10 @@ internal fun EventDetailContent(
                     isLoading = isApplicationsLoading,
                     error = applicationsError,
                     actionApplicationId = applicationActionId,
+                    isExporting = isExportingApplications,
+                    exportedCount = exportedApplicationsCount,
                     onRetry = onRetryApplications,
+                    onExport = onExportApplicationsClick,
                     onApprove = onApproveApplication,
                     onReject = onRejectApplication,
                 )
@@ -1646,7 +1670,10 @@ private fun EventApplicationsSection(
     isLoading: Boolean,
     error: String?,
     actionApplicationId: String?,
+    isExporting: Boolean,
+    exportedCount: Int,
     onRetry: () -> Unit,
+    onExport: () -> Unit,
     onApprove: (EventApplication) -> Unit,
     onReject: (EventApplication) -> Unit,
 ) {
@@ -1667,6 +1694,27 @@ private fun EventApplicationsSection(
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        }
+        Spacer(modifier = Modifier.height(8.dp))
+        OutlinedButton(
+            onClick = onExport,
+            enabled = !isExporting,
+            shape = RoundedCornerShape(10.dp),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            if (isExporting) {
+                CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text("Загружено заявок: $exportedCount")
+            } else {
+                Icon(
+                    imageVector = Icons.Default.FileDownload,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text("Выгрузить заявки в Excel")
+            }
         }
         Spacer(modifier = Modifier.height(8.dp))
         Card(
@@ -2201,6 +2249,11 @@ private fun RegistrationStatus.label(): String =
         RegistrationStatus.UNKNOWN -> "Неизвестно"
     }
 
+private fun defaultApplicationsExportFileName(eventId: String): String {
+    val timestamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmm"))
+    return "yasno_event_${eventId}_applications_$timestamp.xlsx"
+}
+
 private fun ApprovalStatus.label(): String =
     when (this) {
         ApprovalStatus.PENDING -> "На модерации"
@@ -2239,3 +2292,5 @@ private fun ContactRow(
         )
     }
 }
+
+private const val EXCEL_MIME_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"

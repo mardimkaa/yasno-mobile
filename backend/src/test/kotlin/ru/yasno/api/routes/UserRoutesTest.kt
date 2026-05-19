@@ -17,10 +17,17 @@ import java.util.Date
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import ru.yasno.api.model.AuthLinksResponse
 import ru.yasno.api.model.UserDto
 import ru.yasno.api.plugins.configureSecurity
 import ru.yasno.api.plugins.configureSerialization
 import ru.yasno.api.plugins.configureStatusPages
+import ru.yasno.api.service.AuthProvider
+import ru.yasno.api.service.GoogleAuthService
+import ru.yasno.api.service.GoogleAuthUserRecord
+import ru.yasno.api.service.GoogleAuthUserStore
+import ru.yasno.api.service.GoogleIdentityVerifier
+import ru.yasno.api.service.VerifiedGoogleAccount
 import ru.yasno.api.service.VerifiedVkAccount
 import ru.yasno.api.service.VkAuthService
 import ru.yasno.api.service.VkAuthUserRecord
@@ -190,14 +197,38 @@ class UserRoutesTest {
     }
 }
 
-private fun Application.configureUserRoutesTestApp(vkAuthService: VkAuthService) {
+private fun Application.configureUserRoutesTestApp(
+    vkAuthService: VkAuthService,
+    googleAuthService: GoogleAuthService = noopGoogleAuthService(),
+    links: AuthLinksResponse = AuthLinksResponse(vkLinked = true, googleLinked = false, hasPassword = true),
+) {
     configureSerialization()
     configureStatusPages()
     configureSecurity()
     routing {
-        userRoutes(vkAuthService = vkAuthService)
+        userRoutes(
+            vkAuthService = vkAuthService,
+            googleAuthService = googleAuthService,
+            loadAuthLinks = { _ -> links },
+            unlinkProvider = { _, _ -> },
+        )
     }
 }
+
+private fun noopGoogleAuthService(): GoogleAuthService =
+    GoogleAuthService(
+        verifier = object : GoogleIdentityVerifier {
+            override suspend fun verify(idToken: String): VerifiedGoogleAccount? = null
+        },
+        userStore = object : GoogleAuthUserStore {
+            override fun findByUserId(userId: String): GoogleAuthUserRecord? = null
+            override fun findByGoogleSub(googleSub: String): GoogleAuthUserRecord? = null
+            override fun findByEmail(email: String): GoogleAuthUserRecord? = null
+            override fun linkGoogleSub(userId: String, googleSub: String): GoogleAuthUserRecord? = null
+            override fun createGoogleUser(account: VerifiedGoogleAccount): GoogleAuthUserRecord =
+                error("not used in VK tests")
+        },
+    )
 
 private fun buildVkAuthService(
     verifier: VkIdentityVerifier? = UserRoutesVkVerifier(

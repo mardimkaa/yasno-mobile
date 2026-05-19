@@ -446,8 +446,7 @@ private fun CreatePostMediaPreview(
                     onError = { state ->
                         Timber.w(
                             state.result.throwable,
-                            "CreatePost: preview load failed localUri=%s",
-                            media.localUri,
+                            "CreatePost: preview load failed",
                         )
                     },
                 )

@@ -9,6 +9,7 @@ import io.ktor.server.plugins.statuspages.*
 import io.ktor.server.response.*
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.MissingFieldException
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import org.slf4j.LoggerFactory
 import ru.yasno.api.model.ConflictResponse
@@ -72,6 +73,12 @@ fun Application.configureStatusPages() {
         exception<ServiceUnavailableException> { call, cause ->
             call.respond(HttpStatusCode.ServiceUnavailable, ErrorResponse(cause.message ?: "Service unavailable"))
         }
+        exception<AuthFlowException> { call, cause ->
+            call.respond(
+                cause.statusCode,
+                ErrorResponse(error = cause.message ?: cause.errorCode, errorCode = cause.errorCode),
+            )
+        }
         exception<Throwable> { call, cause ->
             logger.error("Unhandled exception", cause)
             call.respond(
@@ -92,7 +99,10 @@ private fun Throwable.toReadableBodyMessage(): String = when (this) {
 }
 
 @Serializable
-data class ErrorResponse(val error: String)
+data class ErrorResponse(
+    val error: String,
+    @SerialName("error_code") val errorCode: String? = null,
+)
 
 class AuthenticationException : RuntimeException()
 class AuthorizationException : RuntimeException()
@@ -100,6 +110,16 @@ class NotFoundException(message: String) : RuntimeException(message)
 class ConflictException(message: String) : RuntimeException(message)
 class GoneException(message: String) : RuntimeException(message)
 class ServiceUnavailableException(message: String) : RuntimeException(message)
+
+/**
+ * Auth flow errors that need to be machine-readable on the client.
+ * The error code is a stable contract — see also [ru.yasno.api.service.AuthErrorCodes].
+ */
+class AuthFlowException(
+    val errorCode: String,
+    val statusCode: HttpStatusCode,
+    message: String,
+) : RuntimeException(message)
 class VersionConflictException(
     val entityType: String,
     val entityId: String,

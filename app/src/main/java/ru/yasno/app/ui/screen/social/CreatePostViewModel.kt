@@ -70,7 +70,7 @@ class CreatePostViewModel
 
         fun onMediaSelected(localUris: List<String>) {
             if (localUris.isEmpty()) return
-            Timber.d("CreatePost: media selected count=%d uris=%s", localUris.size, localUris.joinToString())
+            Timber.d("CreatePost: media selected count=%d", localUris.size)
             val state = _uiState.value
             val remainingCapacity = MAX_POST_MEDIA_ITEMS - state.media.size
             if (remainingCapacity <= 0) {
@@ -93,7 +93,6 @@ class CreatePostViewModel
                         CreatePostMediaDraft(
                             id = UUID.randomUUID().toString(),
                             localUri = uri,
-                            isUploading = true,
                         )
                     }
 
@@ -105,7 +104,7 @@ class CreatePostViewModel
             }
 
             drafts.forEach { draft ->
-                stageAndUploadMedia(draft.id, draft.localUri)
+                stageMedia(draft.id, draft.localUri)
             }
         }
 
@@ -125,7 +124,7 @@ class CreatePostViewModel
                     media =
                         state.media.map { media ->
                             if (media.id == mediaId) {
-                                media.copy(isUploading = true, error = null, remoteUrl = "", remoteMedia = null)
+                                media.copy(error = null, remoteUrl = "", remoteMedia = null)
                             } else {
                                 media
                             }
@@ -133,7 +132,7 @@ class CreatePostViewModel
                     error = null,
                 )
             }
-            uploadMedia(draft.id, draft.localUri)
+            stageMedia(draft.id, draft.localUri)
         }
 
         fun onSelectAttachedEvent(event: Event) {
@@ -178,21 +177,39 @@ class CreatePostViewModel
                 return
             }
 
-            val input =
-                CreatePostInput(
-                    body = state.body,
-                    media = state.media.mapNotNull { it.remoteMedia },
-                    mediaUrls = state.media.mapNotNull { it.remoteUrl.takeIf(String::isNotBlank) },
-                    attachedEventId = state.selectedAttachedEvent?.id,
-                )
-            Timber.d(
-                "CreatePost: normalized publish input mediaUrls=%s attachedEventId=%s",
-                input.media.joinToString { it.url },
-                input.attachedEventId ?: "<none>",
-            )
-
             viewModelScope.launch {
                 _uiState.update { it.copy(isPublishing = true, error = null) }
+                val uploadedMedia = mutableListOf<PostMediaUpload>()
+                for (draft in state.media) {
+                    val existing = draft.remoteMedia
+                    if (existing != null) {
+                        uploadedMedia += existing
+                        continue
+                    }
+                    uploadMediaForPublish(draft.id, draft.localUri).fold(
+                        onSuccess = { remoteMedia -> uploadedMedia += remoteMedia },
+                        onFailure = {
+                            _uiState.update { current ->
+                                current.copy(
+                                    isPublishing = false,
+                                    error = CreatePostMessage(R.string.create_post_error_media_failed_action),
+                                )
+                            }
+                            return@launch
+                        },
+                    )
+                }
+                val input =
+                    CreatePostInput(
+                        body = state.body,
+                        media = uploadedMedia,
+                        attachedEventId = state.selectedAttachedEvent?.id,
+                    )
+                Timber.d(
+                    "CreatePost: normalized publish input mediaUrls=%s attachedEventId=%s",
+                    input.media.joinToString { it.url },
+                    input.attachedEventId ?: "<none>",
+                )
                 val result =
                     when (state.targetType.uppercase()) {
                         TARGET_SNO -> {
@@ -276,12 +293,12 @@ class CreatePostViewModel
                 events
             }
 
-        private fun stageAndUploadMedia(
+        private fun stageMedia(
             mediaId: String,
             pickedUri: String,
         ) {
             viewModelScope.launch {
-                Timber.d("CreatePost: stage media mediaId=%s pickedUri=%s", mediaId, pickedUri)
+                Timber.d("CreatePost: stage media mediaId=%s", mediaId)
                 localMediaDraftStore.stageForLocalUse(
                     localUri = pickedUri,
                     tempDirName = "post_drafts",
@@ -290,7 +307,7 @@ class CreatePostViewModel
                         localMediaDraftStore.deleteIfManaged(stagedUri)
                         return@onSuccess
                     }
-                    Timber.d("CreatePost: staged media mediaId=%s pickedUri=%s stagedUri=%s", mediaId, pickedUri, stagedUri)
+                    Timber.d("CreatePost: staged media mediaId=%s", mediaId)
                     _uiState.update { state ->
                         state.copy(
                             media =
@@ -303,9 +320,8 @@ class CreatePostViewModel
                                 },
                         )
                     }
-                    uploadMedia(mediaId, stagedUri)
                 }.onFailure { error ->
-                    Timber.w(error, "CreatePost: staging failed mediaId=%s pickedUri=%s", mediaId, pickedUri)
+                    Timber.w(error, "CreatePost: staging failed mediaId=%s", mediaId)
                     _uiState.update { state ->
                         state.copy(
                             media =
@@ -329,58 +345,72 @@ class CreatePostViewModel
             }
         }
 
-        private fun uploadMedia(
+        private suspend fun uploadMediaForPublish(
             mediaId: String,
             localUri: String,
-        ) {
-            viewModelScope.launch {
-                Timber.d("CreatePost: upload start mediaId=%s localUri=%s", mediaId, localUri)
-                uploadPostMediaUseCase(localUri)
-                    .onSuccess { remoteMedia ->
-                        Timber.d("CreatePost: upload success mediaId=%s localUri=%s remoteUrl=%s", mediaId, localUri, remoteMedia.url)
-                        _uiState.update { state ->
-                            state.copy(
-                                media =
-                                    state.media.map { media ->
-                                        if (media.id == mediaId) {
-                                            media.copy(
-                                                remoteUrl = remoteMedia.url,
-                                                remoteMedia = remoteMedia,
-                                                isUploading = false,
-                                                error = null,
-                                            )
-                                        } else {
-                                            media
-                                        }
-                                    },
-                            )
-                        }
-                    }
-                    .onFailure { error ->
-                        Timber.w(error, "CreatePost: upload failed mediaId=%s localUri=%s", mediaId, localUri)
-                        _uiState.update { state ->
-                            state.copy(
-                                media =
-                                    state.media.map { media ->
-                                        if (media.id == mediaId) {
-                                            media.copy(
-                                                isUploading = false,
-                                                remoteUrl = "",
-                                                remoteMedia = null,
-                                                error =
-                                                    error.message
-                                                        ?.takeIf { message -> message.isNotBlank() }
-                                                        ?.let { message -> CreatePostMessage(raw = message) }
-                                                        ?: CreatePostMessage(R.string.create_post_error_upload_failed),
-                                            )
-                                        } else {
-                                            media
-                                        }
-                                    },
-                            )
-                        }
-                    }
+        ): Result<PostMediaUpload> {
+            Timber.d("CreatePost: upload start mediaId=%s", mediaId)
+            _uiState.update { state ->
+                state.copy(
+                    media =
+                        state.media.map { media ->
+                            if (media.id == mediaId) {
+                                media.copy(isUploading = true, error = null)
+                            } else {
+                                media
+                            }
+                        },
+                )
             }
+            return uploadPostMediaUseCase(localUri)
+                .onSuccess { remoteMedia ->
+                    Timber.d(
+                        "CreatePost: upload success mediaId=%s remoteUrl=%s",
+                        mediaId,
+                        remoteMedia.url,
+                    )
+                    _uiState.update { state ->
+                        state.copy(
+                            media =
+                                state.media.map { media ->
+                                    if (media.id == mediaId) {
+                                        media.copy(
+                                            remoteUrl = remoteMedia.url,
+                                            remoteMedia = remoteMedia,
+                                            isUploading = false,
+                                            error = null,
+                                        )
+                                    } else {
+                                        media
+                                    }
+                                },
+                        )
+                    }
+                }
+                .onFailure { error ->
+                    Timber.w(error, "CreatePost: upload failed mediaId=%s", mediaId)
+                    _uiState.update { state ->
+                        state.copy(
+                            media =
+                                state.media.map { media ->
+                                    if (media.id == mediaId) {
+                                        media.copy(
+                                            isUploading = false,
+                                            remoteUrl = "",
+                                            remoteMedia = null,
+                                            error =
+                                                error.message
+                                                    ?.takeIf { message -> message.isNotBlank() }
+                                                    ?.let { message -> CreatePostMessage(raw = message) }
+                                                    ?: CreatePostMessage(R.string.create_post_error_upload_failed),
+                                        )
+                                    } else {
+                                        media
+                                    }
+                                },
+                        )
+                    }
+                }
         }
 
         private fun cleanupDraftMedia(media: List<CreatePostMediaDraft>) {
@@ -420,7 +450,7 @@ data class CreatePostUiState(
         get() = selectedAttachedEvent?.id
 
     val hasPublishableDraft: Boolean
-        get() = body.isNotBlank() || media.any { it.remoteUrl.isNotBlank() } || selectedAttachedEvent != null
+        get() = body.isNotBlank() || media.isNotEmpty() || selectedAttachedEvent != null
 }
 
 data class CreatePostMediaDraft(

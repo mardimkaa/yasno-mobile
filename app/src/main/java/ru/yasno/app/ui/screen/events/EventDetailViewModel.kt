@@ -3,6 +3,7 @@ package ru.yasno.app.ui.screen.events
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import android.net.Uri
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,6 +21,7 @@ import ru.yasno.app.domain.events.EventApplicationInput
 import ru.yasno.app.domain.events.EventRegistrationAction
 import ru.yasno.app.domain.events.EventRegistrationResult
 import ru.yasno.app.domain.events.EventStatus
+import ru.yasno.app.domain.events.ExportEventApplicationsUseCase
 import ru.yasno.app.domain.events.RegistrationFieldKey
 import ru.yasno.app.domain.events.HideEventFromWallUseCase
 import ru.yasno.app.domain.events.InviteEventResponsibleUseCase
@@ -45,6 +47,10 @@ sealed interface EventDetailUiEffect {
     data class ShowMessage(val message: String) : EventDetailUiEffect
 
     data class CloseWithMessage(val message: String) : EventDetailUiEffect
+
+    data object ExportApplicationsSuccess : EventDetailUiEffect
+
+    data class ExportApplicationsFailure(val message: String) : EventDetailUiEffect
 }
 
 @HiltViewModel
@@ -55,6 +61,7 @@ class EventDetailViewModel
         private val loadEventDetailUseCase: LoadEventDetailUseCase,
         private val registerForEventUseCase: RegisterForEventUseCase,
         private val loadEventApplicationsUseCase: LoadEventApplicationsUseCase,
+        private val exportEventApplicationsUseCase: ExportEventApplicationsUseCase,
         private val updateEventApplicationStatusUseCase: UpdateEventApplicationStatusUseCase,
         private val toggleEventReminderUseCase: ToggleEventReminderUseCase,
         private val loadEventResponsibleCandidatesUseCase: LoadEventResponsibleCandidatesUseCase,
@@ -216,6 +223,45 @@ class EventDetailViewModel
                             )
                         }
                     }
+            }
+        }
+
+        fun onExportApplications(destinationUri: Uri) {
+            val event = _uiState.value.event ?: return
+            if (!_uiState.value.canEditEvent || _uiState.value.isExportingApplications) return
+            viewModelScope.launch {
+                _uiState.update {
+                    it.copy(
+                        isExportingApplications = true,
+                        exportApplicationsError = null,
+                        exportedApplicationsCount = 0,
+                    )
+                }
+                exportEventApplicationsUseCase(
+                    eventId = event.id,
+                    destinationUri = destinationUri,
+                    includeSensitive = false,
+                    onProgress = { count ->
+                        _uiState.update { state -> state.copy(exportedApplicationsCount = count) }
+                    },
+                ).onSuccess {
+                    _uiState.update { state ->
+                        state.copy(
+                            isExportingApplications = false,
+                            exportApplicationsError = null,
+                        )
+                    }
+                    _effects.emit(EventDetailUiEffect.ExportApplicationsSuccess)
+                }.onFailure { error ->
+                    val message = error.message ?: "Не удалось сохранить файл"
+                    _uiState.update { state ->
+                        state.copy(
+                            isExportingApplications = false,
+                            exportApplicationsError = message,
+                        )
+                    }
+                    _effects.emit(EventDetailUiEffect.ExportApplicationsFailure(message))
+                }
             }
         }
 
@@ -663,6 +709,9 @@ data class EventDetailUiState(
     val isApplicationsLoading: Boolean = false,
     val applicationsError: String? = null,
     val applicationActionId: String? = null,
+    val isExportingApplications: Boolean = false,
+    val exportedApplicationsCount: Int = 0,
+    val exportApplicationsError: String? = null,
     val hasReminder: Boolean = false,
     val showUnregisterDialog: Boolean = false,
     val showRegistrationDialog: Boolean = false,

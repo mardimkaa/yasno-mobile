@@ -220,6 +220,9 @@ private class SingleGoogleUserStore(
         googleSub = "google-1",
     )
 
+    override fun findByUserId(userId: String): GoogleAuthUserRecord? =
+        record.takeIf { it.user.id == userId }
+
     override fun findByGoogleSub(googleSub: String): GoogleAuthUserRecord? =
         record.takeIf { it.googleSub == googleSub }
 

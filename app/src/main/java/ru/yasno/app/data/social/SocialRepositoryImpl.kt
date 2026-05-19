@@ -170,7 +170,7 @@ class SocialRepositoryImpl
 
         override suspend fun uploadPostMediaAttachment(localUri: String): Result<PostMediaUpload> =
             safeCall {
-                Timber.d("SocialRepository: upload post media localUri=%s", localUri)
+                Timber.d("SocialRepository: upload post media")
                 imageUploader.upload(localUri, UploadScope.PostMedia).let { uploaded ->
                     PostMediaUpload(
                         url = serverAssetUrlResolver.toPortableUploadReference(uploaded.url),
@@ -181,7 +181,7 @@ class SocialRepositoryImpl
                         height = uploaded.height,
                     )
                 }.also { media ->
-                    Timber.d("SocialRepository: upload post media success localUri=%s portableUrl=%s", localUri, media.url)
+                    Timber.d("SocialRepository: upload post media success portableUrl=%s", media.url)
                 }
             }
 

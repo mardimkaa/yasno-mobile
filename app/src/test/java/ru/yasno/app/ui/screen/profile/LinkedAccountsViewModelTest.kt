@@ -9,6 +9,7 @@ import org.junit.Rule
 import org.junit.Test
 import ru.yasno.app.auth.AuthLinks
 import ru.yasno.app.auth.VkSignInCancelledException
+import ru.yasno.app.testutil.FakeAuthMessageResolver
 import ru.yasno.app.testutil.FakeAuthRepository
 import ru.yasno.app.testutil.MainDispatcherRule
 
@@ -27,6 +28,7 @@ class LinkedAccountsViewModelTest {
                             authLinksResult =
                                 Result.success(AuthLinks(vkLinked = true, googleLinked = false)),
                         ),
+                    authMessageResolver = FakeAuthMessageResolver(),
                 )
             advanceUntilIdle()
 
@@ -47,6 +49,7 @@ class LinkedAccountsViewModelTest {
                             authLinksResult = Result.success(AuthLinks()),
                             linkVkResult = Result.success(AuthLinks(vkLinked = true)),
                         ),
+                    authMessageResolver = FakeAuthMessageResolver(),
                 )
             advanceUntilIdle()
 
@@ -72,6 +75,7 @@ class LinkedAccountsViewModelTest {
                             authLinksResult = Result.success(AuthLinks()),
                             linkVkResult = Result.failure(VkSignInCancelledException()),
                         ),
+                    authMessageResolver = FakeAuthMessageResolver(),
                 )
             advanceUntilIdle()
 
@@ -96,6 +100,7 @@ class LinkedAccountsViewModelTest {
                             authLinksResult = Result.success(AuthLinks()),
                             linkGoogleResult = Result.success(AuthLinks(googleLinked = true)),
                         ),
+                    authMessageResolver = FakeAuthMessageResolver(),
                 )
             advanceUntilIdle()
 
@@ -120,6 +125,7 @@ class LinkedAccountsViewModelTest {
                             authLinksResult = Result.success(AuthLinks(vkLinked = true)),
                             unlinkVkResult = Result.success(AuthLinks(vkLinked = false)),
                         ),
+                    authMessageResolver = FakeAuthMessageResolver(),
                 )
             advanceUntilIdle()
             viewModel.onRequestUnlink(LinkedAccountProvider.VK)
@@ -151,6 +157,7 @@ class LinkedAccountsViewModelTest {
                                     ),
                                 ),
                         ),
+                    authMessageResolver = FakeAuthMessageResolver(),
                 )
             advanceUntilIdle()
 

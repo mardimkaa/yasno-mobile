@@ -346,10 +346,12 @@ class ClientImageCompressor
                 ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> matrix.preScale(-1f, 1f)
                 ExifInterface.ORIENTATION_FLIP_VERTICAL -> matrix.preScale(1f, -1f)
                 ExifInterface.ORIENTATION_TRANSPOSE -> {
-                    matrix.postRotate(90f); matrix.preScale(-1f, 1f)
+                    matrix.postRotate(90f)
+                    matrix.preScale(-1f, 1f)
                 }
                 ExifInterface.ORIENTATION_TRANSVERSE -> {
-                    matrix.postRotate(270f); matrix.preScale(-1f, 1f)
+                    matrix.postRotate(270f)
+                    matrix.preScale(-1f, 1f)
                 }
                 else -> return this
             }
@@ -440,15 +442,16 @@ data class ImageCompressionResult(
 sealed class ImageCompressionException(message: String) : RuntimeException(message) {
     class UnsupportedFormat(val sourceMimeType: String?) :
         ImageCompressionException(
-            "Поддерживаются только JPG, PNG, WEBP, GIF, HEIC (получено: ${sourceMimeType?.takeIf { it.isNotBlank() } ?: "неизвестный формат"})",
+            "Поддерживаются только JPG, PNG, WEBP, GIF, HEIC " +
+                "(получено: ${sourceMimeType?.takeIf { it.isNotBlank() } ?: "неизвестный формат"})",
         )
 
     class FileTooLarge(
         val sizeBytes: Long,
         val limitBytes: Long,
     ) : ImageCompressionException(
-        "Изображение должно быть не больше ${limitBytes / (1024L * 1024L)} МБ",
-    )
+            "Изображение должно быть не больше ${limitBytes / (1024L * 1024L)} МБ",
+        )
 
     object ReadFailed : ImageCompressionException("Не удалось прочитать изображение") {
         private fun readResolve(): Any = ReadFailed

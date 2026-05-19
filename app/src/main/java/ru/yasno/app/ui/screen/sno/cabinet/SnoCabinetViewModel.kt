@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import ru.yasno.app.auth.AuthRepository
 import ru.yasno.app.core.common.toReadableRepositoryError
+import ru.yasno.app.data.events.MediaDraftStore
 import ru.yasno.app.data.upload.SmartImageUploader
 import ru.yasno.app.data.upload.UploadScope
 import ru.yasno.app.domain.common.SocialLink
@@ -53,6 +54,7 @@ data class SnoCabinetUiState(
     val audit: List<AuditEntry> = emptyList(),
     val settingsDescription: String = "",
     val settingsAvatarUrl: String = "",
+    val settingsAvatarLocalUri: String = "",
     val settingsSocialLinks: List<SocialLink> = emptyList(),
     val currentUserId: String? = null,
     /**
@@ -72,6 +74,7 @@ class SnoCabinetViewModel
         private val loadSnoWallUseCase: LoadSnoWallUseCase,
         private val authRepository: AuthRepository,
         private val imageUploader: SmartImageUploader,
+        private val localMediaDraftStore: MediaDraftStore,
     ) : ViewModel() {
         private val snoId: String = savedStateHandle["snoId"] ?: ""
         private val initialTab: SnoCabinetTab = tabFromRoute(savedStateHandle["tab"])
@@ -146,6 +149,7 @@ class SnoCabinetViewModel
                         audit = audit,
                         settingsDescription = sno?.description.orEmpty(),
                         settingsAvatarUrl = sno?.avatarUrl.orEmpty(),
+                        settingsAvatarLocalUri = "",
                         settingsSocialLinks = sno?.socialLinks.orEmpty(),
                         viewerIsOwner = uid != null && members.any { it.userId == uid && it.isOwner },
                     )
@@ -160,55 +164,26 @@ class SnoCabinetViewModel
         fun onSettingsAvatarSelected(localUri: String) {
             if (localUri.isBlank()) return
             viewModelScope.launch {
-                _uiState.update {
-                    it.copy(
-                        isUploadingSettingsAvatar = true,
-                        actionMessage = null,
-                        errorMessage = null,
-                    )
-                }
-                runCatching {
-                    imageUploader.upload(localUri, UploadScope.SnoAvatar).url
-                }.onSuccess { avatarUrl ->
-                    _uiState.update { it.copy(settingsAvatarUrl = avatarUrl) }
-                    val state = _uiState.value
-                    snoRepository.updateSno(
-                        snoId = snoId,
-                        input =
-                            SnoUpdateInput(
-                                description = state.settingsDescription,
-                                avatarUrl = avatarUrl,
-                                socialLinks = state.settingsSocialLinks,
-                            ),
-                    ).fold(
-                        onSuccess = { updated ->
-                            _uiState.update {
-                                it.copy(
-                                    isUploadingSettingsAvatar = false,
-                                    sno = updated,
-                                    settingsAvatarUrl = updated.avatarUrl,
-                                    actionMessage = "Аватар СНО обновлён",
-                                )
-                            }
-                        },
-                        onFailure = { error ->
-                            _uiState.update {
-                                it.copy(
-                                    isUploadingSettingsAvatar = false,
-                                    errorMessage = error.localizedMessage ?: "Не удалось сохранить аватар СНО",
-                                )
-                            }
-                        },
-                    )
-                }.onFailure { error ->
-                    val readableError = error.toReadableRepositoryError()
-                    _uiState.update {
-                        it.copy(
-                            isUploadingSettingsAvatar = false,
-                            errorMessage = readableError.message ?: "Не удалось загрузить аватар СНО",
-                        )
-                    }
-                }
+                localMediaDraftStore.deleteIfManaged(_uiState.value.settingsAvatarLocalUri)
+                localMediaDraftStore.stageForLocalUse(
+                    localUri = localUri,
+                    tempDirName = "sno_settings_drafts",
+                ).fold(
+                    onSuccess = { stagedUri ->
+                        _uiState.update {
+                            it.copy(
+                                settingsAvatarLocalUri = stagedUri,
+                                actionMessage = null,
+                                errorMessage = null,
+                            )
+                        }
+                    },
+                    onFailure = { error ->
+                        _uiState.update {
+                            it.copy(errorMessage = error.localizedMessage ?: "Не удалось подготовить аватар СНО")
+                        }
+                    },
+                )
             }
         }
 
@@ -217,21 +192,44 @@ class SnoCabinetViewModel
             if (state.isSavingSettings) return
             viewModelScope.launch {
                 _uiState.update { it.copy(isSavingSettings = true, actionMessage = null, errorMessage = null) }
+                val avatarUrl =
+                    if (state.settingsAvatarLocalUri.isNotBlank()) {
+                        _uiState.update { it.copy(isUploadingSettingsAvatar = true) }
+                        runCatching {
+                            imageUploader.upload(state.settingsAvatarLocalUri, UploadScope.SnoAvatar).url
+                        }.getOrElse { error ->
+                            val readableError = error.toReadableRepositoryError()
+                            _uiState.update {
+                                it.copy(
+                                    isSavingSettings = false,
+                                    isUploadingSettingsAvatar = false,
+                                    errorMessage = readableError.message ?: "Не удалось загрузить аватар СНО",
+                                )
+                            }
+                            return@launch
+                        }
+                    } else {
+                        state.settingsAvatarUrl.takeIf { it.isNotBlank() }
+                    }
                 snoRepository.updateSno(
                     snoId = snoId,
                     input =
                         SnoUpdateInput(
                             description = state.settingsDescription,
-                            avatarUrl = state.settingsAvatarUrl.takeIf { it.isNotBlank() },
+                            avatarUrl = avatarUrl,
                             socialLinks = state.settingsSocialLinks,
                         ),
                 ).fold(
                     onSuccess = { updated ->
+                        localMediaDraftStore.deleteIfManaged(state.settingsAvatarLocalUri)
                         _uiState.update {
                             it.copy(
                                 isSavingSettings = false,
+                                isUploadingSettingsAvatar = false,
                                 sno = updated,
                                 actionMessage = "Настройки сохранены",
+                                settingsAvatarLocalUri = "",
+                                settingsAvatarUrl = updated.avatarUrl,
                             )
                         }
                     },
@@ -239,12 +237,18 @@ class SnoCabinetViewModel
                         _uiState.update {
                             it.copy(
                                 isSavingSettings = false,
+                                isUploadingSettingsAvatar = false,
                                 errorMessage = error.localizedMessage ?: "Не удалось сохранить настройки",
                             )
                         }
                     },
                 )
             }
+        }
+
+        override fun onCleared() {
+            localMediaDraftStore.deleteIfManaged(_uiState.value.settingsAvatarLocalUri)
+            super.onCleared()
         }
 
         fun approve(entry: SnoMembershipRosterEntry) = updateStatus(entry, SnoMembershipStatus.APPROVED)

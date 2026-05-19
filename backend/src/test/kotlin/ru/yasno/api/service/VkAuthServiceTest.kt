@@ -4,11 +4,13 @@ import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import ru.yasno.api.model.UserDto
 import ru.yasno.api.model.VkAuthRequest
+import ru.yasno.api.plugins.AuthFlowException
 import ru.yasno.api.plugins.AuthenticationException
 import ru.yasno.api.plugins.AuthorizationException
-import ru.yasno.api.plugins.ConflictException
 import ru.yasno.api.plugins.ServiceUnavailableException
 
 class VkAuthServiceTest {
@@ -25,14 +27,15 @@ class VkAuthServiceTest {
             userStore = store,
         )
 
-        val user = service.authenticate(vkRequest())
+        val outcome = service.authenticate(vkRequest(), OAuthFlowMode.LOGIN)
 
-        assertEquals("user-1", user.id)
+        assertEquals("user-1", outcome.user.id)
+        assertFalse(outcome.isNewUser)
         assertEquals(0, store.createdCount)
     }
 
     @Test
-    fun authenticate_createsUser_forNewVkAccount() = runBlocking {
+    fun authenticate_createsUser_forNewVkAccount_inRegisterMode() = runBlocking {
         val store = InMemoryVkAuthUserStore()
         val service = VkAuthService(
             verifier = FixedVkVerifier(
@@ -46,12 +49,25 @@ class VkAuthServiceTest {
             userStore = store,
         )
 
-        val user = service.authenticate(vkRequest())
+        val outcome = service.authenticate(vkRequest(), OAuthFlowMode.REGISTER)
 
-        assertEquals("new@yasno.ru", user.email)
-        assertEquals("Anna", user.firstName)
-        assertEquals("Smirnova", user.lastName)
+        assertEquals("new@yasno.ru", outcome.user.email)
+        assertTrue(outcome.isNewUser)
         assertEquals(1, store.createdCount)
+    }
+
+    @Test
+    fun authenticate_rejectsNewVkAccount_inLoginMode() = runBlocking {
+        val store = InMemoryVkAuthUserStore()
+        val service = VkAuthService(
+            verifier = FixedVkVerifier(vkAccount(subject = "vk-2", email = "new@yasno.ru")),
+            userStore = store,
+        )
+
+        val error = assertFailsWith<AuthFlowException> {
+            service.authenticate(vkRequest(), OAuthFlowMode.LOGIN)
+        }
+        assertEquals(AuthErrorCodes.ACCOUNT_NOT_FOUND_REGISTER_REQUIRED, error.errorCode)
     }
 
     @Test
@@ -64,22 +80,17 @@ class VkAuthServiceTest {
             userStore = store,
         )
 
-        assertFailsWith<ConflictException> {
-            service.authenticate(vkRequest())
+        val error = assertFailsWith<AuthFlowException> {
+            service.authenticate(vkRequest(), OAuthFlowMode.REGISTER)
         }
-        Unit
+        assertEquals(AuthErrorCodes.EXISTING_EMAIL_REQUIRES_PASSWORD_LOGIN, error.errorCode)
     }
 
     @Test
     fun authenticate_rejectsExistingVkUser_whenUserIsInactive() = runBlocking {
         val store = InMemoryVkAuthUserStore(
             records = listOf(
-                vkRecord(
-                    userId = "user-1",
-                    email = "student@yasno.ru",
-                    vkSub = "vk-1",
-                    isActive = false,
-                ),
+                vkRecord(userId = "user-1", email = "student@yasno.ru", vkSub = "vk-1", isActive = false),
             ),
         )
         val service = VkAuthService(
@@ -88,7 +99,7 @@ class VkAuthServiceTest {
         )
 
         assertFailsWith<AuthorizationException> {
-            service.authenticate(vkRequest())
+            service.authenticate(vkRequest(), OAuthFlowMode.LOGIN)
         }
         Unit
     }
@@ -100,10 +111,10 @@ class VkAuthServiceTest {
             userStore = InMemoryVkAuthUserStore(),
         )
 
-        assertFailsWith<ConflictException> {
-            service.authenticate(vkRequest())
+        val error = assertFailsWith<AuthFlowException> {
+            service.authenticate(vkRequest(), OAuthFlowMode.REGISTER)
         }
-        Unit
+        assertEquals(AuthErrorCodes.PROVIDER_EMAIL_REQUIRED, error.errorCode)
     }
 
     @Test
@@ -114,7 +125,7 @@ class VkAuthServiceTest {
         )
 
         assertFailsWith<AuthenticationException> {
-            service.authenticate(vkRequest())
+            service.authenticate(vkRequest(), OAuthFlowMode.LOGIN)
         }
         Unit
     }
@@ -127,7 +138,7 @@ class VkAuthServiceTest {
         )
 
         assertFailsWith<IllegalArgumentException> {
-            service.authenticate(vkRequest(code = " "))
+            service.authenticate(vkRequest(code = " "), OAuthFlowMode.LOGIN)
         }
         Unit
     }
@@ -140,13 +151,13 @@ class VkAuthServiceTest {
         )
 
         assertFailsWith<ServiceUnavailableException> {
-            service.authenticate(vkRequest())
+            service.authenticate(vkRequest(), OAuthFlowMode.LOGIN)
         }
         Unit
     }
 
     @Test
-    fun linkVk_linksCurrentUser_whenVkEmailMatches() = runBlocking {
+    fun linkToCurrentUser_linksUser_whenVkEmailMatches() = runBlocking {
         val store = InMemoryVkAuthUserStore(
             records = listOf(vkRecord(userId = "user-1", email = "student@yasno.ru")),
         )
@@ -155,14 +166,13 @@ class VkAuthServiceTest {
             userStore = store,
         )
 
-        val linked = service.linkVk("user-1", vkRequest())
+        service.linkToCurrentUser("user-1", vkRequest())
 
-        assertEquals("user-1", linked.user.id)
-        assertEquals("vk-1", linked.vkSub)
+        assertEquals("vk-1", store.recordsByUserId["user-1"]?.vkSub)
     }
 
     @Test
-    fun linkVk_returnsCurrentUser_whenSameVkAlreadyLinked() = runBlocking {
+    fun linkToCurrentUser_rejects_whenSameVkAlreadyLinkedToSameAccount() = runBlocking {
         val store = InMemoryVkAuthUserStore(
             records = listOf(vkRecord(userId = "user-1", email = "student@yasno.ru", vkSub = "vk-1")),
         )
@@ -171,139 +181,90 @@ class VkAuthServiceTest {
             userStore = store,
         )
 
-        val linked = service.linkVk("user-1", vkRequest())
-
-        assertEquals("vk-1", linked.vkSub)
+        val error = assertFailsWith<AuthFlowException> {
+            service.linkToCurrentUser("user-1", vkRequest())
+        }
+        assertEquals(AuthErrorCodes.PROVIDER_ALREADY_LINKED, error.errorCode)
     }
 
     @Test
-    fun linkVk_allowsMissingVkEmail() = runBlocking {
+    fun linkToCurrentUser_rejects_whenVkLinkedToAnotherUser() = runBlocking {
+        val store = InMemoryVkAuthUserStore(
+            records = listOf(
+                vkRecord(userId = "user-1", email = "student@yasno.ru"),
+                vkRecord(userId = "user-2", email = "other@yasno.ru", vkSub = "vk-1"),
+            ),
+        )
+        val service = VkAuthService(
+            verifier = FixedVkVerifier(vkAccount(subject = "vk-1", email = "student@yasno.ru")),
+            userStore = store,
+        )
+
+        val error = assertFailsWith<AuthFlowException> {
+            service.linkToCurrentUser("user-1", vkRequest())
+        }
+        assertEquals(AuthErrorCodes.PROVIDER_ALREADY_LINKED_TO_ANOTHER_ACCOUNT, error.errorCode)
+    }
+
+    @Test
+    fun linkToCurrentUser_rejects_whenCurrentAccountLinkedToDifferentVk() = runBlocking {
+        val store = InMemoryVkAuthUserStore(
+            records = listOf(vkRecord(userId = "user-1", email = "student@yasno.ru", vkSub = "vk-old")),
+        )
+        val service = VkAuthService(
+            verifier = FixedVkVerifier(vkAccount(subject = "vk-1", email = "student@yasno.ru")),
+            userStore = store,
+        )
+
+        val error = assertFailsWith<AuthFlowException> {
+            service.linkToCurrentUser("user-1", vkRequest())
+        }
+        assertEquals(AuthErrorCodes.PROVIDER_ALREADY_LINKED_TO_ANOTHER_ACCOUNT, error.errorCode)
+    }
+
+    @Test
+    fun linkToCurrentUser_rejects_whenVkEmailDoesNotMatch() = runBlocking {
         val store = InMemoryVkAuthUserStore(
             records = listOf(vkRecord(userId = "user-1", email = "student@yasno.ru")),
         )
         val service = VkAuthService(
-            verifier = FixedVkVerifier(vkAccount(subject = "vk-1", email = null)),
+            verifier = FixedVkVerifier(vkAccount(subject = "vk-1", email = "other@yasno.ru")),
             userStore = store,
         )
 
-        val linked = service.linkVk("user-1", vkRequest())
-
-        assertEquals("vk-1", linked.vkSub)
+        val error = assertFailsWith<AuthFlowException> {
+            service.linkToCurrentUser("user-1", vkRequest())
+        }
+        assertEquals(AuthErrorCodes.PROVIDER_EMAIL_MISMATCH, error.errorCode)
     }
 
     @Test
-    fun linkVk_rejectsMissingVkConfig() = runBlocking {
+    fun linkToCurrentUser_rejectsMissingVkConfig() = runBlocking {
         val service = VkAuthService(
             verifier = null,
-            userStore =
-                InMemoryVkAuthUserStore(
-                    records = listOf(vkRecord(userId = "user-1", email = "student@yasno.ru")),
-                ),
+            userStore = InMemoryVkAuthUserStore(
+                records = listOf(vkRecord(userId = "user-1", email = "student@yasno.ru")),
+            ),
         )
 
         assertFailsWith<ServiceUnavailableException> {
-            service.linkVk("user-1", vkRequest())
+            service.linkToCurrentUser("user-1", vkRequest())
         }
         Unit
     }
 
     @Test
-    fun linkVk_rejectsInvalidVkAuthData() = runBlocking {
-        val service = VkAuthService(
-            verifier = FixedVkVerifier(account = null),
-            userStore =
-                InMemoryVkAuthUserStore(
-                    records = listOf(vkRecord(userId = "user-1", email = "student@yasno.ru")),
-                ),
+    fun linkToCurrentUser_rejectsInactiveCurrentUser() = runBlocking {
+        val store = InMemoryVkAuthUserStore(
+            records = listOf(vkRecord(userId = "user-1", email = "student@yasno.ru", isActive = false)),
         )
-
-        assertFailsWith<AuthenticationException> {
-            service.linkVk("user-1", vkRequest())
-        }
-        Unit
-    }
-
-    @Test
-    fun linkVk_rejectsInactiveCurrentUser() = runBlocking {
-        val store =
-            InMemoryVkAuthUserStore(
-                records =
-                    listOf(
-                        vkRecord(
-                            userId = "user-1",
-                            email = "student@yasno.ru",
-                            isActive = false,
-                        ),
-                    ),
-            )
         val service = VkAuthService(
             verifier = FixedVkVerifier(vkAccount(subject = "vk-1", email = "student@yasno.ru")),
             userStore = store,
         )
 
         assertFailsWith<AuthorizationException> {
-            service.linkVk("user-1", vkRequest())
-        }
-        Unit
-    }
-
-    @Test
-    fun linkVk_rejectsVkAlreadyLinkedToAnotherUser() = runBlocking {
-        val store =
-            InMemoryVkAuthUserStore(
-                records =
-                    listOf(
-                        vkRecord(userId = "user-1", email = "student@yasno.ru"),
-                        vkRecord(userId = "user-2", email = "other@yasno.ru", vkSub = "vk-1"),
-                    ),
-            )
-        val service = VkAuthService(
-            verifier = FixedVkVerifier(vkAccount(subject = "vk-1", email = "student@yasno.ru")),
-            userStore = store,
-        )
-
-        assertFailsWith<ConflictException> {
-            service.linkVk("user-1", vkRequest())
-        }
-        Unit
-    }
-
-    @Test
-    fun linkVk_rejectsCurrentAccountLinkedToDifferentVk() = runBlocking {
-        val store =
-            InMemoryVkAuthUserStore(
-                records =
-                    listOf(
-                        vkRecord(userId = "user-1", email = "student@yasno.ru", vkSub = "vk-old"),
-                    ),
-            )
-        val service = VkAuthService(
-            verifier = FixedVkVerifier(vkAccount(subject = "vk-1", email = "student@yasno.ru")),
-            userStore = store,
-        )
-
-        assertFailsWith<ConflictException> {
-            service.linkVk("user-1", vkRequest())
-        }
-        Unit
-    }
-
-    @Test
-    fun linkVk_rejectsVkEmailMismatch() = runBlocking {
-        val store =
-            InMemoryVkAuthUserStore(
-                records =
-                    listOf(
-                        vkRecord(userId = "user-1", email = "student@yasno.ru"),
-                    ),
-            )
-        val service = VkAuthService(
-            verifier = FixedVkVerifier(vkAccount(subject = "vk-1", email = "other@yasno.ru")),
-            userStore = store,
-        )
-
-        assertFailsWith<ConflictException> {
-            service.linkVk("user-1", vkRequest())
+            service.linkToCurrentUser("user-1", vkRequest())
         }
         Unit
     }
@@ -318,7 +279,8 @@ private class FixedVkVerifier(
 private class InMemoryVkAuthUserStore(
     records: List<VkAuthUserRecord> = emptyList(),
 ) : VkAuthUserStore {
-    private val recordsByUserId = records.associateBy { it.user.id }.toMutableMap()
+    val recordsByUserId: MutableMap<String, VkAuthUserRecord> =
+        records.associateBy { it.user.id }.toMutableMap()
     var createdCount: Int = 0
         private set
 

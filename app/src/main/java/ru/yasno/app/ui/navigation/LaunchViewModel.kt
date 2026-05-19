@@ -11,15 +11,18 @@ import javax.inject.Inject
  *
  * Launch matrix:
  *
- * | onboardingCompleted | isAuthenticated | startDestination |
- * |---------------------|-----------------|------------------|
- * | false               | *               | ONBOARDING       |
- * | true                | false           | LOGIN            |
- * | true                | true            | HOME             |
+ * | onboardingCompleted | isAuthenticated | profileCompleted | startDestination |
+ * |---------------------|-----------------|------------------|------------------|
+ * | false               | *               | *                | ONBOARDING       |
+ * | true                | false           | *                | LOGIN            |
+ * | true                | true            | false            | PROFILE_SETUP    |
+ * | true                | true            | true             | HOME             |
  *
- * Both reads are synchronous (SharedPreferences + in-memory StateFlow),
- * so the value is always available before the first NavHost composition —
- * no asynchronous loading required.
+ * All reads are synchronous (SharedPreferences), so the value is always available
+ * before the first NavHost composition — no asynchronous loading required.
+ * The profile-completed flag is cached from the last server response so a user
+ * who registered via Google/VK and closed the app before finishing onboarding
+ * is routed back to ProfileSetup on the next launch.
  *
  * Scoped to the Activity (hiltViewModel() in YasnoNavHost) so it is
  * created once per process and survives recompositions.
@@ -35,6 +38,7 @@ class LaunchViewModel
             when {
                 !settingsRepository.isOnboardingCompleted -> Routes.ONBOARDING
                 !authRepository.isLoggedIn() -> Routes.LOGIN
+                !authRepository.isProfileCompleted() -> Routes.PROFILE_SETUP
                 else -> Routes.HOME
             }
     }

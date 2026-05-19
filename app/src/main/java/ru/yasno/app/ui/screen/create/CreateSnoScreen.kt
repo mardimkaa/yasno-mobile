@@ -202,7 +202,7 @@ fun CreateSnoScreen(
                 SnoAvatarPreview(
                     imageUri = uiState.avatarLocalUri.ifBlank { uiState.avatarUrl },
                     isUploading = uiState.isUploadingAvatar,
-                    uploaded = uiState.avatarUrl.isNotBlank(),
+                    uploaded = uiState.avatarUrl.isNotBlank() || uiState.avatarLocalUri.isNotBlank(),
                     onRemoveClick = viewModel::onAvatarCleared,
                 )
             }

@@ -53,6 +53,12 @@ class EncryptedTokenStorage
 
         override fun getRefreshToken(): String? = prefs.getString(KEY_REFRESH_TOKEN, null)
 
+        override fun saveProfileCompleted(value: Boolean) {
+            prefs.edit().putBoolean(KEY_PROFILE_COMPLETED, value).apply()
+        }
+
+        override fun isProfileCompleted(): Boolean = prefs.getBoolean(KEY_PROFILE_COMPLETED, true)
+
         override fun clear() {
             prefs.edit().clear().apply()
         }
@@ -61,5 +67,6 @@ class EncryptedTokenStorage
             private const val PREFS_FILE = "yasno_auth_prefs"
             private const val KEY_ACCESS_TOKEN = "access_token"
             private const val KEY_REFRESH_TOKEN = "refresh_token"
+            private const val KEY_PROFILE_COMPLETED = "profile_completed"
         }
     }

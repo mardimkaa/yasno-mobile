@@ -48,6 +48,24 @@
     <string name="btn_login_google">Войти через Google</string>
     <string name="btn_login_vk">Войти через VK ID</string>
     <string name="btn_login_facebook">Войти через Facebook</string>
+    <string name="btn_register_google">Создать аккаунт через Google</string>
+    <string name="btn_register_vk">Создать аккаунт через VK ID</string>
+
+    <!-- Auth: error messages matched to backend error_code values. -->
+    <string name="auth_error_existing_email_requires_password_login">Аккаунт с таким email уже существует. Войдите по паролю и привяжите Google/VK в личном кабинете.</string>
+    <string name="auth_error_account_not_found_register_required">Аккаунт не найден. Зарегистрируйтесь через выбранный сервис.</string>
+    <string name="auth_error_provider_already_linked">Этот способ входа уже привязан к вашему аккаунту.</string>
+    <string name="auth_error_provider_already_linked_to_another_account">Этот аккаунт уже привязан к другому пользователю.</string>
+    <string name="auth_error_provider_email_mismatch">Email от провайдера не совпадает с email вашего аккаунта.</string>
+    <string name="auth_error_provider_email_required">Получен пустой email от провайдера. Разрешите доступ к email и повторите попытку.</string>
+    <string name="auth_error_cannot_unlink_last_login_method">Это ваш единственный способ входа. Сначала установите пароль или привяжите другой провайдер.</string>
+    <string name="auth_error_provider_not_linked">Этот способ входа не привязан к вашему аккаунту.</string>
+    <string name="auth_error_oauth_not_configured">Сервис входа временно недоступен. Попробуйте позже.</string>
+    <string name="auth_error_oauth_invalid_token">Не удалось подтвердить данные провайдера. Попробуйте ещё раз.</string>
+    <string name="auth_error_backend_unavailable">Не удалось связаться с сервером. Проверьте интернет-соединение.</string>
+    <string name="auth_error_generic">Что-то пошло не так. Попробуйте ещё раз.</string>
+    <string name="auth_error_oauth_cancelled">Вход отменён.</string>
+    <string name="auth_profile_incomplete_hint">Заполните профиль, чтобы продолжить.</string>
     <string name="btn_send_reset_link">Отправить ссылку</string>
     <string name="link_no_account">Нет аккаунта? </string>
     <string name="link_register">Зарегистрироваться</string>

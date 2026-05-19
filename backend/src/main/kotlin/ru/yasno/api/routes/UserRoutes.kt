@@ -10,10 +10,29 @@ import ru.yasno.api.model.*
 import ru.yasno.api.plugins.*
 import ru.yasno.api.repository.EventResponsibilityRepository
 import ru.yasno.api.repository.UserRepository
+import ru.yasno.api.service.AuthMethodsSnapshot
+import ru.yasno.api.service.AuthProvider
+import ru.yasno.api.service.AuthProviderService
+import ru.yasno.api.service.GoogleAuthService
 import ru.yasno.api.service.VkAuthService
 
 fun Route.userRoutes(
     vkAuthService: VkAuthService = VkAuthService.default(),
+    googleAuthService: GoogleAuthService = GoogleAuthService.default(),
+    /**
+     * Loads the current sign-in state for [userId]. The default implementation hits the DB;
+     * tests inject an in-memory provider so they don't need a running Postgres.
+     */
+    loadAuthLinks: (userId: String) -> AuthLinksResponse? = UserRepository::getAuthLinks,
+    /**
+     * Removes the link for [provider] from [userId]. The default implementation hits the DB.
+     */
+    unlinkProvider: (userId: String, provider: AuthProvider) -> Unit = { uid, p ->
+        when (p) {
+            AuthProvider.GOOGLE -> UserRepository.unlinkGoogleSub(uid)
+            AuthProvider.VK -> UserRepository.unlinkVkSub(uid)
+        }
+    },
 ) {
     authenticate("auth-jwt") {
         route("/api/v1/users") {
@@ -40,12 +59,40 @@ fun Route.userRoutes(
                 call.respond(links)
             }
 
+            // POST /api/v1/users/me/auth-links/google
+            post("/me/auth-links/google") {
+                val principal = call.principal<JWTPrincipal>()!!
+                val request = call.receive<GoogleAuthRequest>()
+                googleAuthService.linkToCurrentUser(principal.userId, request.idToken)
+                val refreshed = loadAuthLinks(principal.userId)
+                    ?: throw NotFoundException("User not found")
+                call.respond(refreshed)
+            }
+
             // POST /api/v1/users/me/auth-links/vk
             post("/me/auth-links/vk") {
                 val principal = call.principal<JWTPrincipal>()!!
                 val request = call.receive<VkAuthRequest>()
-                val record = vkAuthService.linkVk(principal.userId, request)
-                call.respond(AuthLinksResponse(vkLinked = record.vkSub != null))
+                vkAuthService.linkToCurrentUser(principal.userId, request)
+                val refreshed = loadAuthLinks(principal.userId)
+                    ?: throw NotFoundException("User not found")
+                call.respond(refreshed)
+            }
+
+            // DELETE /api/v1/users/me/auth-links/{provider} where provider ∈ {google, vk}.
+            // Refuses to leave the user without any login method.
+            delete("/me/auth-links/{provider}") {
+                val principal = call.principal<JWTPrincipal>()!!
+                val provider = AuthProvider.parse(call.parameters["provider"])
+                val current = loadAuthLinks(principal.userId)
+                    ?: throw NotFoundException("User not found")
+                val snapshot = AuthMethodsSnapshot.fromResponse(current)
+                AuthProviderService.ensureProviderLinked(snapshot, provider)
+                AuthProviderService.ensureCanUnlink(snapshot, provider)
+                unlinkProvider(principal.userId, provider)
+                val refreshed = loadAuthLinks(principal.userId)
+                    ?: throw NotFoundException("User not found")
+                call.respond(refreshed)
             }
 
             // GET /api/v1/users/search?q=&limit=

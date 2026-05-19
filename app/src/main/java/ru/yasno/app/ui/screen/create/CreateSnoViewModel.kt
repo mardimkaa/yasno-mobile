@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import ru.yasno.app.core.common.toReadableRepositoryError
+import ru.yasno.app.data.events.MediaDraftStore
 import ru.yasno.app.data.upload.SmartImageUploader
 import ru.yasno.app.data.upload.UploadScope
 import ru.yasno.app.domain.sno.CheckSnoNameAvailabilityUseCase
@@ -36,6 +37,7 @@ class CreateSnoViewModel
         // Optional because legacy unit tests construct the ViewModel without the uploader.
         // The avatar handler guards against null so non-injected tests behave gracefully.
         private val imageUploader: SmartImageUploader? = null,
+        private val localMediaDraftStore: MediaDraftStore,
     ) : ViewModel() {
         private val _uiState = MutableStateFlow(CreateSnoUiState())
         val uiState: StateFlow<CreateSnoUiState> = _uiState.asStateFlow()
@@ -139,35 +141,28 @@ class CreateSnoViewModel
 
         fun onAvatarSelected(localUri: String) {
             if (localUri.isBlank()) return
-            val uploader = imageUploader
-            if (uploader == null) {
-                _uiState.update { it.copy(error = "Загрузка изображений недоступна") }
-                return
-            }
             viewModelScope.launch {
-                _uiState.update { it.copy(isUploadingAvatar = true, error = null) }
-                runCatching {
-                    uploader.upload(localUri, UploadScope.SnoAvatar).url
-                }.fold(
-                    onSuccess = { avatarUrl ->
-                        _uiState.update {
-                            it.copy(
-                                isUploadingAvatar = false,
-                                avatarUrl = avatarUrl,
-                                avatarLocalUri = localUri,
-                                error = null,
-                            )
+                localMediaDraftStore.deleteIfManaged(_uiState.value.avatarLocalUri)
+                val stagedUri =
+                    localMediaDraftStore
+                        .stageForLocalUse(localUri = localUri, tempDirName = "sno_create_drafts")
+                        .getOrElse { error ->
+                            _uiState.update { it.copy(error = error.message ?: "Не удалось подготовить логотип") }
+                            return@launch
                         }
-                    },
-                    onFailure = { error ->
-                        val message = error.toReadableRepositoryError().message ?: "Не удалось загрузить логотип"
-                        _uiState.update { it.copy(isUploadingAvatar = false, error = message) }
-                    },
-                )
+                _uiState.update {
+                    it.copy(
+                        avatarUrl = "",
+                        avatarLocalUri = stagedUri,
+                        isUploadingAvatar = false,
+                        error = null,
+                    )
+                }
             }
         }
 
         fun onAvatarCleared() {
+            localMediaDraftStore.deleteIfManaged(_uiState.value.avatarLocalUri)
             _uiState.update { it.copy(avatarUrl = "", avatarLocalUri = "", error = null) }
         }
 
@@ -175,20 +170,21 @@ class CreateSnoViewModel
             viewModelScope.launch {
                 _uiState.update { it.copy(isCreating = true, error = null) }
                 val universityId = resolveUniversityId() ?: return@launch
-                when (
-                    val result =
-                        createSnoUseCase(
-                            CreateSnoInput(
-                                name = _uiState.value.name,
-                                universityId = universityId,
-                                description = _uiState.value.description,
-                                category = _uiState.value.category,
-                                tagsInput = _uiState.value.tagsInput,
-                                avatarUrl = _uiState.value.avatarUrl,
-                            ),
-                        )
-                ) {
+                val avatarUrl = uploadAvatarIfNeeded() ?: return@launch
+                val result =
+                    createSnoUseCase(
+                        CreateSnoInput(
+                            name = _uiState.value.name,
+                            universityId = universityId,
+                            description = _uiState.value.description,
+                            category = _uiState.value.category,
+                            tagsInput = _uiState.value.tagsInput,
+                            avatarUrl = avatarUrl,
+                        ),
+                    )
+                when (result) {
                     is CreateSnoResult.Success -> {
+                        localMediaDraftStore.deleteIfManaged(_uiState.value.avatarLocalUri)
                         _uiState.update { it.copy(isCreating = false) }
                         _events.emit(CreateSnoNavEvent.Created(result.sno.id))
                     }
@@ -272,6 +268,53 @@ class CreateSnoViewModel
             }
 
             return createdUniversity.id
+        }
+
+        private suspend fun uploadAvatarIfNeeded(): String? {
+            val state = _uiState.value
+            if (state.avatarLocalUri.isBlank() || state.avatarUrl.isNotBlank()) return state.avatarUrl
+            val uploader = imageUploader
+            if (uploader == null) {
+                _uiState.update {
+                    it.copy(
+                        isCreating = false,
+                        isUploadingAvatar = false,
+                        error = "Загрузка изображений недоступна",
+                    )
+                }
+                return null
+            }
+            _uiState.update { it.copy(isUploadingAvatar = true) }
+            return runCatching {
+                uploader.upload(state.avatarLocalUri, UploadScope.SnoAvatar).url
+            }.fold(
+                onSuccess = { avatarUrl ->
+                    _uiState.update {
+                        it.copy(
+                            avatarUrl = avatarUrl,
+                            isUploadingAvatar = false,
+                            error = null,
+                        )
+                    }
+                    avatarUrl
+                },
+                onFailure = { error ->
+                    val message = error.toReadableRepositoryError().message ?: "Не удалось загрузить логотип"
+                    _uiState.update {
+                        it.copy(
+                            isCreating = false,
+                            isUploadingAvatar = false,
+                            error = message,
+                        )
+                    }
+                    null
+                },
+            )
+        }
+
+        override fun onCleared() {
+            localMediaDraftStore.deleteIfManaged(_uiState.value.avatarLocalUri)
+            super.onCleared()
         }
     }
 

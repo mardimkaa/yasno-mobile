@@ -345,6 +345,15 @@ interface YasnoApi {
         @Path("id") eventId: String,
     ): List<ApplicationResponse>
 
+    @GET("api/v1/events/{id}/applications/export-data")
+    suspend fun getEventApplicationsExportData(
+        @Path("id") eventId: String,
+        @Query("status") status: String? = null,
+        @Query("cursor") cursor: String? = null,
+        @Query("limit") limit: Int = 100,
+        @Query("includeSensitive") includeSensitive: Boolean = false,
+    ): EventApplicationsExportPageResponse
+
     @PUT("api/v1/applications/{id}/status")
     suspend fun updateApplicationStatus(
         @Path("id") applicationId: String,
@@ -670,6 +679,13 @@ data class RegisterRequest(
 data class GoogleAuthRequest(
     @Json(name = "id_token")
     val idToken: String,
+    /**
+     * "login" or "register". Null is treated as "login" by older clients/backend.
+     * Distinguishes the two flows so backend can reject creation in login mode
+     * (account_not_found_register_required) or reject login when the email is
+     * known but Google is not yet linked (existing_email_requires_password_login).
+     */
+    val mode: String? = null,
 )
 
 data class VkAuthRequest(
@@ -678,15 +694,21 @@ data class VkAuthRequest(
     val deviceId: String,
     @Json(name = "code_verifier")
     val codeVerifier: String,
+    /** See [GoogleAuthRequest.mode]. */
+    val mode: String? = null,
 )
 
 data class AuthLinksResponse(
     @Json(name = "vk_linked")
     val vkLinked: Boolean,
-    // ASSUMPTION (confirm with backend): backend will start returning google_linked
-    // alongside vk_linked. Defaulted to false so older backends keep working.
     @Json(name = "google_linked")
     val googleLinked: Boolean = false,
+    /**
+     * Whether the user has a real password set. Drives the client-side "you cannot
+     * unlink the last login method" guard. Older backends default to true.
+     */
+    @Json(name = "has_password")
+    val hasPassword: Boolean = true,
 )
 
 data class RefreshTokenRequest(
@@ -777,6 +799,12 @@ data class UserResponse(
     val profileImageUrl: String? = null,
     @Json(name = "social_links")
     val socialLinks: List<SocialLinkResponse> = emptyList(),
+    /** TRUE when first/last name and university are filled in. New OAuth registrations start with FALSE. */
+    @Json(name = "profile_completed")
+    val profileCompleted: Boolean = true,
+    /** Mirrors users.has_password on the server. Older backends default to true. */
+    @Json(name = "has_password")
+    val hasPassword: Boolean = true,
 )
 
 data class PublicUserSearchResponse(
@@ -1581,6 +1609,58 @@ data class ApplicationResponse(
     val createdAt: String,
     @Json(name = "updated_at")
     val updatedAt: String? = null,
+)
+
+data class EventApplicationsExportPageResponse(
+    val event: EventExportInfoResponse,
+    val applications: List<EventApplicationExportRowResponse>,
+    @Json(name = "next_cursor")
+    val nextCursor: String? = null,
+    @Json(name = "has_more")
+    val hasMore: Boolean = false,
+    @Json(name = "generated_at")
+    val generatedAt: String,
+    @Json(name = "generated_by")
+    val generatedBy: String? = null,
+)
+
+data class EventExportInfoResponse(
+    @Json(name = "event_id")
+    val eventId: String,
+    @Json(name = "event_title")
+    val eventTitle: String,
+    @Json(name = "event_date_time")
+    val eventDateTime: String,
+    @Json(name = "sno_name")
+    val snoName: String? = null,
+    @Json(name = "organizer_name")
+    val organizerName: String? = null,
+)
+
+data class EventApplicationExportRowResponse(
+    @Json(name = "row_number")
+    val rowNumber: Int,
+    @Json(name = "application_id")
+    val applicationId: String,
+    val status: String,
+    @Json(name = "created_at")
+    val createdAt: String,
+    @Json(name = "updated_at")
+    val updatedAt: String? = null,
+    @Json(name = "user_full_name")
+    val userFullName: String,
+    val email: String? = null,
+    val phone: String? = null,
+    @Json(name = "university_name")
+    val universityName: String? = null,
+    @Json(name = "group_or_course")
+    val groupOrCourse: String? = null,
+    val comment: String? = null,
+    @Json(name = "personal_data_consent")
+    val personalDataConsent: Boolean = false,
+    @Json(name = "passport_data")
+    val passportData: String? = null,
+    val snils: String? = null,
 )
 
 data class EventApplicationRequest(

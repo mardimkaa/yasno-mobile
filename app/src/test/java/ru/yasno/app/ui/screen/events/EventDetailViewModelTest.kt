@@ -1,8 +1,10 @@
 package ru.yasno.app.ui.screen.events
 
+import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
+import io.mockk.mockk
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -14,6 +16,7 @@ import ru.yasno.app.domain.events.Event
 import ru.yasno.app.domain.events.EventApplication
 import ru.yasno.app.domain.events.EventApplicationInput
 import ru.yasno.app.domain.events.EventsRepository
+import ru.yasno.app.domain.events.ExportEventApplicationsUseCase
 import ru.yasno.app.domain.events.HideEventFromWallUseCase
 import ru.yasno.app.domain.events.InviteEventResponsibleUseCase
 import ru.yasno.app.domain.events.LoadEventApplicationsUseCase
@@ -73,6 +76,7 @@ class EventDetailViewModelTest {
                         ),
                     registerForEventUseCase = RegisterForEventUseCase(eventsRepository),
                     loadEventApplicationsUseCase = LoadEventApplicationsUseCase(eventsRepository),
+                    exportEventApplicationsUseCase = ExportEventApplicationsUseCase(eventsRepository),
                     updateEventApplicationStatusUseCase = UpdateEventApplicationStatusUseCase(eventsRepository),
                     toggleEventReminderUseCase = ToggleEventReminderUseCase(eventsRepository),
                     loadEventResponsibleCandidatesUseCase = LoadEventResponsibleCandidatesUseCase(eventsRepository),
@@ -116,6 +120,7 @@ class EventDetailViewModelTest {
                         ),
                     registerForEventUseCase = RegisterForEventUseCase(eventsRepository),
                     loadEventApplicationsUseCase = LoadEventApplicationsUseCase(eventsRepository),
+                    exportEventApplicationsUseCase = ExportEventApplicationsUseCase(eventsRepository),
                     updateEventApplicationStatusUseCase = UpdateEventApplicationStatusUseCase(eventsRepository),
                     toggleEventReminderUseCase = ToggleEventReminderUseCase(eventsRepository),
                     loadEventResponsibleCandidatesUseCase = LoadEventResponsibleCandidatesUseCase(eventsRepository),
@@ -160,6 +165,7 @@ class EventDetailViewModelTest {
                         ),
                     registerForEventUseCase = RegisterForEventUseCase(eventsRepository),
                     loadEventApplicationsUseCase = LoadEventApplicationsUseCase(eventsRepository),
+                    exportEventApplicationsUseCase = ExportEventApplicationsUseCase(eventsRepository),
                     updateEventApplicationStatusUseCase = UpdateEventApplicationStatusUseCase(eventsRepository),
                     toggleEventReminderUseCase = ToggleEventReminderUseCase(eventsRepository),
                     loadEventResponsibleCandidatesUseCase = LoadEventResponsibleCandidatesUseCase(eventsRepository),
@@ -204,6 +210,7 @@ class EventDetailViewModelTest {
                         ),
                     registerForEventUseCase = RegisterForEventUseCase(eventsRepository),
                     loadEventApplicationsUseCase = LoadEventApplicationsUseCase(eventsRepository),
+                    exportEventApplicationsUseCase = ExportEventApplicationsUseCase(eventsRepository),
                     updateEventApplicationStatusUseCase = UpdateEventApplicationStatusUseCase(eventsRepository),
                     toggleEventReminderUseCase = ToggleEventReminderUseCase(eventsRepository),
                     loadEventResponsibleCandidatesUseCase = LoadEventResponsibleCandidatesUseCase(eventsRepository),
@@ -248,6 +255,7 @@ class EventDetailViewModelTest {
                         ),
                     registerForEventUseCase = RegisterForEventUseCase(eventsRepository),
                     loadEventApplicationsUseCase = LoadEventApplicationsUseCase(eventsRepository),
+                    exportEventApplicationsUseCase = ExportEventApplicationsUseCase(eventsRepository),
                     updateEventApplicationStatusUseCase = UpdateEventApplicationStatusUseCase(eventsRepository),
                     toggleEventReminderUseCase = ToggleEventReminderUseCase(eventsRepository),
                     loadEventResponsibleCandidatesUseCase = LoadEventResponsibleCandidatesUseCase(eventsRepository),
@@ -302,6 +310,7 @@ class EventDetailViewModelTest {
                         ),
                     registerForEventUseCase = RegisterForEventUseCase(eventsRepository),
                     loadEventApplicationsUseCase = LoadEventApplicationsUseCase(eventsRepository),
+                    exportEventApplicationsUseCase = ExportEventApplicationsUseCase(eventsRepository),
                     updateEventApplicationStatusUseCase = UpdateEventApplicationStatusUseCase(eventsRepository),
                     toggleEventReminderUseCase = ToggleEventReminderUseCase(eventsRepository),
                     loadEventResponsibleCandidatesUseCase = LoadEventResponsibleCandidatesUseCase(eventsRepository),
@@ -362,6 +371,7 @@ class EventDetailViewModelTest {
                         ),
                     registerForEventUseCase = RegisterForEventUseCase(eventsRepository),
                     loadEventApplicationsUseCase = LoadEventApplicationsUseCase(eventsRepository),
+                    exportEventApplicationsUseCase = ExportEventApplicationsUseCase(eventsRepository),
                     updateEventApplicationStatusUseCase = UpdateEventApplicationStatusUseCase(eventsRepository),
                     toggleEventReminderUseCase = ToggleEventReminderUseCase(eventsRepository),
                     loadEventResponsibleCandidatesUseCase = LoadEventResponsibleCandidatesUseCase(eventsRepository),
@@ -418,6 +428,7 @@ class EventDetailViewModelTest {
                         ),
                     registerForEventUseCase = RegisterForEventUseCase(eventsRepository),
                     loadEventApplicationsUseCase = LoadEventApplicationsUseCase(eventsRepository),
+                    exportEventApplicationsUseCase = ExportEventApplicationsUseCase(eventsRepository),
                     updateEventApplicationStatusUseCase = UpdateEventApplicationStatusUseCase(eventsRepository),
                     toggleEventReminderUseCase = ToggleEventReminderUseCase(eventsRepository),
                     loadEventResponsibleCandidatesUseCase = LoadEventResponsibleCandidatesUseCase(eventsRepository),
@@ -474,6 +485,7 @@ class EventDetailViewModelTest {
                         ),
                     registerForEventUseCase = RegisterForEventUseCase(eventsRepository),
                     loadEventApplicationsUseCase = LoadEventApplicationsUseCase(eventsRepository),
+                    exportEventApplicationsUseCase = ExportEventApplicationsUseCase(eventsRepository),
                     updateEventApplicationStatusUseCase = UpdateEventApplicationStatusUseCase(eventsRepository),
                     toggleEventReminderUseCase = ToggleEventReminderUseCase(eventsRepository),
                     loadEventResponsibleCandidatesUseCase = LoadEventResponsibleCandidatesUseCase(eventsRepository),
@@ -496,6 +508,94 @@ class EventDetailViewModelTest {
                 assertThat(viewModel.uiState.value.event?.participantsCount).isEqualTo(11)
                 assertThat(viewModel.uiState.value.event?.pendingApplicationsCount).isEqualTo(0)
                 assertThat(awaitItem()).isEqualTo(EventDetailUiEffect.ShowMessage("Заявка одобрена"))
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun onExportApplications_setsLoadingProgressAndSuccessEffect() =
+        runTest {
+            val eventsRepository = FakeEventDetailEventsRepository()
+            val viewModel =
+                EventDetailViewModel(
+                    savedStateHandle = SavedStateHandle(mapOf("eventId" to "event-1")),
+                    loadEventDetailUseCase =
+                        LoadEventDetailUseCase(
+                            eventsRepository,
+                            FakeEventDetailSnoRepository(role = SnoRole.ADMIN),
+                            FakeUserRelationsRepository(),
+                            FakeAuthRepository(),
+                        ),
+                    registerForEventUseCase = RegisterForEventUseCase(eventsRepository),
+                    loadEventApplicationsUseCase = LoadEventApplicationsUseCase(eventsRepository),
+                    exportEventApplicationsUseCase = ExportEventApplicationsUseCase(eventsRepository),
+                    updateEventApplicationStatusUseCase = UpdateEventApplicationStatusUseCase(eventsRepository),
+                    toggleEventReminderUseCase = ToggleEventReminderUseCase(eventsRepository),
+                    loadEventResponsibleCandidatesUseCase = LoadEventResponsibleCandidatesUseCase(eventsRepository),
+                    inviteEventResponsibleUseCase = InviteEventResponsibleUseCase(eventsRepository),
+                    reorderEventResponsiblesUseCase = ReorderEventResponsiblesUseCase(eventsRepository),
+                    loadActivityUseCase = LoadActivityUseCase(FakeEventDetailSocialRepository()),
+                    hideEventFromWallUseCase = HideEventFromWallUseCase(eventsRepository),
+                    restoreEventToWallUseCase = RestoreEventToWallUseCase(eventsRepository),
+                    deleteEventUseCase = DeleteEventUseCase(eventsRepository),
+                    reportContentUseCase = ReportContentUseCase(FakeEventDetailSocialRepository()),
+                    loadUniversitiesUseCase = LoadUniversitiesUseCase(FakeUniversityRepository()),
+                )
+            advanceUntilIdle()
+
+            viewModel.effects.test {
+                viewModel.onExportApplications(mockk<Uri>(relaxed = true))
+                advanceUntilIdle()
+
+                assertThat(eventsRepository.exportedUris).hasSize(1)
+                assertThat(viewModel.uiState.value.isExportingApplications).isFalse()
+                assertThat(viewModel.uiState.value.exportedApplicationsCount).isEqualTo(3)
+                assertThat(awaitItem()).isEqualTo(EventDetailUiEffect.ExportApplicationsSuccess)
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun onExportApplications_setsFailureEffectAndReadableError() =
+        runTest {
+            val eventsRepository =
+                FakeEventDetailEventsRepository(
+                    exportResult = Result.failure(IllegalStateException("Нет доступа к выгрузке заявок")),
+                )
+            val viewModel =
+                EventDetailViewModel(
+                    savedStateHandle = SavedStateHandle(mapOf("eventId" to "event-1")),
+                    loadEventDetailUseCase =
+                        LoadEventDetailUseCase(
+                            eventsRepository,
+                            FakeEventDetailSnoRepository(role = SnoRole.ADMIN),
+                            FakeUserRelationsRepository(),
+                            FakeAuthRepository(),
+                        ),
+                    registerForEventUseCase = RegisterForEventUseCase(eventsRepository),
+                    loadEventApplicationsUseCase = LoadEventApplicationsUseCase(eventsRepository),
+                    exportEventApplicationsUseCase = ExportEventApplicationsUseCase(eventsRepository),
+                    updateEventApplicationStatusUseCase = UpdateEventApplicationStatusUseCase(eventsRepository),
+                    toggleEventReminderUseCase = ToggleEventReminderUseCase(eventsRepository),
+                    loadEventResponsibleCandidatesUseCase = LoadEventResponsibleCandidatesUseCase(eventsRepository),
+                    inviteEventResponsibleUseCase = InviteEventResponsibleUseCase(eventsRepository),
+                    reorderEventResponsiblesUseCase = ReorderEventResponsiblesUseCase(eventsRepository),
+                    loadActivityUseCase = LoadActivityUseCase(FakeEventDetailSocialRepository()),
+                    hideEventFromWallUseCase = HideEventFromWallUseCase(eventsRepository),
+                    restoreEventToWallUseCase = RestoreEventToWallUseCase(eventsRepository),
+                    deleteEventUseCase = DeleteEventUseCase(eventsRepository),
+                    reportContentUseCase = ReportContentUseCase(FakeEventDetailSocialRepository()),
+                    loadUniversitiesUseCase = LoadUniversitiesUseCase(FakeUniversityRepository()),
+                )
+            advanceUntilIdle()
+
+            viewModel.effects.test {
+                viewModel.onExportApplications(mockk<Uri>(relaxed = true))
+                advanceUntilIdle()
+
+                assertThat(viewModel.uiState.value.isExportingApplications).isFalse()
+                assertThat(viewModel.uiState.value.exportApplicationsError).isEqualTo("Нет доступа к выгрузке заявок")
+                assertThat(awaitItem()).isEqualTo(EventDetailUiEffect.ExportApplicationsFailure("Нет доступа к выгрузке заявок"))
                 cancelAndIgnoreRemainingEvents()
             }
         }
@@ -708,8 +808,10 @@ private class FakeUniversityRepository(
 private class FakeEventDetailEventsRepository(
     private val event: Event = baseEvent,
     private val applications: List<EventApplication> = emptyList(),
+    private val exportResult: Result<Unit> = Result.success(Unit),
 ) : EventsRepository {
     val deletedEventIds = mutableListOf<String>()
+    val exportedUris = mutableListOf<Uri>()
     private var registered = false
     private var reminder = false
 
@@ -733,6 +835,18 @@ private class FakeEventDetailEventsRepository(
         )
 
     override suspend fun getEventApplications(eventId: String): Result<List<EventApplication>> = Result.success(applications)
+
+    override suspend fun exportEventApplicationsToExcel(
+        eventId: String,
+        destinationUri: Uri,
+        status: ApplicationStatus?,
+        includeSensitive: Boolean,
+        onProgress: (Int) -> Unit,
+    ): Result<Unit> {
+        exportedUris += destinationUri
+        onProgress(3)
+        return exportResult
+    }
 
     override suspend fun approveEventApplication(applicationId: String): Result<EventApplication> =
         Result.success(applications.first { it.id == applicationId }.copy(status = ApplicationStatus.APPROVED))

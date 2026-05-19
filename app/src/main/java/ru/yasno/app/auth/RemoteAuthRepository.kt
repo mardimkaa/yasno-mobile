@@ -6,6 +6,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import org.json.JSONObject
 import retrofit2.HttpException
 import ru.yasno.app.BuildConfig
 import ru.yasno.app.data.local.PreferencesManager
@@ -54,18 +55,35 @@ class RemoteAuthRepository
             runCatching {
                 val response = api.login(LoginRequest(email = email.trim(), password = password))
                 persistTokens(response.accessToken, response.refreshToken)
-                response.user.toAuthUser().also(authStateHolder::setAuthenticated)
+                val user = response.user.toAuthUser().also(authStateHolder::setAuthenticated)
+                tokenStorage.saveProfileCompleted(user.profileCompleted)
+                user
             }.mapBackendErrors()
 
+        override fun isProfileCompleted(): Boolean = tokenStorage.isProfileCompleted()
+
         override suspend fun loginWithGoogle(idToken: String): Result<OAuthLoginResult> =
+            googleAuthCall(idToken, OAUTH_MODE_LOGIN)
+
+        override suspend fun registerWithGoogle(idToken: String): Result<OAuthLoginResult> =
+            googleAuthCall(idToken, OAUTH_MODE_REGISTER)
+
+        override suspend fun loginWithVk(): Result<OAuthLoginResult> = vkAuthCall(OAUTH_MODE_LOGIN)
+
+        override suspend fun registerWithVk(): Result<OAuthLoginResult> = vkAuthCall(OAUTH_MODE_REGISTER)
+
+        private suspend fun googleAuthCall(idToken: String, mode: String): Result<OAuthLoginResult> =
             runCatching {
-                val response = api.loginWithGoogle(GoogleAuthRequest(idToken = idToken.trim()))
+                val response = api.loginWithGoogle(
+                    GoogleAuthRequest(idToken = idToken.trim(), mode = mode),
+                )
                 persistTokens(response.accessToken, response.refreshToken)
                 val user = response.user.toAuthUser().also(authStateHolder::setAuthenticated)
+                tokenStorage.saveProfileCompleted(user.profileCompleted)
                 OAuthLoginResult(user = user, isNewUser = response.isNewUser)
             }.mapGoogleAuthErrors()
 
-        override suspend fun loginWithVk(): Result<OAuthLoginResult> =
+        private suspend fun vkAuthCall(mode: String): Result<OAuthLoginResult> =
             runCatching {
                 val pkce = pkceGenerator.generate()
                 val authCode = vkIdAuthDataSource.authorize(pkce.codeChallenge)
@@ -75,10 +93,12 @@ class RemoteAuthRepository
                             code = authCode.code.trim(),
                             deviceId = authCode.deviceId.trim(),
                             codeVerifier = pkce.codeVerifier,
+                            mode = mode,
                         ),
                     )
                 persistTokens(response.accessToken, response.refreshToken)
                 val user = response.user.toAuthUser().also(authStateHolder::setAuthenticated)
+                tokenStorage.saveProfileCompleted(user.profileCompleted)
                 OAuthLoginResult(user = user, isNewUser = response.isNewUser)
             }.mapVkAuthErrors()
 
@@ -134,7 +154,9 @@ class RemoteAuthRepository
                         ),
                     )
                 persistTokens(response.accessToken, response.refreshToken)
-                response.user.toAuthUser().also(authStateHolder::setAuthenticated)
+                val user = response.user.toAuthUser().also(authStateHolder::setAuthenticated)
+                tokenStorage.saveProfileCompleted(user.profileCompleted)
+                user
             }.mapBackendErrors()
 
         override suspend fun logout() {
@@ -166,7 +188,9 @@ class RemoteAuthRepository
                                         ?.let(assetUrlResolver::toPortableUploadReference),
                             ),
                     )
-                updated.toAuthUser().also(authStateHolder::setAuthenticated)
+                val authUser = updated.toAuthUser().also(authStateHolder::setAuthenticated)
+                tokenStorage.saveProfileCompleted(authUser.profileCompleted)
+                authUser
             }.mapBackendErrors()
         }
 
@@ -174,7 +198,10 @@ class RemoteAuthRepository
             runCatching {
                 api.getCurrentUser()
                     .toAuthUser()
-                    .also(authStateHolder::setAuthenticated)
+                    .also { user ->
+                        authStateHolder.setAuthenticated(user)
+                        tokenStorage.saveProfileCompleted(user.profileCompleted)
+                    }
             }.mapBackendErrors()
 
         override suspend fun changePassword(
@@ -217,7 +244,10 @@ class RemoteAuthRepository
             if (tokenStorage.getAccessToken() == null) return
 
             runCatching { api.getCurrentUser().toAuthUser() }
-                .onSuccess(authStateHolder::setAuthenticated)
+                .onSuccess { user ->
+                    authStateHolder.setAuthenticated(user)
+                    tokenStorage.saveProfileCompleted(user.profileCompleted)
+                }
                 .onFailure { error ->
                     if (error.isTransientSessionFailure()) return
                     if (tokenStorage.getAccessToken() == null && tokenStorage.getRefreshToken() == null) {
@@ -252,6 +282,9 @@ class RemoteAuthRepository
         private fun Throwable.isTransientSessionFailure(): Boolean = this is IOException || (this is HttpException && code() >= 500)
     }
 
+private const val OAUTH_MODE_LOGIN = "login"
+private const val OAUTH_MODE_REGISTER = "register"
+
 private fun <T> Result<T>.mapBackendErrors(): Result<T> =
     fold(
         onSuccess = { Result.success(it) },
@@ -259,8 +292,8 @@ private fun <T> Result<T>.mapBackendErrors(): Result<T> =
             error.logAuthTransportFailure()
             Result.failure(
                 when (error) {
-                    is HttpException -> IllegalStateException(error.toUiReadableMessage())
-                    is IOException -> IllegalStateException("Не удалось связаться с сервером")
+                    is HttpException -> error.toBackendAuthError() ?: IllegalStateException(error.toUiReadableMessage())
+                    is IOException -> AuthError.BackendUnavailable
                     else -> error
                 },
             )
@@ -274,8 +307,8 @@ private fun <T> Result<T>.mapGoogleAuthErrors(): Result<T> =
             error.logAuthTransportFailure()
             Result.failure(
                 when (error) {
-                    is HttpException -> IllegalStateException(error.toGoogleAuthUiMessage())
-                    is IOException -> IllegalStateException("Не удалось связаться с сервером")
+                    is HttpException -> error.toBackendAuthError() ?: IllegalStateException(error.toGoogleAuthUiMessage())
+                    is IOException -> AuthError.BackendUnavailable
                     else -> error
                 },
             )
@@ -291,8 +324,8 @@ private fun <T> Result<T>.mapVkAuthErrors(): Result<T> =
                 when (error) {
                     is VkSignInCancelledException -> error
                     is VkIdAuthException -> IllegalStateException("Не удалось выполнить вход через VK ID")
-                    is HttpException -> IllegalStateException(error.toVkAuthUiMessage())
-                    is IOException -> IllegalStateException("Не удалось связаться с сервером")
+                    is HttpException -> error.toBackendAuthError() ?: IllegalStateException(error.toVkAuthUiMessage())
+                    is IOException -> AuthError.BackendUnavailable
                     else -> error
                 },
             )
@@ -308,8 +341,8 @@ private fun <T> Result<T>.mapVkLinkErrors(): Result<T> =
                 when (error) {
                     is VkSignInCancelledException -> error
                     is VkIdAuthException -> IllegalStateException("Не удалось выполнить привязку VK ID")
-                    is HttpException -> IllegalStateException(error.toVkLinkUiMessage())
-                    is IOException -> IllegalStateException("Не удалось связаться с сервером")
+                    is HttpException -> error.toBackendAuthError() ?: IllegalStateException(error.toVkLinkUiMessage())
+                    is IOException -> AuthError.BackendUnavailable
                     else -> error
                 },
             )
@@ -323,8 +356,8 @@ private fun <T> Result<T>.mapGoogleLinkErrors(): Result<T> =
             error.logAuthTransportFailure()
             Result.failure(
                 when (error) {
-                    is HttpException -> IllegalStateException(error.toGoogleLinkUiMessage())
-                    is IOException -> IllegalStateException("Не удалось связаться с сервером")
+                    is HttpException -> error.toBackendAuthError() ?: IllegalStateException(error.toGoogleLinkUiMessage())
+                    is IOException -> AuthError.BackendUnavailable
                     else -> error
                 },
             )
@@ -338,13 +371,33 @@ private fun <T> Result<T>.mapUnlinkErrors(): Result<T> =
             error.logAuthTransportFailure()
             Result.failure(
                 when (error) {
-                    is HttpException -> IllegalStateException(error.toUnlinkUiMessage())
-                    is IOException -> IllegalStateException("Не удалось связаться с сервером")
+                    is HttpException -> error.toBackendAuthError() ?: IllegalStateException(error.toUnlinkUiMessage())
+                    is IOException -> AuthError.BackendUnavailable
                     else -> error
                 },
             )
         },
     )
+
+/**
+ * Extracts the structured `error_code` field from a backend 4xx body, if any.
+ * The body shape is {"error": "<message>", "error_code": "<snake_case>"} — see backend
+ * [ru.yasno.api.plugins.ErrorResponse]. Returns the typed [AuthError] or null when
+ * the field is missing/unrecognized (caller falls back to a generic HTTP message).
+ */
+private fun HttpException.toBackendAuthError(): AuthError? {
+    val raw = try {
+        response()?.errorBody()?.string()?.takeIf { it.isNotBlank() }
+    } catch (_: Throwable) {
+        null
+    } ?: return null
+    val code = try {
+        JSONObject(raw).optString("error_code", "").takeIf { it.isNotBlank() }
+    } catch (_: Throwable) {
+        null
+    }
+    return AuthError.fromCode(code)
+}
 
 private fun <T> Result<T>.mapPasswordResetErrors(): Result<T> =
     fold(
@@ -439,7 +492,7 @@ private fun HttpException.toUnlinkUiMessage(): String =
     }
 
 private fun ru.yasno.app.data.remote.AuthLinksResponse.toAuthLinks(): AuthLinks =
-    AuthLinks(vkLinked = vkLinked, googleLinked = googleLinked)
+    AuthLinks(vkLinked = vkLinked, googleLinked = googleLinked, hasPassword = hasPassword)
 
 private fun Int.toUiReadableReason(): String =
     when (this) {
