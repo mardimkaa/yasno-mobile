@@ -62,6 +62,8 @@ fun UserResponse.toAuthUser(): AuthUser =
         university = universityName ?: universityId.orEmpty(),
         about = profileDescription.orEmpty(),
         avatarUri = serverAssetUrlResolver.toDisplayUrl(profileImageUrl),
+        profileCompleted = profileCompleted,
+        hasPassword = hasPassword,
     )
 
 fun UserResponse.toUserProfile(): UserProfile =

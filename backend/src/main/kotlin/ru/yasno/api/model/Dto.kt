@@ -50,6 +50,13 @@ data class RegisterRequest(
 @Serializable
 data class GoogleAuthRequest(
     @SerialName("id_token") val idToken: String,
+    /**
+     * Optional explicit intent of the client: "login" or "register".
+     * Null means legacy behaviour (treated as "login").
+     * - "login":    fails with account_not_found_register_required when the email is unknown.
+     * - "register": fails with existing_email_requires_password_login when the email is in use without Google linked.
+     */
+    val mode: String? = null,
 )
 
 @Serializable
@@ -57,6 +64,8 @@ data class VkAuthRequest(
     val code: String,
     @SerialName("device_id") val deviceId: String,
     @SerialName("code_verifier") val codeVerifier: String,
+    /** See [GoogleAuthRequest.mode]. */
+    val mode: String? = null,
 )
 
 @Serializable
@@ -87,6 +96,8 @@ data class AuthResponse(
     @SerialName("access_token") val accessToken: String,
     @SerialName("refresh_token") val refreshToken: String,
     @SerialName("expires_in") val expiresIn: Long,
+    /** TRUE if this call just created the user — clients should route to ProfileSetup. */
+    @SerialName("is_new_user") val isNewUser: Boolean = false,
 )
 
 @Serializable
@@ -99,6 +110,12 @@ data class TokenResponse(
 @Serializable
 data class AuthLinksResponse(
     @SerialName("vk_linked") val vkLinked: Boolean,
+    @SerialName("google_linked") val googleLinked: Boolean = false,
+    /**
+     * Whether the user has a real password set (vs. a synthetic OAuth-only placeholder hash).
+     * Drives the client-side "you cannot unlink the last login method" guard.
+     */
+    @SerialName("has_password") val hasPassword: Boolean = true,
 )
 
 // ── Users ────────────────────────────────────────────────────
@@ -117,6 +134,10 @@ data class UserDto(
     @SerialName("profile_image_url") val profileImageUrl: String? = null,
     @SerialName("social_links") val socialLinks: List<SocialLinkDto> = emptyList(),
     @SerialName("is_active") val isActive: Boolean = true,
+    /** TRUE when the required profile fields (first/last name + university) are filled in. */
+    @SerialName("profile_completed") val profileCompleted: Boolean = true,
+    /** Mirrors users.has_password — clients use it to decide whether unlinking the last provider is safe. */
+    @SerialName("has_password") val hasPassword: Boolean = true,
 )
 
 @Serializable
@@ -130,6 +151,7 @@ data class UpdateUserRequest(
     @SerialName("first_name") val firstName: String? = null,
     @SerialName("last_name") val lastName: String? = null,
     @SerialName("middle_name") val middleName: String? = null,
+    @SerialName("university_id") val universityId: String? = null,
     @SerialName("profile_description") val profileDescription: String? = null,
     @SerialName("profile_image_url") val profileImageUrl: String? = null,
     @SerialName("social_links") val socialLinks: List<SocialLinkDto>? = null,

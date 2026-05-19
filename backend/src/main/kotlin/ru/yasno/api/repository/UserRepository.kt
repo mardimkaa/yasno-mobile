@@ -87,6 +87,8 @@ object UserRepository {
             ?.let { row ->
                 AuthLinksResponse(
                     vkLinked = row[Users.vkSub] != null,
+                    googleLinked = row[Users.googleSub] != null,
+                    hasPassword = row[Users.hasPassword],
                 )
             }
     }
@@ -145,6 +147,10 @@ object UserRepository {
             it[firstName] = request.firstName
             it[lastName] = request.lastName
             it[middleName] = request.middleName
+            it[hasPassword] = true
+            // university_id is collected separately on the ProfileSetup screen,
+            // so a fresh email/password account starts as incomplete.
+            it[profileCompleted] = false
             it[createdAt] = now
             it[updatedAt] = now
         }
@@ -162,6 +168,8 @@ object UserRepository {
     ): UserDto = transaction {
         val id = UUID.randomUUID().toString()
         val now = Instant.now()
+        // Synthetic password so the user cannot ever sign in by guessing it.
+        // has_password=false flags "no real password set" — clients use this for unlink rules.
         val randomPassword = UUID.randomUUID().toString() + UUID.randomUUID().toString()
         val hash = BCrypt.withDefaults().hashToString(12, randomPassword.toCharArray())
 
@@ -174,6 +182,8 @@ object UserRepository {
             it[Users.lastName] = lastName
             it[Users.middleName] = middleName
             it[Users.profileImageUrl] = profileImageUrl
+            it[Users.hasPassword] = false
+            it[Users.profileCompleted] = false
             it[Users.createdAt] = now
             it[Users.updatedAt] = now
         }
@@ -203,6 +213,8 @@ object UserRepository {
             it[Users.lastName] = lastName
             it[Users.middleName] = middleName
             it[Users.profileImageUrl] = profileImageUrl
+            it[Users.hasPassword] = false
+            it[Users.profileCompleted] = false
             it[Users.createdAt] = now
             it[Users.updatedAt] = now
         }
@@ -226,9 +238,40 @@ object UserRepository {
         if (updated > 0) findById(id) else null
     }
 
+    fun unlinkGoogleSub(id: String): UserDto? = transaction {
+        val updated = Users.update({ Users.id eq id }) {
+            it[Users.googleSub] = null
+            it[updatedAt] = Instant.now()
+        }
+        if (updated > 0) findById(id) else null
+    }
+
+    fun unlinkVkSub(id: String): UserDto? = transaction {
+        val updated = Users.update({ Users.id eq id }) {
+            it[Users.vkSub] = null
+            it[updatedAt] = Instant.now()
+        }
+        if (updated > 0) findById(id) else null
+    }
+
     fun update(id: String, request: UpdateUserRequest): UserDto? = transaction {
         val profileImageUrl = normalizeOptionalUploadedImageReference(request.profileImageUrl)
         profileImageUrl?.let { UploadedImageRepository.requireKnownCanonicalPath(it) }
+
+        // Validate university_id against the universities table if the client sent a non-null value.
+        // An empty string clears the field; a non-blank value must point to an existing university.
+        val universityIdToWrite: String? = request.universityId?.let { raw ->
+            val trimmed = raw.trim()
+            if (trimmed.isEmpty()) {
+                null
+            } else {
+                val exists = Universities.selectAll().where { Universities.id eq trimmed }.limit(1).any()
+                if (!exists) {
+                    throw IllegalArgumentException("Unknown university_id")
+                }
+                trimmed
+            }
+        }
 
         val updated = Users.update({ Users.id eq id }) {
             request.firstName?.let { v -> it[firstName] = v }
@@ -241,16 +284,40 @@ object UserRepository {
             request.socialLinks?.let { v ->
                 it[socialLinks] = Json.encodeToString(SocialLinkListSerializer, v)
             }
+            if (request.universityId != null) {
+                it[Users.universityId] = universityIdToWrite
+            }
             it[updatedAt] = Instant.now()
         }
-        if (updated > 0) findById(id) else null
+        if (updated <= 0) return@transaction null
+        // Re-evaluate profile_completed in the same transaction so the response reflects the new state.
+        recomputeProfileCompletedInTransaction(id)
+        findById(id)
     }
 
     fun updatePasswordHash(id: String, newHash: String): Boolean = transaction {
         Users.update({ Users.id eq id }) {
             it[passwordHash] = newHash
+            it[hasPassword] = true
             it[updatedAt] = Instant.now()
         } > 0
+    }
+
+    /**
+     * Recomputes [Users.profileCompleted] from the current row state.
+     * Must be called from within an existing Exposed transaction (used by [update]).
+     */
+    private fun recomputeProfileCompletedInTransaction(userId: String) {
+        val row = Users.selectAll().where { Users.id eq userId }.singleOrNull() ?: return
+        val completed = row[Users.firstName].isNotBlank() &&
+            row[Users.lastName].isNotBlank() &&
+            !row[Users.universityId].isNullOrBlank()
+        if (row[Users.profileCompleted] != completed) {
+            Users.update({ Users.id eq userId }) {
+                it[profileCompleted] = completed
+                it[updatedAt] = Instant.now()
+            }
+        }
     }
 
     fun verifyPassword(row: ResultRow, password: String): Boolean {
@@ -297,6 +364,8 @@ fun ResultRow.toUserDto(): UserDto {
         profileImageUrl = this[Users.profileImageUrl],
         socialLinks = links,
         isActive = this[Users.isActive],
+        profileCompleted = this[Users.profileCompleted],
+        hasPassword = this[Users.hasPassword],
     )
 }
 

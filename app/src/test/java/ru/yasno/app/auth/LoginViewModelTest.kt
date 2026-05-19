@@ -12,6 +12,7 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
+import ru.yasno.app.testutil.FakeAuthMessageResolver
 import ru.yasno.app.testutil.MainDispatcherRule
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -34,7 +35,7 @@ class LoginViewModelTest {
                             ),
                         ),
                 )
-            val viewModel = LoginViewModel(repository)
+            val viewModel = LoginViewModel(repository, FakeAuthMessageResolver())
 
             viewModel.effects.test {
                 viewModel.onEmailChange("student@yasno.ru")
@@ -57,7 +58,7 @@ class LoginViewModelTest {
                 FakeLoginAuthRepository(
                     loginResult = Result.failure(IllegalArgumentException("Invalid credentials")),
                 )
-            val viewModel = LoginViewModel(repository)
+            val viewModel = LoginViewModel(repository, FakeAuthMessageResolver())
 
             viewModel.effects.test {
                 viewModel.onEmailChange("student@yasno.ru")
@@ -91,7 +92,7 @@ class LoginViewModelTest {
                             ),
                         ),
                 )
-            val viewModel = LoginViewModel(repository)
+            val viewModel = LoginViewModel(repository, FakeAuthMessageResolver())
 
             viewModel.effects.test {
                 viewModel.onGoogleIdTokenReceived("google-id-token")
@@ -111,7 +112,7 @@ class LoginViewModelTest {
                 FakeLoginAuthRepository(
                     googleLoginResult = Result.failure(IllegalStateException("Google auth failed")),
                 )
-            val viewModel = LoginViewModel(repository)
+            val viewModel = LoginViewModel(repository, FakeAuthMessageResolver())
 
             viewModel.effects.test {
                 viewModel.onGoogleIdTokenReceived("google-id-token")
@@ -127,7 +128,7 @@ class LoginViewModelTest {
     @Test
     fun onGoogleIdTokenReceived_whenTokenIsBlank_updatesErrorStateWithoutEffect() =
         runTest {
-            val viewModel = LoginViewModel(FakeLoginAuthRepository())
+            val viewModel = LoginViewModel(FakeLoginAuthRepository(), FakeAuthMessageResolver())
 
             viewModel.effects.test {
                 viewModel.onGoogleIdTokenReceived("   ")
@@ -142,7 +143,7 @@ class LoginViewModelTest {
 
     @Test
     fun onGoogleSignInCancelled_clearsGoogleLoadingWithoutError() {
-        val viewModel = LoginViewModel(FakeLoginAuthRepository())
+        val viewModel = LoginViewModel(FakeLoginAuthRepository(), FakeAuthMessageResolver())
 
         viewModel.onGoogleSignInStarted()
         viewModel.onGoogleSignInCancelled()
@@ -170,7 +171,7 @@ class LoginViewModelTest {
                             ),
                         ),
                 )
-            val viewModel = LoginViewModel(repository)
+            val viewModel = LoginViewModel(repository, FakeAuthMessageResolver())
 
             viewModel.effects.test {
                 viewModel.onVkSignIn()
@@ -190,7 +191,7 @@ class LoginViewModelTest {
                 FakeLoginAuthRepository(
                     vkLoginResult = Result.failure(VkSignInCancelledException()),
                 )
-            val viewModel = LoginViewModel(repository)
+            val viewModel = LoginViewModel(repository, FakeAuthMessageResolver())
 
             viewModel.effects.test {
                 viewModel.onVkSignIn()
@@ -210,7 +211,7 @@ class LoginViewModelTest {
                 FakeLoginAuthRepository(
                     vkLoginResult = Result.failure(IllegalStateException("VK auth failed")),
                 )
-            val viewModel = LoginViewModel(repository)
+            val viewModel = LoginViewModel(repository, FakeAuthMessageResolver())
 
             viewModel.effects.test {
                 viewModel.onVkSignIn()
@@ -242,7 +243,7 @@ class LoginViewModelTest {
                             ),
                         ),
                 )
-            val viewModel = LoginViewModel(repository)
+            val viewModel = LoginViewModel(repository, FakeAuthMessageResolver())
 
             viewModel.effects.test {
                 viewModel.onGoogleIdTokenReceived("google-id-token")
@@ -273,7 +274,7 @@ class LoginViewModelTest {
                             ),
                         ),
                 )
-            val viewModel = LoginViewModel(repository)
+            val viewModel = LoginViewModel(repository, FakeAuthMessageResolver())
 
             viewModel.effects.test {
                 viewModel.onVkSignIn()

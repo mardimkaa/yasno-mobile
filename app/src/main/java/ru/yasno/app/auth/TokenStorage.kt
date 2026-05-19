@@ -15,5 +15,16 @@ interface TokenStorage {
 
     fun getRefreshToken(): String?
 
+    /**
+     * Cached `profile_completed` flag from the last server response — read synchronously by
+     * [LaunchViewModel] before any network call so the app can route a returning user with
+     * an incomplete OAuth-registered profile to ProfileSetupScreen on cold start.
+     * Defaults to true so existing email/password users (no cached flag) are not redirected
+     * unnecessarily.
+     */
+    fun saveProfileCompleted(value: Boolean)
+
+    fun isProfileCompleted(): Boolean
+
     fun clear()
 }

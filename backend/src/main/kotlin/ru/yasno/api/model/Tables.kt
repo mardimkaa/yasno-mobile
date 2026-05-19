@@ -20,6 +20,12 @@ object Users : Table("users") {
     val profileImageUrl = varchar("profile_image_url", 500).nullable()
     val socialLinks = text("social_links").default("[]") // JSON array
     val isActive = bool("is_active").default(true)
+    // Whether the user can sign in with a real password. OAuth-only registrations leave this FALSE
+    // until the user explicitly sets a password. Used to compute "last login method" for unlink rules.
+    val hasPassword = bool("has_password").default(true)
+    // Marks the user as having completed required profile fields (first/last name + university).
+    // OAuth registrations start with FALSE and the client routes the user through ProfileSetup.
+    val profileCompleted = bool("profile_completed").default(false)
     val createdAt = timestamp("created_at")
     val updatedAt = timestamp("updated_at")
 

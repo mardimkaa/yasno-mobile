@@ -1,5 +1,6 @@
 package ru.yasno.api.service
 
+import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.ApplicationEnvironment
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -14,9 +15,9 @@ import org.jetbrains.exposed.sql.ResultRow
 import ru.yasno.api.model.UserDto
 import ru.yasno.api.model.Users
 import ru.yasno.api.model.VkAuthRequest
+import ru.yasno.api.plugins.AuthFlowException
 import ru.yasno.api.plugins.AuthenticationException
 import ru.yasno.api.plugins.AuthorizationException
-import ru.yasno.api.plugins.ConflictException
 import ru.yasno.api.plugins.ServiceUnavailableException
 import ru.yasno.api.repository.UserRepository
 import ru.yasno.api.repository.toUserDto
@@ -32,54 +33,111 @@ class VkAuthService(
     private val verifier: VkIdentityVerifier?,
     private val userStore: VkAuthUserStore = ExposedVkAuthUserStore,
 ) {
-    suspend fun authenticate(request: VkAuthRequest): UserDto {
-        val authCode = request.toAuthorizationCode()
-        val configuredVerifier = verifier
-            ?: throw ServiceUnavailableException("VK auth is not configured")
-
-        val account = configuredVerifier.verify(authCode)
-            ?.takeIf { it.subject.isNotBlank() }
-            ?.let {
-                it.copy(
-                    subject = it.subject.trim(),
-                    email = it.email?.trim()?.lowercase()?.takeIf { value -> value.isNotBlank() },
-                )
-            }
-            ?: throw AuthenticationException()
+    /**
+     * Verifies a VK ID payload and returns the authenticated user. See
+     * [GoogleAuthService.authenticate] for mode semantics — they match exactly.
+     */
+    suspend fun authenticate(
+        request: VkAuthRequest,
+        mode: OAuthFlowMode = OAuthFlowMode.LOGIN,
+    ): OAuthAuthenticationOutcome {
+        val account = verifyAccount(request)
 
         userStore.findByVkSub(account.subject)?.let { record ->
             if (!record.user.isActive) throw AuthorizationException()
-            return record.user
+            return OAuthAuthenticationOutcome(user = record.user, isNewUser = false)
         }
 
         val email = account.email
-            ?: throw ConflictException("VK ID email is required")
+            ?: throw AuthFlowException(
+                errorCode = AuthErrorCodes.PROVIDER_EMAIL_REQUIRED,
+                statusCode = HttpStatusCode.Conflict,
+                message = "VK ID email is required",
+            )
 
         val existingByEmail = userStore.findByEmail(email)
         if (existingByEmail != null) {
             if (!existingByEmail.user.isActive) throw AuthorizationException()
-            throw ConflictException("VK ID email is already registered")
+            throw AuthFlowException(
+                errorCode = AuthErrorCodes.EXISTING_EMAIL_REQUIRES_PASSWORD_LOGIN,
+                statusCode = HttpStatusCode.Conflict,
+                message = "Email is already registered. Sign in with password and link VK in settings.",
+            )
         }
 
-        return userStore.createVkUser(account.copy(email = email)).user
+        if (mode == OAuthFlowMode.LOGIN) {
+            throw AuthFlowException(
+                errorCode = AuthErrorCodes.ACCOUNT_NOT_FOUND_REGISTER_REQUIRED,
+                statusCode = HttpStatusCode.NotFound,
+                message = "No account found for this VK identity. Register first.",
+            )
+        }
+
+        val created = userStore.createVkUser(account.copy(email = email)).user
+        return OAuthAuthenticationOutcome(user = created, isNewUser = true)
     }
 
-    suspend fun linkVk(
-        userId: String,
-        request: VkAuthRequest,
-    ): VkAuthUserRecord {
+    /**
+     * Links a verified VK identity to an authenticated user.
+     * The route layer is responsible for returning the refreshed link state to the caller.
+     */
+    suspend fun linkToCurrentUser(userId: String, request: VkAuthRequest) {
         val normalizedUserId = userId.trim()
         require(normalizedUserId.isNotEmpty()) { "User ID is required" }
-
-        val authCode = request.toAuthorizationCode()
-        val configuredVerifier = verifier
-            ?: throw ServiceUnavailableException("VK auth is not configured")
 
         val currentUser = userStore.findByUserId(normalizedUserId)
             ?: throw AuthenticationException()
         if (!currentUser.user.isActive) throw AuthorizationException()
 
-        val account = configuredVerifier.verify(authCode)
+        val account = verifyAccount(request)
+
+        currentUser.vkSub?.let { existingSub ->
+            if (existingSub == account.subject) {
+                throw AuthFlowException(
+                    errorCode = AuthErrorCodes.PROVIDER_ALREADY_LINKED,
+                    statusCode = HttpStatusCode.Conflict,
+                    message = "VK is already linked to this account",
+                )
+            }
+            throw AuthFlowException(
+                errorCode = AuthErrorCodes.PROVIDER_ALREADY_LINKED_TO_ANOTHER_ACCOUNT,
+                statusCode = HttpStatusCode.Conflict,
+                message = "This account is already linked to a different VK identity",
+            )
+        }
+
+        userStore.findByVkSub(account.subject)?.let { existingByVk ->
+            if (existingByVk.user.id != currentUser.user.id) {
+                throw AuthFlowException(
+                    errorCode = AuthErrorCodes.PROVIDER_ALREADY_LINKED_TO_ANOTHER_ACCOUNT,
+                    statusCode = HttpStatusCode.Conflict,
+                    message = "This VK identity is already linked to another account",
+                )
+            }
+        }
+
+        if (account.email != null && !account.email.equals(currentUser.user.email, ignoreCase = true)) {
+            throw AuthFlowException(
+                errorCode = AuthErrorCodes.PROVIDER_EMAIL_MISMATCH,
+                statusCode = HttpStatusCode.Conflict,
+                message = "VK email does not match the current account",
+            )
+        }
+
+        userStore.linkVkSub(currentUser.user.id, account.subject)
+            ?: throw AuthFlowException(
+                errorCode = AuthErrorCodes.PROVIDER_ALREADY_LINKED_TO_ANOTHER_ACCOUNT,
+                statusCode = HttpStatusCode.Conflict,
+                message = "Unable to link VK identity",
+            )
+    }
+
+    private suspend fun verifyAccount(request: VkAuthRequest): VerifiedVkAccount {
+        val authCode = request.toAuthorizationCode()
+        val configuredVerifier = verifier
+            ?: throw ServiceUnavailableException("VK auth is not configured")
+
+        return configuredVerifier.verify(authCode)
             ?.takeIf { it.subject.isNotBlank() }
             ?.let {
                 it.copy(
@@ -88,23 +146,6 @@ class VkAuthService(
                 )
             }
             ?: throw AuthenticationException()
-
-        currentUser.vkSub?.let { existingSub ->
-            if (existingSub == account.subject) return currentUser
-            throw ConflictException("Current account is already linked to a different VK ID")
-        }
-
-        userStore.findByVkSub(account.subject)?.let { existingByVk ->
-            if (existingByVk.user.id == currentUser.user.id) return existingByVk
-            throw ConflictException("VK ID is already linked to another account")
-        }
-
-        if (account.email != null && !account.email.equals(currentUser.user.email, ignoreCase = true)) {
-            throw ConflictException("VK ID email does not match current account")
-        }
-
-        return userStore.linkVkSub(currentUser.user.id, account.subject)
-            ?: throw ConflictException("Unable to link VK ID")
     }
 
     companion object {

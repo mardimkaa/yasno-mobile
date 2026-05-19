@@ -4,11 +4,12 @@ import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import kotlin.test.assertNotNull
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import ru.yasno.api.model.UserDto
+import ru.yasno.api.plugins.AuthFlowException
 import ru.yasno.api.plugins.AuthenticationException
 import ru.yasno.api.plugins.AuthorizationException
-import ru.yasno.api.plugins.ConflictException
 import ru.yasno.api.plugins.ServiceUnavailableException
 
 class GoogleAuthServiceTest {
@@ -25,15 +26,16 @@ class GoogleAuthServiceTest {
             userStore = store,
         )
 
-        val user = service.authenticate("valid-token")
+        val outcome = service.authenticate("valid-token", OAuthFlowMode.LOGIN)
 
-        assertEquals("user-1", user.id)
+        assertEquals("user-1", outcome.user.id)
+        assertFalse(outcome.isNewUser)
         assertEquals(0, store.createdCount)
         assertEquals(0, store.linkedCount)
     }
 
     @Test
-    fun authenticate_createsUser_forNewVerifiedGoogleAccount() = runBlocking {
+    fun authenticate_createsUser_forNewVerifiedGoogleAccount_inRegisterMode() = runBlocking {
         val store = InMemoryGoogleAuthUserStore()
         val service = GoogleAuthService(
             verifier = FixedGoogleVerifier(
@@ -47,49 +49,47 @@ class GoogleAuthServiceTest {
             userStore = store,
         )
 
-        val user = service.authenticate("valid-token")
+        val outcome = service.authenticate("valid-token", OAuthFlowMode.REGISTER)
 
-        assertEquals("new@yasno.ru", user.email)
-        assertEquals("Anna", user.firstName)
-        assertEquals("Smirnova", user.lastName)
+        assertEquals("new@yasno.ru", outcome.user.email)
+        assertTrue(outcome.isNewUser)
         assertEquals(1, store.createdCount)
     }
 
     @Test
-    fun authenticate_linksExistingPasswordUser_forAuthoritativeGoogleEmail() = runBlocking {
+    fun authenticate_rejectsNewGoogleAccount_inLoginMode() = runBlocking {
+        val store = InMemoryGoogleAuthUserStore()
+        val service = GoogleAuthService(
+            verifier = FixedGoogleVerifier(googleAccount(subject = "google-2", email = "new@yasno.ru")),
+            userStore = store,
+        )
+
+        val error = assertFailsWith<AuthFlowException> {
+            service.authenticate("valid-token", OAuthFlowMode.LOGIN)
+        }
+        assertEquals(AuthErrorCodes.ACCOUNT_NOT_FOUND_REGISTER_REQUIRED, error.errorCode)
+    }
+
+    @Test
+    fun authenticate_rejectsExistingEmailWithoutGoogleLink_inEitherMode() = runBlocking {
         val store = InMemoryGoogleAuthUserStore(
             records = listOf(googleRecord(userId = "user-1", email = "student@gmail.com")),
         )
         val service = GoogleAuthService(
-            verifier = FixedGoogleVerifier(
-                googleAccount(subject = "google-3", email = "student@gmail.com"),
-            ),
+            verifier = FixedGoogleVerifier(googleAccount(subject = "google-3", email = "student@gmail.com")),
             userStore = store,
         )
 
-        val user = service.authenticate("valid-token")
-
-        assertEquals("user-1", user.id)
-        assertEquals("google-3", assertNotNull(store.findByEmail("student@gmail.com")).googleSub)
-        assertEquals(1, store.linkedCount)
-    }
-
-    @Test
-    fun authenticate_rejectsExistingPasswordUser_whenGoogleEmailIsNotAuthoritative() = runBlocking {
-        val store = InMemoryGoogleAuthUserStore(
-            records = listOf(googleRecord(userId = "user-1", email = "student@example.com")),
-        )
-        val service = GoogleAuthService(
-            verifier = FixedGoogleVerifier(
-                googleAccount(subject = "google-4", email = "student@example.com"),
-            ),
-            userStore = store,
-        )
-
-        assertFailsWith<ConflictException> {
-            service.authenticate("valid-token")
+        val loginError = assertFailsWith<AuthFlowException> {
+            service.authenticate("valid-token", OAuthFlowMode.LOGIN)
         }
-        Unit
+        val registerError = assertFailsWith<AuthFlowException> {
+            service.authenticate("valid-token", OAuthFlowMode.REGISTER)
+        }
+        assertEquals(AuthErrorCodes.EXISTING_EMAIL_REQUIRES_PASSWORD_LOGIN, loginError.errorCode)
+        assertEquals(AuthErrorCodes.EXISTING_EMAIL_REQUIRES_PASSWORD_LOGIN, registerError.errorCode)
+        // Most importantly: Google was NEVER auto-linked to the existing account.
+        assertEquals(0, store.linkedCount)
     }
 
     @Test
@@ -110,29 +110,7 @@ class GoogleAuthServiceTest {
         )
 
         assertFailsWith<AuthorizationException> {
-            service.authenticate("valid-token")
-        }
-        Unit
-    }
-
-    @Test
-    fun authenticate_rejectsExistingEmailLinkedToDifferentGoogleAccount() = runBlocking {
-        val store = InMemoryGoogleAuthUserStore(
-            records = listOf(
-                googleRecord(
-                    userId = "user-1",
-                    email = "student@gmail.com",
-                    googleSub = "google-other",
-                ),
-            ),
-        )
-        val service = GoogleAuthService(
-            verifier = FixedGoogleVerifier(googleAccount(subject = "google-5", email = "student@gmail.com")),
-            userStore = store,
-        )
-
-        assertFailsWith<ConflictException> {
-            service.authenticate("valid-token")
+            service.authenticate("valid-token", OAuthFlowMode.LOGIN)
         }
         Unit
     }
@@ -150,10 +128,10 @@ class GoogleAuthServiceTest {
             userStore = InMemoryGoogleAuthUserStore(),
         )
 
-        assertFailsWith<ConflictException> {
-            service.authenticate("valid-token")
+        val error = assertFailsWith<AuthFlowException> {
+            service.authenticate("valid-token", OAuthFlowMode.REGISTER)
         }
-        Unit
+        assertEquals(AuthErrorCodes.PROVIDER_EMAIL_REQUIRED, error.errorCode)
     }
 
     @Test
@@ -164,7 +142,7 @@ class GoogleAuthServiceTest {
         )
 
         assertFailsWith<AuthenticationException> {
-            service.authenticate("invalid-token")
+            service.authenticate("invalid-token", OAuthFlowMode.LOGIN)
         }
         Unit
     }
@@ -177,7 +155,7 @@ class GoogleAuthServiceTest {
         )
 
         assertFailsWith<IllegalArgumentException> {
-            service.authenticate(" ")
+            service.authenticate(" ", OAuthFlowMode.LOGIN)
         }
         Unit
     }
@@ -190,9 +168,92 @@ class GoogleAuthServiceTest {
         )
 
         assertFailsWith<ServiceUnavailableException> {
-            service.authenticate("valid-token")
+            service.authenticate("valid-token", OAuthFlowMode.LOGIN)
         }
         Unit
+    }
+
+    @Test
+    fun linkToCurrentUser_succeeds_whenEmailMatchesAndUnlinked() = runBlocking {
+        val store = InMemoryGoogleAuthUserStore(
+            records = listOf(googleRecord(userId = "user-1", email = "student@yasno.ru")),
+        )
+        val service = GoogleAuthService(
+            verifier = FixedGoogleVerifier(googleAccount(subject = "google-1", email = "student@yasno.ru")),
+            userStore = store,
+        )
+
+        service.linkToCurrentUser("user-1", "valid-token")
+
+        assertEquals("google-1", store.findByGoogleSub("google-1")?.googleSub)
+        assertEquals(1, store.linkedCount)
+    }
+
+    @Test
+    fun linkToCurrentUser_rejects_whenSameGoogleAlreadyLinked() = runBlocking {
+        val store = InMemoryGoogleAuthUserStore(
+            records = listOf(googleRecord(userId = "user-1", email = "s@yasno.ru", googleSub = "google-1")),
+        )
+        val service = GoogleAuthService(
+            verifier = FixedGoogleVerifier(googleAccount(subject = "google-1", email = "s@yasno.ru")),
+            userStore = store,
+        )
+
+        val error = assertFailsWith<AuthFlowException> {
+            service.linkToCurrentUser("user-1", "valid-token")
+        }
+        assertEquals(AuthErrorCodes.PROVIDER_ALREADY_LINKED, error.errorCode)
+    }
+
+    @Test
+    fun linkToCurrentUser_rejects_whenAnotherGoogleAlreadyOnSameAccount() = runBlocking {
+        val store = InMemoryGoogleAuthUserStore(
+            records = listOf(googleRecord(userId = "user-1", email = "s@yasno.ru", googleSub = "google-old")),
+        )
+        val service = GoogleAuthService(
+            verifier = FixedGoogleVerifier(googleAccount(subject = "google-new", email = "s@yasno.ru")),
+            userStore = store,
+        )
+
+        val error = assertFailsWith<AuthFlowException> {
+            service.linkToCurrentUser("user-1", "valid-token")
+        }
+        assertEquals(AuthErrorCodes.PROVIDER_ALREADY_LINKED_TO_ANOTHER_ACCOUNT, error.errorCode)
+    }
+
+    @Test
+    fun linkToCurrentUser_rejects_whenGoogleSubLinkedToOtherAccount() = runBlocking {
+        val store = InMemoryGoogleAuthUserStore(
+            records = listOf(
+                googleRecord(userId = "user-1", email = "first@yasno.ru"),
+                googleRecord(userId = "user-2", email = "second@yasno.ru", googleSub = "google-1"),
+            ),
+        )
+        val service = GoogleAuthService(
+            verifier = FixedGoogleVerifier(googleAccount(subject = "google-1", email = "first@yasno.ru")),
+            userStore = store,
+        )
+
+        val error = assertFailsWith<AuthFlowException> {
+            service.linkToCurrentUser("user-1", "valid-token")
+        }
+        assertEquals(AuthErrorCodes.PROVIDER_ALREADY_LINKED_TO_ANOTHER_ACCOUNT, error.errorCode)
+    }
+
+    @Test
+    fun linkToCurrentUser_rejects_whenEmailDoesNotMatch() = runBlocking {
+        val store = InMemoryGoogleAuthUserStore(
+            records = listOf(googleRecord(userId = "user-1", email = "s@yasno.ru")),
+        )
+        val service = GoogleAuthService(
+            verifier = FixedGoogleVerifier(googleAccount(subject = "google-1", email = "other@yasno.ru")),
+            userStore = store,
+        )
+
+        val error = assertFailsWith<AuthFlowException> {
+            service.linkToCurrentUser("user-1", "valid-token")
+        }
+        assertEquals(AuthErrorCodes.PROVIDER_EMAIL_MISMATCH, error.errorCode)
     }
 }
 
@@ -210,6 +271,9 @@ private class InMemoryGoogleAuthUserStore(
         private set
     var linkedCount: Int = 0
         private set
+
+    override fun findByUserId(userId: String): GoogleAuthUserRecord? =
+        recordsByUserId[userId]
 
     override fun findByGoogleSub(googleSub: String): GoogleAuthUserRecord? =
         recordsByUserId.values.firstOrNull { it.googleSub == googleSub }

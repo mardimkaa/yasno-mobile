@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import ru.yasno.app.auth.AuthMessageResolver
 import ru.yasno.app.auth.AuthRepository
 import ru.yasno.app.auth.VkSignInCancelledException
 import javax.inject.Inject
@@ -26,6 +27,7 @@ class LinkedAccountsViewModel
     @Inject
     constructor(
         private val authRepository: AuthRepository,
+        private val authMessageResolver: AuthMessageResolver,
     ) : ViewModel() {
         private val _uiState = MutableStateFlow(LinkedAccountsUiState())
         val uiState: StateFlow<LinkedAccountsUiState> = _uiState.asStateFlow()
@@ -47,6 +49,7 @@ class LinkedAccountsViewModel
                                 isLoading = false,
                                 vkLinked = links.vkLinked,
                                 googleLinked = links.googleLinked,
+                                hasPassword = links.hasPassword,
                                 errorMessage = null,
                             )
                         }
@@ -55,7 +58,7 @@ class LinkedAccountsViewModel
                         _uiState.update {
                             it.copy(
                                 isLoading = false,
-                                errorMessage = error.message ?: "Не удалось загрузить способы входа",
+                                errorMessage = authMessageResolver.resolve(error),
                             )
                         }
                     }
@@ -69,11 +72,11 @@ class LinkedAccountsViewModel
             viewModelScope.launch {
                 _uiState.update { it.copy(actionInProgress = LinkedAccountProvider.VK, errorMessage = null) }
                 authRepository.linkVk()
-                    .onSuccess { links -> applyLinks(links.vkLinked, links.googleLinked, "VK ID привязан") }
+                    .onSuccess { links -> applyLinks(links.vkLinked, links.googleLinked, links.hasPassword, "VK ID привязан") }
                     .onFailure { error ->
                         clearAction()
                         if (error !is VkSignInCancelledException) {
-                            _effects.emit(LinkedAccountsUiEffect.ShowMessage(error.message ?: "Не удалось привязать VK ID"))
+                            _effects.emit(LinkedAccountsUiEffect.ShowMessage(authMessageResolver.resolve(error)))
                         }
                     }
             }
@@ -93,10 +96,10 @@ class LinkedAccountsViewModel
             viewModelScope.launch {
                 _uiState.update { it.copy(actionInProgress = LinkedAccountProvider.GOOGLE, errorMessage = null) }
                 authRepository.linkGoogle(token)
-                    .onSuccess { links -> applyLinks(links.vkLinked, links.googleLinked, "Google привязан") }
+                    .onSuccess { links -> applyLinks(links.vkLinked, links.googleLinked, links.hasPassword, "Google привязан") }
                     .onFailure { error ->
                         clearAction()
-                        _effects.emit(LinkedAccountsUiEffect.ShowMessage(error.message ?: "Не удалось привязать Google"))
+                        _effects.emit(LinkedAccountsUiEffect.ShowMessage(authMessageResolver.resolve(error)))
                     }
             }
         }
@@ -139,10 +142,10 @@ class LinkedAccountsViewModel
                             LinkedAccountProvider.VK -> "VK ID отвязан"
                             LinkedAccountProvider.GOOGLE -> "Google отвязан"
                         }
-                    applyLinks(links.vkLinked, links.googleLinked, message)
+                    applyLinks(links.vkLinked, links.googleLinked, links.hasPassword, message)
                 }.onFailure { error ->
                     clearAction()
-                    _effects.emit(LinkedAccountsUiEffect.ShowMessage(error.message ?: "Не удалось отвязать аккаунт"))
+                    _effects.emit(LinkedAccountsUiEffect.ShowMessage(authMessageResolver.resolve(error)))
                 }
             }
         }
@@ -150,12 +153,14 @@ class LinkedAccountsViewModel
         private suspend fun applyLinks(
             vkLinked: Boolean,
             googleLinked: Boolean,
+            hasPassword: Boolean,
             successMessage: String,
         ) {
             _uiState.update {
                 it.copy(
                     vkLinked = vkLinked,
                     googleLinked = googleLinked,
+                    hasPassword = hasPassword,
                     actionInProgress = null,
                 )
             }
@@ -171,7 +176,21 @@ data class LinkedAccountsUiState(
     val isLoading: Boolean = false,
     val vkLinked: Boolean = false,
     val googleLinked: Boolean = false,
+    val hasPassword: Boolean = true,
     val errorMessage: String? = null,
     val actionInProgress: LinkedAccountProvider? = null,
     val unlinkConfirmationFor: LinkedAccountProvider? = null,
-)
+) {
+    /**
+     * Number of currently enabled sign-in methods. Used to disable the "unlink" button
+     * when the user only has one way left to log in — backend will also refuse the call,
+     * but disabling the button gives clearer UX.
+     */
+    val totalLoginMethods: Int
+        get() = listOf(hasPassword, googleLinked, vkLinked).count { it }
+
+    fun canUnlink(provider: LinkedAccountProvider): Boolean = when (provider) {
+        LinkedAccountProvider.GOOGLE -> googleLinked && totalLoginMethods > 1
+        LinkedAccountProvider.VK -> vkLinked && totalLoginMethods > 1
+    }
+}

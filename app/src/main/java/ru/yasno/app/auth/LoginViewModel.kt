@@ -18,6 +18,7 @@ class LoginViewModel
     @Inject
     constructor(
         private val authRepository: AuthRepository,
+        private val authMessageResolver: AuthMessageResolver,
     ) : ViewModel() {
         private val _uiState = MutableStateFlow(LoginUiState())
         val uiState: StateFlow<LoginUiState> = _uiState.asStateFlow()
@@ -52,15 +53,18 @@ class LoginViewModel
                 _uiState.update { it.copy(isLoading = true, errorMessage = null) }
 
                 authRepository.login(state.email.trim(), state.password)
-                    .onSuccess {
+                    .onSuccess { user ->
                         _uiState.update { it.copy(isLoading = false) }
-                        _effects.emit(LoginUiEffect.NavigateToHome)
+                        _effects.emit(
+                            if (!user.profileCompleted) LoginUiEffect.NavigateToProfileSetup
+                            else LoginUiEffect.NavigateToHome,
+                        )
                     }
                     .onFailure { error ->
                         _uiState.update {
                             it.copy(
                                 isLoading = false,
-                                errorMessage = error.message ?: "Ошибка входа",
+                                errorMessage = authMessageResolver.resolve(error),
                             )
                         }
                     }
@@ -100,7 +104,7 @@ class LoginViewModel
                         _uiState.update {
                             it.copy(
                                 isGoogleLoading = false,
-                                errorMessage = error.message ?: "Ошибка входа через Google",
+                                errorMessage = authMessageResolver.resolve(error),
                             )
                         }
                     }
@@ -126,7 +130,7 @@ class LoginViewModel
                             } else {
                                 it.copy(
                                     isVkLoading = false,
-                                    errorMessage = error.message ?: "Ошибка входа через VK ID",
+                                    errorMessage = authMessageResolver.resolve(error),
                                 )
                             }
                         }
@@ -134,11 +138,13 @@ class LoginViewModel
             }
         }
 
-        // Backend signals "first login from this OAuth identity" via OAuthLoginResult.isNewUser.
-        // We force-route those users through the profile-setup screen to collect
-        // ФИО + ВУЗ before they land in the home feed.
+        // Backend signals "first login from this OAuth identity" via OAuthLoginResult.isNewUser,
+        // and any returning user whose profile is still incomplete also needs to finish setup.
+        // Either condition routes through the profile-setup screen to collect ФИО + ВУЗ before
+        // the user lands in the home feed.
         private fun OAuthLoginResult.toNavigationEffect(): LoginUiEffect =
-            if (isNewUser) LoginUiEffect.NavigateToProfileSetup else LoginUiEffect.NavigateToHome
+            if (isNewUser || !user.profileCompleted) LoginUiEffect.NavigateToProfileSetup
+            else LoginUiEffect.NavigateToHome
 
         fun clearError() {
             _uiState.update { it.copy(errorMessage = null) }

@@ -13,6 +13,7 @@ import ru.yasno.api.repository.RefreshTokenRepository
 import ru.yasno.api.repository.UserRepository
 import ru.yasno.api.repository.toUserDto
 import ru.yasno.api.service.GoogleAuthService
+import ru.yasno.api.service.OAuthFlowMode
 import ru.yasno.api.service.PasswordResetConfirmResult
 import ru.yasno.api.service.PasswordResetService
 import ru.yasno.api.service.PasswordResetValidationResult
@@ -77,40 +78,50 @@ fun Route.authRoutes(
                 accessToken = accessToken,
                 refreshToken = refreshToken,
                 expiresIn = jwtConfig.getExpiresInSeconds(),
+                isNewUser = true,
             ))
         }
 
         // POST /api/v1/auth/google
+        // Accepts an optional `mode` field ("login" | "register") to distinguish the two flows;
+        // null is treated as "login" for backward compatibility with older clients.
         post("/google") {
             val request = call.receive<GoogleAuthRequest>()
-            val user = googleAuthService.authenticate(request.idToken)
-            val accessToken = jwtConfig.generateAccessToken(user.id, user.role)
-            val refreshToken = jwtConfig.generateRefreshToken(user.id)
+            val mode = OAuthFlowMode.parse(request.mode)
+            val outcome = googleAuthService.authenticate(request.idToken, mode)
+            val accessToken = jwtConfig.generateAccessToken(outcome.user.id, outcome.user.role)
+            val refreshToken = jwtConfig.generateRefreshToken(outcome.user.id)
 
-            saveRefreshToken(user.id, refreshToken, Instant.now().plusSeconds(30L * 24 * 3600))
+            saveRefreshToken(outcome.user.id, refreshToken, Instant.now().plusSeconds(30L * 24 * 3600))
 
-            call.respond(AuthResponse(
-                user = user,
+            val status = if (outcome.isNewUser) HttpStatusCode.Created else HttpStatusCode.OK
+            call.respond(status, AuthResponse(
+                user = outcome.user,
                 accessToken = accessToken,
                 refreshToken = refreshToken,
                 expiresIn = jwtConfig.getExpiresInSeconds(),
+                isNewUser = outcome.isNewUser,
             ))
         }
 
         // POST /api/v1/auth/vk
+        // Same `mode` contract as /auth/google.
         post("/vk") {
             val request = call.receive<VkAuthRequest>()
-            val user = vkAuthService.authenticate(request)
-            val accessToken = jwtConfig.generateAccessToken(user.id, user.role)
-            val refreshToken = jwtConfig.generateRefreshToken(user.id)
+            val mode = OAuthFlowMode.parse(request.mode)
+            val outcome = vkAuthService.authenticate(request, mode)
+            val accessToken = jwtConfig.generateAccessToken(outcome.user.id, outcome.user.role)
+            val refreshToken = jwtConfig.generateRefreshToken(outcome.user.id)
 
-            saveRefreshToken(user.id, refreshToken, Instant.now().plusSeconds(30L * 24 * 3600))
+            saveRefreshToken(outcome.user.id, refreshToken, Instant.now().plusSeconds(30L * 24 * 3600))
 
-            call.respond(AuthResponse(
-                user = user,
+            val status = if (outcome.isNewUser) HttpStatusCode.Created else HttpStatusCode.OK
+            call.respond(status, AuthResponse(
+                user = outcome.user,
                 accessToken = accessToken,
                 refreshToken = refreshToken,
                 expiresIn = jwtConfig.getExpiresInSeconds(),
+                isNewUser = outcome.isNewUser,
             ))
         }
 
