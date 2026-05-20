@@ -18,7 +18,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DoneAll
 import androidx.compose.material.icons.filled.Notifications
@@ -36,8 +35,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -59,6 +56,8 @@ import ru.yasno.app.domain.notifications.NotificationStatusFilter
 import ru.yasno.app.ui.components.EmptyState
 import ru.yasno.app.ui.components.ErrorState
 import ru.yasno.app.ui.components.LoadingState
+import ru.yasno.app.ui.components.YasnoTopAppBar
+import ru.yasno.app.ui.theme.YasnoSpacing
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -117,13 +116,10 @@ fun NotificationsScreen(
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.notifications_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onBackClick) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.nav_back))
-                    }
-                },
+            YasnoTopAppBar(
+                title = stringResource(R.string.notifications_title),
+                subtitle = "События, заявки и сообщения",
+                onBackClick = onBackClick,
                 actions = {
                     if (uiState.hasUnread) {
                         IconButton(onClick = viewModel::onMarkAllRead) {
@@ -144,8 +140,6 @@ fun NotificationsScreen(
                         }
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
-                windowInsets = WindowInsets(0, 0, 0, 0),
             )
         },
         containerColor = MaterialTheme.colorScheme.background,
@@ -162,8 +156,8 @@ fun NotificationsScreen(
             else -> {
                 LazyColumn(
                     modifier = Modifier.padding(innerPadding),
-                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    contentPadding = PaddingValues(horizontal = YasnoSpacing.space20, vertical = YasnoSpacing.space8),
+                    verticalArrangement = Arrangement.spacedBy(YasnoSpacing.space8),
                 ) {
                     item(key = "filters") {
                         NotificationFilterRow(

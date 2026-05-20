@@ -57,8 +57,13 @@ import ru.yasno.app.domain.sno.SnoMembershipStatus
 import ru.yasno.app.domain.sno.SnoRole
 import ru.yasno.app.domain.social.AuditEntry
 import ru.yasno.app.domain.social.WallItem
+import ru.yasno.app.ui.components.EmptyState
 import ru.yasno.app.ui.components.YasnoAvatar
 import ru.yasno.app.ui.components.YasnoSnoAvatar
+import ru.yasno.app.ui.components.YasnoTopAppBar
+import ru.yasno.app.ui.components.yasnoCardShape
+import ru.yasno.app.ui.components.yasnoSurfaceCardColors
+import ru.yasno.app.ui.theme.YasnoSpacing
 
 @Composable
 fun SnoCabinetScreen(
@@ -477,26 +482,31 @@ fun SnoAuditScreen(
     val state by viewModel.uiState.collectAsState()
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("Журнал изменений") },
-                navigationIcon = {
-                    IconButton(onClick = onBackClick) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Назад")
-                    }
-                },
+            YasnoTopAppBar(
+                title = "Журнал изменений",
+                subtitle = state.sno?.name,
+                onBackClick = onBackClick,
             )
         },
     ) { padding ->
-        LazyColumn(
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .padding(padding),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            items(state.audit, key = { it.id }) { entry ->
-                AuditRow(entry)
+        if (state.audit.isEmpty()) {
+            EmptyState(
+                title = "История пока пуста",
+                message = "Здесь появятся изменения состава, настроек и контента СНО.",
+                modifier = Modifier.padding(padding),
+            )
+        } else {
+            LazyColumn(
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .padding(padding),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(YasnoSpacing.space16),
+                verticalArrangement = Arrangement.spacedBy(YasnoSpacing.space10),
+            ) {
+                items(state.audit, key = { it.id }) { entry ->
+                    AuditRow(entry)
+                }
             }
         }
     }
@@ -504,7 +514,11 @@ fun SnoAuditScreen(
 
 @Composable
 private fun AuditRow(entry: AuditEntry) {
-    Card(modifier = Modifier.fillMaxWidth()) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = yasnoCardShape(),
+        colors = yasnoSurfaceCardColors(),
+    ) {
         Column(modifier = Modifier.padding(14.dp)) {
             Text(text = entry.action, fontWeight = FontWeight.SemiBold)
             Text(text = entry.actorName.ifBlank { entry.actorUserId }, style = MaterialTheme.typography.bodySmall)
