@@ -7,21 +7,18 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.DarkMode
@@ -32,13 +29,11 @@ import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SupportAgent
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -47,8 +42,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -68,6 +61,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import kotlinx.coroutines.launch
 import ru.yasno.app.BuildConfig
 import ru.yasno.app.R
+import ru.yasno.app.ui.components.YasnoDestructiveButton
+import ru.yasno.app.ui.components.YasnoTopAppBar
 import ru.yasno.app.ui.components.yasnoCardShape
 import ru.yasno.app.ui.components.yasnoSurfaceCardColors
 import ru.yasno.app.ui.theme.YasnoRadius
@@ -160,20 +155,10 @@ fun SettingsScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.profile_settings)) },
-                navigationIcon = {
-                    IconButton(onClick = onBackClick) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.nav_back),
-                        )
-                    }
-                },
-                colors =
-                    TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.background,
-                    ),
+            YasnoTopAppBar(
+                title = stringResource(R.string.profile_settings),
+                subtitle = "Уведомления, тема и аккаунт",
+                onBackClick = onBackClick,
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -220,39 +205,45 @@ fun SettingsScreen(
                         ThemeMode.entries.forEach { mode ->
                             OutlinedButton(
                                 onClick = { viewModel.onThemeModeChange(mode) },
-                                modifier = Modifier.weight(1f),
+                                modifier =
+                                    Modifier
+                                        .weight(1f)
+                                        .height(64.dp),
                                 shape = RoundedCornerShape(50),
+                                contentPadding = PaddingValues(horizontal = YasnoSpacing.space4, vertical = YasnoSpacing.space6),
                                 colors =
                                     if (uiState.themeMode == mode) {
                                         ButtonDefaults.outlinedButtonColors(
                                             containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f),
                                         )
                                     } else {
-                                        ButtonDefaults.outlinedButtonColors()
+                                            ButtonDefaults.outlinedButtonColors()
                                     },
                             ) {
-                                Icon(
-                                    imageVector =
-                                        when (mode) {
-                                            ThemeMode.SYSTEM -> Icons.Default.Settings
-                                            ThemeMode.LIGHT -> Icons.Default.LightMode
-                                            ThemeMode.DARK -> Icons.Default.DarkMode
-                                        },
-                                    contentDescription = null,
-                                    modifier = Modifier.size(16.dp),
-                                )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(
-                                    text =
-                                        when (mode) {
-                                            ThemeMode.SYSTEM -> stringResource(R.string.settings_theme_system)
-                                            ThemeMode.LIGHT -> stringResource(R.string.settings_theme_light)
-                                            ThemeMode.DARK -> stringResource(R.string.settings_theme_dark)
-                                        },
-                                    style = MaterialTheme.typography.labelSmall,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Icon(
+                                        imageVector =
+                                            when (mode) {
+                                                ThemeMode.SYSTEM -> Icons.Default.Settings
+                                                ThemeMode.LIGHT -> Icons.Default.LightMode
+                                                ThemeMode.DARK -> Icons.Default.DarkMode
+                                            },
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                    Spacer(modifier = Modifier.height(2.dp))
+                                    Text(
+                                        text =
+                                            when (mode) {
+                                                ThemeMode.SYSTEM -> stringResource(R.string.settings_theme_system)
+                                                ThemeMode.LIGHT -> stringResource(R.string.settings_theme_light)
+                                                ThemeMode.DARK -> stringResource(R.string.settings_theme_dark)
+                                            },
+                                        style = MaterialTheme.typography.labelSmall,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Clip,
+                                    )
+                                }
                             }
                         }
                     }
@@ -308,33 +299,15 @@ fun SettingsScreen(
             }
 
             item {
-                Button(
+                YasnoDestructiveButton(
+                    text = stringResource(R.string.btn_logout),
                     onClick = viewModel::onShowLogoutDialog,
                     modifier =
                         Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = YasnoSpacing.space20)
-                            .heightIn(min = 48.dp),
-                    shape = RoundedCornerShape(50),
-                    colors =
-                        ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.error,
-                        ),
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ExitToApp,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onError,
-                    )
-                    Spacer(modifier = Modifier.width(YasnoSpacing.space8))
-                    Text(
-                        text = stringResource(R.string.btn_logout),
-                        color = MaterialTheme.colorScheme.onError,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
+                            .padding(horizontal = YasnoSpacing.space20),
+                    fullWidth = true,
+                )
                 Spacer(modifier = Modifier.height(YasnoSpacing.space24))
             }
         }

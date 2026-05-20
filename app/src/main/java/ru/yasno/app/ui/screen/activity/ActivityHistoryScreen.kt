@@ -12,18 +12,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -31,7 +25,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.SavedStateHandle
@@ -47,8 +40,11 @@ import ru.yasno.app.R
 import ru.yasno.app.domain.social.ActivityEntry
 import ru.yasno.app.domain.social.LoadActivityUseCase
 import ru.yasno.app.ui.components.ActivityTimelineRow
+import ru.yasno.app.ui.components.EmptyState
 import ru.yasno.app.ui.components.ErrorState
 import ru.yasno.app.ui.components.LoadingState
+import ru.yasno.app.ui.components.YasnoTopAppBar
+import ru.yasno.app.ui.theme.YasnoSpacing
 import javax.inject.Inject
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -62,24 +58,10 @@ fun ActivityHistoryScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = uiState.title.ifBlank { fallbackTitle },
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBackClick) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.nav_back),
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
-                windowInsets = WindowInsets(0, 0, 0, 0),
+            YasnoTopAppBar(
+                title = fallbackTitle,
+                subtitle = uiState.title.ifBlank { null },
+                onBackClick = onBackClick,
             )
         },
         containerColor = MaterialTheme.colorScheme.background,
@@ -113,15 +95,15 @@ private fun ActivityHistoryList(
 ) {
     LazyColumn(
         modifier = modifier,
-        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(horizontal = YasnoSpacing.space20, vertical = YasnoSpacing.space12),
+        verticalArrangement = Arrangement.spacedBy(YasnoSpacing.space12),
     ) {
         if (uiState.entries.isEmpty()) {
             item(key = "empty") {
-                Text(
-                    text = stringResource(R.string.activity_history_empty),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f),
+                EmptyState(
+                    title = stringResource(R.string.activity_history_empty),
+                    message = "Здесь появятся изменения, заявки и модераторские действия.",
+                    modifier = Modifier.fillParentMaxSize(),
                 )
             }
         } else {

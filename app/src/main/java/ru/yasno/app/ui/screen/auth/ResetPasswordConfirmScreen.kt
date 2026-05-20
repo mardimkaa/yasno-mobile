@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -17,22 +16,17 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -41,7 +35,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -51,9 +44,16 @@ import ru.yasno.app.R
 import ru.yasno.app.auth.ResetPasswordConfirmUiState
 import ru.yasno.app.auth.ResetPasswordConfirmViewModel
 import ru.yasno.app.auth.ResetPasswordTokenState
+import ru.yasno.app.ui.components.YasnoNoticeCard
+import ru.yasno.app.ui.components.YasnoNoticeTone
+import ru.yasno.app.ui.components.YasnoPrimaryButton
+import ru.yasno.app.ui.components.YasnoSecondaryButton
+import ru.yasno.app.ui.components.YasnoTopAppBar
+import ru.yasno.app.ui.components.yasnoFilledTextFieldColors
 import ru.yasno.app.ui.theme.YasnoError
 import ru.yasno.app.ui.theme.YasnoGreen
 import ru.yasno.app.ui.theme.YasnoRadius
+import ru.yasno.app.ui.theme.YasnoSpacing
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -67,26 +67,10 @@ fun ResetPasswordConfirmScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = stringResource(R.string.reset_password_confirm_title),
-                        style = MaterialTheme.typography.titleLarge,
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBackClick) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.nav_back),
-                        )
-                    }
-                },
-                colors =
-                    TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.background,
-                    ),
-                windowInsets = WindowInsets(0, 0, 0, 0),
+            YasnoTopAppBar(
+                title = stringResource(R.string.reset_password_confirm_title),
+                subtitle = "Ссылка действует ограниченное время",
+                onBackClick = onBackClick,
             )
         },
         containerColor = MaterialTheme.colorScheme.background,
@@ -98,7 +82,7 @@ fun ResetPasswordConfirmScreen(
                     .fillMaxSize()
                     .padding(innerPadding)
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp),
+                    .padding(horizontal = YasnoSpacing.space20),
             verticalArrangement = Arrangement.Center,
         ) {
             when {
@@ -146,14 +130,13 @@ private fun ResetPasswordErrorState(
     uiState: ResetPasswordConfirmUiState,
     onOpenLoginClick: () -> Unit,
 ) {
-    Text(
+    YasnoNoticeCard(
         text =
             when (uiState.tokenState) {
                 ResetPasswordTokenState.EXPIRED -> stringResource(R.string.reset_password_confirm_expired)
                 else -> stringResource(R.string.reset_password_confirm_invalid)
             },
-        style = MaterialTheme.typography.titleMedium,
-        color = MaterialTheme.colorScheme.error,
+        tone = YasnoNoticeTone.Error,
     )
     if (uiState.errorMessage != null) {
         Spacer(modifier = Modifier.height(12.dp))
@@ -164,36 +147,29 @@ private fun ResetPasswordErrorState(
         )
     }
     Spacer(modifier = Modifier.height(24.dp))
-    Button(
+    YasnoSecondaryButton(
+        text = stringResource(R.string.reset_password_confirm_open_login),
         onClick = onOpenLoginClick,
         modifier =
             Modifier
-                .fillMaxWidth()
-                .heightIn(min = 48.dp),
-        shape = RoundedCornerShape(50),
-    ) {
-        Text(stringResource(R.string.reset_password_confirm_open_login))
-    }
+                .fillMaxWidth(),
+    )
 }
 
 @Composable
 private fun ResetPasswordCompletedState(onOpenLoginClick: () -> Unit) {
-    Text(
+    YasnoNoticeCard(
         text = stringResource(R.string.reset_password_confirm_success),
-        style = MaterialTheme.typography.titleMedium,
-        color = MaterialTheme.colorScheme.onBackground,
+        tone = YasnoNoticeTone.Info,
     )
     Spacer(modifier = Modifier.height(24.dp))
-    Button(
+    YasnoPrimaryButton(
+        text = stringResource(R.string.reset_password_confirm_open_login),
         onClick = onOpenLoginClick,
         modifier =
             Modifier
-                .fillMaxWidth()
-                .heightIn(min = 48.dp),
-        shape = RoundedCornerShape(50),
-    ) {
-        Text(stringResource(R.string.reset_password_confirm_open_login))
-    }
+                .fillMaxWidth(),
+    )
 }
 
 @Composable
@@ -290,29 +266,15 @@ private fun ResetPasswordForm(
 
     Spacer(modifier = Modifier.height(24.dp))
 
-    Button(
+    YasnoPrimaryButton(
+        text = stringResource(R.string.reset_password_confirm_submit),
         onClick = onSubmit,
         modifier =
             Modifier
-                .fillMaxWidth()
-                .heightIn(min = 48.dp),
-        shape = RoundedCornerShape(50),
+                .fillMaxWidth(),
         enabled = !uiState.isSubmitting,
-    ) {
-        if (uiState.isSubmitting) {
-            CircularProgressIndicator(
-                modifier = Modifier.size(20.dp),
-                strokeWidth = 2.dp,
-                color = MaterialTheme.colorScheme.onPrimary,
-            )
-        } else {
-            Text(
-                text = stringResource(R.string.reset_password_confirm_submit),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-            )
-        }
-    }
+        isLoading = uiState.isSubmitting,
+    )
 }
 
 @Composable
@@ -325,7 +287,7 @@ private fun PasswordField(
     imeAction: ImeAction,
     keyboardActions: KeyboardActions,
 ) {
-    OutlinedTextField(
+    TextField(
         value = value,
         onValueChange = onValueChange,
         modifier = Modifier.fillMaxWidth(),
@@ -343,10 +305,6 @@ private fun PasswordField(
             }
         },
         shape = RoundedCornerShape(YasnoRadius.radius12),
-        colors =
-            OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = MaterialTheme.colorScheme.primary,
-                unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f),
-            ),
+        colors = yasnoFilledTextFieldColors(),
     )
 }

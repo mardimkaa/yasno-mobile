@@ -7,9 +7,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.CircularProgressIndicator
@@ -22,6 +26,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
@@ -41,6 +47,8 @@ import kotlinx.coroutines.launch
 import ru.yasno.app.R
 import ru.yasno.app.domain.social.LoadPostUseCase
 import ru.yasno.app.domain.social.PostMedia
+import ru.yasno.app.ui.theme.YasnoRadius
+import ru.yasno.app.ui.theme.YasnoSpacing
 import javax.inject.Inject
 
 @Composable
@@ -62,13 +70,19 @@ fun PostMediaViewerScreen(
                 Text(
                     text = uiState.error!!,
                     color = Color.White,
-                    modifier = Modifier.align(Alignment.Center),
+                    modifier =
+                        Modifier
+                            .align(Alignment.Center)
+                            .padding(YasnoSpacing.space24),
                 )
             uiState.media.isEmpty() ->
                 Text(
                     text = stringResource(R.string.post_media_error),
                     color = Color.White,
-                    modifier = Modifier.align(Alignment.Center),
+                    modifier =
+                        Modifier
+                            .align(Alignment.Center)
+                            .padding(YasnoSpacing.space24),
                 )
             else ->
                 MediaImage(
@@ -82,13 +96,18 @@ fun PostMediaViewerScreen(
                 Modifier
                     .fillMaxWidth()
                     .align(Alignment.TopCenter)
-                    .background(Color.Black.copy(alpha = 0.48f))
-                    .padding(horizontal = 8.dp, vertical = 6.dp),
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(Color.Black.copy(alpha = 0.72f), Color.Transparent),
+                        ),
+                    )
+                    .statusBarsPadding()
+                    .padding(horizontal = YasnoSpacing.space8, vertical = YasnoSpacing.space6),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(onClick = onBackClick) {
                 Icon(
-                    Icons.AutoMirrored.Filled.ArrowBack,
+                    Icons.Default.Close,
                     contentDescription = stringResource(R.string.nav_back),
                     tint = Color.White,
                 )
@@ -102,6 +121,7 @@ fun PostMediaViewerScreen(
                     },
                 color = Color.White,
                 style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.weight(1f),
             )
         }
 
@@ -119,6 +139,35 @@ fun PostMediaViewerScreen(
                 }
                 IconButton(onClick = viewModel::next, enabled = uiState.currentIndex < uiState.media.lastIndex) {
                     Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = Color.White)
+                }
+            }
+        }
+
+        if (uiState.media.size > 1) {
+            Row(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .align(Alignment.BottomCenter)
+                        .navigationBarsPadding()
+                        .padding(horizontal = YasnoSpacing.space16, vertical = YasnoSpacing.space24),
+                horizontalArrangement = Arrangement.spacedBy(YasnoSpacing.space4),
+            ) {
+                uiState.media.forEachIndexed { index, _ ->
+                    Box(
+                        modifier =
+                            Modifier
+                                .weight(1f)
+                                .height(3.dp)
+                                .clip(RoundedCornerShape(YasnoRadius.radius4))
+                                .background(
+                                    if (index <= uiState.currentIndex) {
+                                        Color.White
+                                    } else {
+                                        Color.White.copy(alpha = 0.32f)
+                                    },
+                                ),
+                    )
                 }
             }
         }

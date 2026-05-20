@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -12,22 +11,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.Button
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -43,6 +35,13 @@ import ru.yasno.app.domain.social.ModerationCase
 import ru.yasno.app.ui.components.EmptyState
 import ru.yasno.app.ui.components.ErrorState
 import ru.yasno.app.ui.components.LoadingState
+import ru.yasno.app.ui.components.YasnoNoticeCard
+import ru.yasno.app.ui.components.YasnoNoticeTone
+import ru.yasno.app.ui.components.YasnoPrimaryButton
+import ru.yasno.app.ui.components.YasnoSecondaryButton
+import ru.yasno.app.ui.components.YasnoTopAppBar
+import ru.yasno.app.ui.theme.YasnoRadius
+import ru.yasno.app.ui.theme.YasnoSpacing
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -65,15 +64,10 @@ fun ModerationCaseScreen(
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.moderation_case_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onBackClick) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.nav_back))
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
-                windowInsets = WindowInsets(0, 0, 0, 0),
+            YasnoTopAppBar(
+                title = stringResource(R.string.moderation_case_title),
+                subtitle = "Детальная карточка жалобы",
+                onBackClick = onBackClick,
             )
         },
         containerColor = MaterialTheme.colorScheme.background,
@@ -122,17 +116,29 @@ private fun ModerationCaseContent(
             modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+                .padding(YasnoSpacing.space16),
+        verticalArrangement = Arrangement.spacedBy(YasnoSpacing.space12),
     ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(YasnoSpacing.space8),
+        ) {
+            ModerationBadge(
+                text = moderationCase.status,
+                warning = !isResolved,
+            )
+            ModerationBadge(text = moderationCase.targetType)
+        }
+
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
+            shape = RoundedCornerShape(YasnoRadius.radius16),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         ) {
             Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.padding(YasnoSpacing.space16),
+                verticalArrangement = Arrangement.spacedBy(YasnoSpacing.space10),
             ) {
                 Text(
                     text = moderationCase.status,
@@ -150,68 +156,53 @@ private fun ModerationCaseContent(
         }
 
         conflictMessage?.let {
-            Card(
+            YasnoNoticeCard(
+                text = it,
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
-            ) {
-                Column(
-                    modifier = Modifier.padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Text(
-                        text = it,
-                        color = MaterialTheme.colorScheme.onErrorContainer,
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                    OutlinedButton(onClick = onRefresh, shape = RoundedCornerShape(50)) {
-                        Text(stringResource(R.string.conflict_refresh))
-                    }
-                }
-            }
+                tone = YasnoNoticeTone.Error,
+            )
+            YasnoSecondaryButton(
+                text = stringResource(R.string.conflict_refresh),
+                onClick = onRefresh,
+            )
         }
 
-        OutlinedButton(
+        YasnoSecondaryButton(
+            text = stringResource(R.string.moderation_case_open_target),
             onClick = { onTargetClick(moderationCase.targetType, moderationCase.targetId) },
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(50),
-        ) {
-            Text(stringResource(R.string.moderation_case_open_target))
-        }
+        )
 
         if (!isResolved) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(YasnoSpacing.space8),
             ) {
-                Button(
+                YasnoPrimaryButton(
+                    text = stringResource(R.string.moderation_case_hide),
                     onClick = onHide,
                     enabled = !isActionInProgress,
                     modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(50),
-                ) {
-                    Text(stringResource(R.string.moderation_case_hide))
-                }
-                OutlinedButton(
+                    fullWidth = false,
+                    isLoading = isActionInProgress,
+                )
+                YasnoSecondaryButton(
+                    text = stringResource(R.string.moderation_case_close_no_action),
                     onClick = onCloseNoAction,
                     enabled = !isActionInProgress,
                     modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(50),
-                ) {
-                    Text(stringResource(R.string.moderation_case_close_no_action))
-                }
+                    fullWidth = false,
+                )
             }
         }
 
         if (moderationCase.status.equals("RESOLVED_HIDDEN", ignoreCase = true)) {
-            OutlinedButton(
+            YasnoSecondaryButton(
+                text = stringResource(R.string.moderation_case_restore),
                 onClick = onRestore,
                 enabled = !isActionInProgress,
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(50),
-            ) {
-                Text(stringResource(R.string.moderation_case_restore))
-            }
+            )
         }
 
         Spacer(Modifier.height(12.dp))
@@ -233,6 +224,39 @@ private fun ModerationInfoRow(
             text = value,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurface,
+        )
+    }
+}
+
+@Composable
+private fun ModerationBadge(
+    text: String,
+    warning: Boolean = false,
+) {
+    Card(
+        shape = RoundedCornerShape(YasnoRadius.pill),
+        colors =
+            CardDefaults.cardColors(
+                containerColor =
+                    if (warning) {
+                        MaterialTheme.colorScheme.tertiaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.surfaceVariant
+                    },
+            ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelMedium,
+            color =
+                if (warning) {
+                    MaterialTheme.colorScheme.onTertiaryContainer
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+            modifier = Modifier.padding(horizontal = YasnoSpacing.space12, vertical = YasnoSpacing.space6),
+            maxLines = 1,
         )
     }
 }
