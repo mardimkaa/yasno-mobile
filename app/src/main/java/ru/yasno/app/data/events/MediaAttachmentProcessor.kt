@@ -54,8 +54,7 @@ class MediaAttachmentProcessor
             val detectedFormat = resolver.detectImageFormat(uri, sourceMimeType, extension)
 
             Timber.d(
-                "MediaAttachment: picked uri=%s displayName=%s mime=%s ext=%s format=%s sourceBytes=%s preset=%s",
-                uri,
+                "MediaAttachment: picked displayName=%s mime=%s ext=%s format=%s sourceBytes=%s preset=%s",
                 displayName,
                 sourceMimeType.ifBlank { "<unknown>" },
                 extension,
@@ -68,15 +67,13 @@ class MediaAttachmentProcessor
                 val file = File(tempDir, "$baseName.gif")
                 resolver.copyTo(uri, file)
                 Timber.d(
-                    "MediaAttachment: copied gif uri=%s file=%s bytes=%d",
-                    uri,
-                    file.absolutePath,
+                    "MediaAttachment: copied gif bytes=%d",
                     file.length(),
                 )
                 val copiedSize = file.requireReadableImageFile()
                 if (copiedSize > MAX_UPLOAD_IMAGE_BYTES) {
                     file.delete()
-                    Timber.w("MediaAttachment: gif exceeds size limit uri=%s bytes=%d", uri, copiedSize)
+                    Timber.w("MediaAttachment: gif exceeds size limit bytes=%d", copiedSize)
                     throw IllegalArgumentException(gifTooLargeMessage())
                 }
                 return ProcessedMediaFile(file, "image/gif", file.computeSha256(), null, null, copiedSize)
@@ -92,9 +89,7 @@ class MediaAttachmentProcessor
             val file = File(tempDir, "$baseName.${preset.outputMimeType.defaultImageExtension()}")
             val compressedFile = compressBitmap(processedBitmap, file, preset)
             Timber.d(
-                "MediaAttachment: compressed image uri=%s file=%s bytes=%d preset=%s",
-                uri,
-                compressedFile.absolutePath,
+                "MediaAttachment: compressed image bytes=%d preset=%s",
                 compressedFile.length(),
                 preset.name,
             )
@@ -164,8 +159,7 @@ class MediaAttachmentProcessor
 
             outputFile.delete()
             Timber.w(
-                "MediaAttachment: unable to fit image under limit file=%s width=%d height=%d",
-                outputFile.absolutePath,
+                "MediaAttachment: unable to fit image under limit width=%d height=%d",
                 lastWidth,
                 lastHeight,
             )

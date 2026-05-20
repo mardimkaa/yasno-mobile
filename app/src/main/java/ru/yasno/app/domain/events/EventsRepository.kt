@@ -1,5 +1,6 @@
 package ru.yasno.app.domain.events
 
+import android.net.Uri
 import ru.yasno.app.domain.sno.SnoMembershipRosterEntry
 
 interface EventsRepository {
@@ -41,6 +42,14 @@ interface EventsRepository {
 
     suspend fun getEventApplications(eventId: String): Result<List<EventApplication>> =
         Result.failure(UnsupportedOperationException("Event application list API is not implemented"))
+
+    suspend fun exportEventApplicationsToExcel(
+        eventId: String,
+        destinationUri: Uri,
+        status: ApplicationStatus? = null,
+        includeSensitive: Boolean = false,
+        onProgress: (Int) -> Unit = {},
+    ): Result<Unit> = Result.failure(UnsupportedOperationException("Event application export API is not implemented"))
 
     suspend fun approveEventApplication(applicationId: String): Result<EventApplication> =
         Result.failure(UnsupportedOperationException("Approve event application API is not implemented"))

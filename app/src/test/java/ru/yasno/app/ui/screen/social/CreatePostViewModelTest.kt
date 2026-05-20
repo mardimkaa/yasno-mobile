@@ -62,6 +62,7 @@ class CreatePostViewModelTest {
 
             viewModel.onMediaSelected(listOf("content://image-1"))
             advanceUntilIdle()
+            assertThat(repository.uploadedUris).isEmpty()
 
             viewModel.events.test {
                 viewModel.onPublish()
@@ -69,7 +70,7 @@ class CreatePostViewModelTest {
 
                 assertThat(awaitItem()).isEqualTo(CreatePostNavEvent.Created("post-1"))
                 assertThat(repository.uploadedUris).containsExactly("file:///cache/post_drafts/image-1.jpg")
-                assertThat(repository.personalInputs.single().mediaUrls).containsExactly("/uploads/images/image-1.jpg")
+                assertThat(repository.personalInputs.single().media.map { it.url }).containsExactly("/uploads/images/image-1.jpg")
                 cancelAndIgnoreRemainingEvents()
             }
         }
@@ -128,12 +129,14 @@ class CreatePostViewModelTest {
             advanceUntilIdle()
 
             assertThat(viewModel.uiState.value.media.single().localUri).isEqualTo("file:///cache/post_drafts/image-1.jpg")
-            assertThat(viewModel.uiState.value.media.single().error?.raw).isEqualTo("upload failed")
+            assertThat(viewModel.uiState.value.media.single().error).isNull()
+            assertThat(repository.uploadedUris).isEmpty()
 
             viewModel.onPublish()
             advanceUntilIdle()
 
             assertThat(viewModel.uiState.value.error?.resId).isEqualTo(R.string.create_post_error_media_failed_action)
+            assertThat(viewModel.uiState.value.media.single().error?.raw).isEqualTo("upload failed")
             assertThat(repository.personalInputs).isEmpty()
         }
 

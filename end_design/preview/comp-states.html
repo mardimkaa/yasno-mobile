@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><title>Empty / error / loading</title>
+<link rel="stylesheet" href="_base.css">
+<style>
+  .grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+  .state {
+    background: var(--surface-1); border-radius: 16px; border: 1px solid var(--outline-soft);
+    padding: 24px 16px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; min-height: 240px;
+  }
+  .glyph {
+    width: 64px; height: 64px; border-radius: 20px; background: var(--surface-2);
+    display: flex; align-items: center; justify-content: center; margin-bottom: 4px;
+  }
+  .glyph .ms { font-family: 'Material Symbols Rounded'; font-size: 32px; color: var(--on-surface-var); }
+  .ttl { font: 600 16px/22px var(--font-sans); }
+  .sub { font: var(--t-body-s); color: var(--on-surface-var); max-width: 180px; }
+  .btn { margin-top: 6px; display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border-radius: 999px; background: var(--primary); color: var(--on-primary); font: 500 13px/1 var(--font-sans); border: none; }
+  .skel { width:100%; height: 12px; border-radius: 6px; }
+  .skel-stack { display:flex; flex-direction:column; gap: 10px; width: 100%; }
+</style></head>
+<body>
+<div class="card-root" data-theme="dark">
+  <div class="grid">
+    <div class="state">
+      <div class="glyph"><span class="ms">inbox</span></div>
+      <div class="ttl">Пока пусто</div>
+      <div class="sub">Здесь появятся ваши заявки и регистрации</div>
+      <button class="btn">К событиям</button>
+    </div>
+    <div class="state">
+      <div class="glyph" style="background:#4A1815;"><span class="ms" style="color:#FF7B73;">cloud_off</span></div>
+      <div class="ttl">Нет соединения</div>
+      <div class="sub">Проверьте интернет и попробуйте ещё раз</div>
+      <button class="btn">Повторить</button>
+    </div>
+    <div class="state">
+      <div class="skel-stack" style="padding-top:12px;">
+        <div class="skel skeleton" style="width:60%;"></div>
+        <div class="skel skeleton" style="height: 90px; border-radius:14px;"></div>
+        <div class="skel skeleton" style="width:80%;"></div>
+        <div class="skel skeleton" style="width:50%;"></div>
+      </div>
+      <div class="sub" style="margin-top:auto;">Skeleton · 1.4s linear</div>
+    </div>
+  </div>
+</div>
+</body></html>

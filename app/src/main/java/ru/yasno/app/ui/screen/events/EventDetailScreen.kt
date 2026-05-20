@@ -3,6 +3,8 @@ package ru.yasno.app.ui.screen.events
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -32,6 +34,7 @@ import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Directions
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.KeyboardArrowDown
@@ -69,8 +72,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -120,15 +121,19 @@ import ru.yasno.app.ui.components.ErrorState
 import ru.yasno.app.ui.components.EventStatusBadge
 import ru.yasno.app.ui.components.LoadingState
 import ru.yasno.app.ui.components.UniversityDropdown
+import ru.yasno.app.ui.components.YasnoAvatar
+import ru.yasno.app.ui.components.YasnoSnoAvatar
+import ru.yasno.app.ui.components.YasnoTopAppBar
 import ru.yasno.app.ui.components.eventCategoryLabel
 import ru.yasno.app.ui.components.eventStatusLabel
 import ru.yasno.app.ui.theme.YasnoConferenceEnd
 import ru.yasno.app.ui.theme.YasnoDanger
 import ru.yasno.app.ui.theme.YasnoGreen
 import ru.yasno.app.ui.theme.YasnoInfo
-import ru.yasno.app.ui.theme.YasnoPurple
 import ru.yasno.app.ui.theme.YasnoWarning
 import timber.log.Timber
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
 
 @Composable
 fun EventDetailScreen(
@@ -144,12 +149,20 @@ fun EventDetailScreen(
     val uiState by viewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
     var showDeleteDialog by remember { mutableStateOf(false) }
+    val exportDocumentLauncher =
+        rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.CreateDocument(EXCEL_MIME_TYPE),
+        ) { uri ->
+            uri?.let(viewModel::onExportApplications)
+        }
 
     LaunchedEffect(Unit) {
         viewModel.effects.collect { effect ->
             when (effect) {
                 is EventDetailUiEffect.ShowMessage -> snackbarHostState.showSnackbar(effect.message)
                 is EventDetailUiEffect.CloseWithMessage -> onDeleted(effect.message)
+                EventDetailUiEffect.ExportApplicationsSuccess -> snackbarHostState.showSnackbar("Файл Excel сохранён")
+                is EventDetailUiEffect.ExportApplicationsFailure -> snackbarHostState.showSnackbar(effect.message)
             }
         }
     }
@@ -262,6 +275,8 @@ fun EventDetailScreen(
                 isApplicationsLoading = uiState.isApplicationsLoading,
                 applicationsError = uiState.applicationsError,
                 applicationActionId = uiState.applicationActionId,
+                isExportingApplications = uiState.isExportingApplications,
+                exportedApplicationsCount = uiState.exportedApplicationsCount,
                 hasReminder = uiState.hasReminder,
                 canEditEvent = uiState.canEditEvent,
                 canDeleteEvent = uiState.canDeleteEvent,
@@ -286,6 +301,9 @@ fun EventDetailScreen(
                     }
                 },
                 onRetryApplications = viewModel::loadApplications,
+                onExportApplicationsClick = {
+                    exportDocumentLauncher.launch(defaultApplicationsExportFileName(uiState.event!!.id))
+                },
                 onApproveApplication = viewModel::onApproveApplication,
                 onRejectApplication = viewModel::onRejectApplication,
                 onToggleReminder = viewModel::onToggleReminder,
@@ -466,6 +484,8 @@ internal fun EventDetailContent(
     isApplicationsLoading: Boolean = false,
     applicationsError: String? = null,
     applicationActionId: String? = null,
+    isExportingApplications: Boolean = false,
+    exportedApplicationsCount: Int = 0,
     hasReminder: Boolean = false,
     canEditEvent: Boolean = false,
     canDeleteEvent: Boolean = false,
@@ -482,6 +502,7 @@ internal fun EventDetailContent(
     onEditClick: ((String) -> Unit)? = null,
     onRegisterClick: () -> Unit = {},
     onRetryApplications: () -> Unit = {},
+    onExportApplicationsClick: () -> Unit = {},
     onApproveApplication: (EventApplication) -> Unit = {},
     onRejectApplication: (EventApplication) -> Unit = {},
     onToggleReminder: () -> Unit = {},
@@ -624,23 +645,10 @@ internal fun EventDetailContent(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = event.title,
-                        style = MaterialTheme.typography.titleMedium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBackClick) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.nav_back),
-                        )
-                    }
-                },
+            YasnoTopAppBar(
+                title = event.title,
+                subtitle = event.snoName.ifBlank { eventCategoryLabel(event.category) },
+                onBackClick = onBackClick,
                 actions = {
                     if (canEditEvent) {
                         IconButton(onClick = { onEditClick?.invoke(event.id) }) {
@@ -675,11 +683,6 @@ internal fun EventDetailContent(
                         )
                     }
                 },
-                colors =
-                    TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.background,
-                    ),
-                windowInsets = WindowInsets(0, 0, 0, 0),
             )
         },
         bottomBar = {
@@ -739,7 +742,7 @@ internal fun EventDetailContent(
                                     Brush.linearGradient(
                                         colors =
                                             listOf(
-                                                YasnoPurple.copy(alpha = 0.85f),
+                                                YasnoInfo.copy(alpha = 0.85f),
                                                 YasnoConferenceEnd.copy(alpha = 0.85f),
                                             ),
                                     ),
@@ -1102,7 +1105,7 @@ internal fun EventDetailContent(
                         modifier =
                             Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(10.dp))
+                                .clip(RoundedCornerShape(12.dp))
                                 .clickable(
                                     enabled = event.snoId.isNotBlank(),
                                     role = Role.Button,
@@ -1110,21 +1113,11 @@ internal fun EventDetailContent(
                                 .padding(4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Box(
-                            modifier =
-                                Modifier
-                                    .size(44.dp)
-                                    .clip(CircleShape)
-                                    .background(YasnoPurple.copy(alpha = 0.15f)),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                text = event.snoName.take(1),
-                                style = MaterialTheme.typography.titleMedium,
-                                color = YasnoPurple,
-                                fontWeight = FontWeight.Bold,
-                            )
-                        }
+                        YasnoSnoAvatar(
+                            seed = event.snoName,
+                            avatarUrl = null,
+                            size = 44.dp,
+                        )
                         Spacer(Modifier.width(12.dp))
                         Column {
                             Text(
@@ -1249,7 +1242,10 @@ internal fun EventDetailContent(
                     isLoading = isApplicationsLoading,
                     error = applicationsError,
                     actionApplicationId = applicationActionId,
+                    isExporting = isExportingApplications,
+                    exportedCount = exportedApplicationsCount,
                     onRetry = onRetryApplications,
+                    onExport = onExportApplicationsClick,
                     onApprove = onApproveApplication,
                     onReject = onRejectApplication,
                 )
@@ -1318,7 +1314,7 @@ internal fun EventDetailContent(
                                     .clip(CircleShape)
                                     .background(
                                         listOf(
-                                            YasnoPurple,
+                                            YasnoInfo,
                                             YasnoGreen,
                                             YasnoWarning,
                                             YasnoInfo,
@@ -1458,11 +1454,17 @@ private fun InviteResponsibleDialog(
                                     modifier =
                                         Modifier
                                             .fillMaxWidth()
-                                            .clip(RoundedCornerShape(10.dp))
+                                            .clip(RoundedCornerShape(12.dp))
                                             .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
                                             .padding(10.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
+                                    YasnoAvatar(
+                                        seed = candidate.displayName,
+                                        avatarUrl = candidate.avatarUrl,
+                                        size = 36.dp,
+                                    )
+                                    Spacer(modifier = Modifier.width(10.dp))
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
                                             text = candidate.displayName,
@@ -1548,26 +1550,16 @@ private fun ResponsibleSection(
                     modifier =
                         Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(10.dp))
+                            .clip(RoundedCornerShape(12.dp))
                             .clickable(role = Role.Button) { onResponsibleClick(responsible.userId) }
                             .padding(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Box(
-                        modifier =
-                            Modifier
-                                .size(38.dp)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = responsible.displayName.firstOrNull()?.toString().orEmpty(),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.Bold,
-                        )
-                    }
+                    YasnoAvatar(
+                        seed = responsible.displayName,
+                        avatarUrl = responsible.profileImageUrl,
+                        size = 38.dp,
+                    )
                     Spacer(modifier = Modifier.width(10.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
@@ -1632,7 +1624,7 @@ private fun ConflictNotice(
             )
             OutlinedButton(
                 onClick = onRefresh,
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(50),
             ) {
                 Text(stringResource(R.string.conflict_refresh))
             }
@@ -1646,7 +1638,10 @@ private fun EventApplicationsSection(
     isLoading: Boolean,
     error: String?,
     actionApplicationId: String?,
+    isExporting: Boolean,
+    exportedCount: Int,
     onRetry: () -> Unit,
+    onExport: () -> Unit,
     onApprove: (EventApplication) -> Unit,
     onReject: (EventApplication) -> Unit,
 ) {
@@ -1667,6 +1662,27 @@ private fun EventApplicationsSection(
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        }
+        Spacer(modifier = Modifier.height(8.dp))
+        OutlinedButton(
+            onClick = onExport,
+            enabled = !isExporting,
+            shape = RoundedCornerShape(50),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            if (isExporting) {
+                CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text("Загружено заявок: $exportedCount")
+            } else {
+                Icon(
+                    imageVector = Icons.Default.FileDownload,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text("Выгрузить заявки в Excel")
+            }
         }
         Spacer(modifier = Modifier.height(8.dp))
         Card(
@@ -1696,7 +1712,7 @@ private fun EventApplicationsSection(
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.error,
                         )
-                        OutlinedButton(onClick = onRetry, shape = RoundedCornerShape(10.dp)) {
+                        OutlinedButton(onClick = onRetry, shape = RoundedCornerShape(50)) {
                             Text(stringResource(R.string.btn_retry))
                         }
                     }
@@ -1744,7 +1760,7 @@ private fun EventApplicationRow(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(10.dp))
+                .clip(RoundedCornerShape(12.dp))
                 .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f))
                 .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -1754,6 +1770,11 @@ private fun EventApplicationRow(
             verticalAlignment = Alignment.Top,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
+            YasnoAvatar(
+                seed = application.userName,
+                avatarUrl = application.profileImageUrl,
+                size = 34.dp,
+            )
             Text(
                 text = application.userName,
                 style = MaterialTheme.typography.bodyMedium,
@@ -1825,7 +1846,7 @@ private fun EventApplicationRow(
                 onClick = onApprove,
                 enabled = approveEnabled,
                 modifier = Modifier.weight(1f),
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(50),
                 colors =
                     ButtonDefaults.buttonColors(
                         containerColor = YasnoGreen,
@@ -1842,7 +1863,7 @@ private fun EventApplicationRow(
                 onClick = onReject,
                 enabled = rejectEnabled,
                 modifier = Modifier.weight(1f),
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(50),
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.error),
                 colors =
                     ButtonDefaults.outlinedButtonColors(
@@ -1997,7 +2018,7 @@ private fun ModerationActionButton(
     OutlinedButton(
         onClick = onClick,
         enabled = !isLoading,
-        shape = RoundedCornerShape(10.dp),
+        shape = RoundedCornerShape(50),
         modifier = Modifier.heightIn(min = 40.dp),
     ) {
         if (isLoading) {
@@ -2098,7 +2119,7 @@ private fun BottomRegistrationBar(
                 Modifier
                     .fillMaxWidth()
                     .heightIn(min = 52.dp),
-            shape = RoundedCornerShape(12.dp),
+            shape = RoundedCornerShape(50),
             colors =
                 ButtonDefaults.buttonColors(
                     containerColor = buttonColor,
@@ -2201,6 +2222,11 @@ private fun RegistrationStatus.label(): String =
         RegistrationStatus.UNKNOWN -> "Неизвестно"
     }
 
+private fun defaultApplicationsExportFileName(eventId: String): String {
+    val timestamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmm"))
+    return "yasno_event_${eventId}_applications_$timestamp.xlsx"
+}
+
 private fun ApprovalStatus.label(): String =
     when (this) {
         ApprovalStatus.PENDING -> "На модерации"
@@ -2239,3 +2265,5 @@ private fun ContactRow(
         )
     }
 }
+
+private const val EXCEL_MIME_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"

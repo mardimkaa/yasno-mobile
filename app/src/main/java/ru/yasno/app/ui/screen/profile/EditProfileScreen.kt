@@ -11,25 +11,18 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Save
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -43,7 +36,15 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import ru.yasno.app.R
+import ru.yasno.app.ui.components.YasnoNoticeCard
+import ru.yasno.app.ui.components.YasnoNoticeTone
+import ru.yasno.app.ui.components.YasnoPrimaryButton
+import ru.yasno.app.ui.components.YasnoSecondaryButton
 import ru.yasno.app.ui.components.YasnoAvatar
+import ru.yasno.app.ui.components.YasnoTopAppBar
+import ru.yasno.app.ui.components.yasnoFilledTextFieldColors
+import ru.yasno.app.ui.theme.YasnoRadius
+import ru.yasno.app.ui.theme.YasnoSpacing
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -75,20 +76,10 @@ fun EditProfileScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.profile_edit)) },
-                navigationIcon = {
-                    IconButton(onClick = onBackClick) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.nav_back),
-                        )
-                    }
-                },
-                colors =
-                    TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.background,
-                    ),
+            YasnoTopAppBar(
+                title = stringResource(R.string.profile_edit),
+                subtitle = "Аватар и описание профиля",
+                onBackClick = onBackClick,
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -99,8 +90,8 @@ fun EditProfileScreen(
                 Modifier
                     .fillMaxSize()
                     .padding(innerPadding)
-                    .padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+                    .padding(YasnoSpacing.space20),
+            verticalArrangement = Arrangement.spacedBy(YasnoSpacing.space16),
         ) {
             val user = uiState.user
             Row(
@@ -126,24 +117,17 @@ fun EditProfileScreen(
                         color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.58f),
                     )
                     Spacer(modifier = Modifier.height(8.dp))
-                    Button(
+                    YasnoSecondaryButton(
+                        text = "Обновить аватар",
                         onClick = launchAvatarPicker,
                         enabled = !uiState.isUploadingAvatar && !uiState.isSaving,
-                    ) {
-                        if (uiState.isUploadingAvatar) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.height(18.dp),
-                                strokeWidth = 2.dp,
-                                color = MaterialTheme.colorScheme.onPrimary,
-                            )
-                        } else {
-                            Text("Обновить аватар")
-                        }
-                    }
+                        isLoading = uiState.isUploadingAvatar,
+                        fullWidth = false,
+                    )
                 }
             }
 
-            OutlinedTextField(
+            TextField(
                 value = uiState.about,
                 onValueChange = viewModel::onAboutChange,
                 modifier = Modifier.fillMaxWidth(),
@@ -155,37 +139,29 @@ fun EditProfileScreen(
                     Text("${uiState.about.length}/500")
                 },
                 isError = uiState.error != null,
+                shape = RoundedCornerShape(YasnoRadius.radius12),
+                colors = yasnoFilledTextFieldColors(),
             )
 
             if (uiState.error != null) {
-                Text(
+                YasnoNoticeCard(
                     text = uiState.error.orEmpty(),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.error,
+                    tone = YasnoNoticeTone.Error,
                 )
             }
 
             Spacer(modifier = Modifier.weight(1f))
 
-            Button(
+            YasnoPrimaryButton(
+                text = stringResource(R.string.profile_save),
                 onClick = viewModel::onSaveProfile,
                 enabled = !uiState.isSaving,
                 modifier =
                     Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 48.dp),
-            ) {
-                if (uiState.isSaving) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.height(20.dp),
-                        strokeWidth = 2.dp,
-                        color = MaterialTheme.colorScheme.onPrimary,
-                    )
-                } else {
-                    Icon(imageVector = Icons.Default.Save, contentDescription = null)
-                    Text(stringResource(R.string.profile_save))
-                }
-            }
+                        .fillMaxWidth(),
+                isLoading = uiState.isSaving,
+                leadingIcon = Icons.Default.Save,
+            )
         }
     }
 }

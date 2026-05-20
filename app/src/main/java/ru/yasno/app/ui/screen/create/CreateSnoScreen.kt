@@ -23,10 +23,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Image
-import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -37,15 +35,12 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -64,7 +59,15 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import coil.compose.AsyncImage
 import ru.yasno.app.R
 import ru.yasno.app.domain.university.University
+import ru.yasno.app.ui.components.YasnoNoticeCard
+import ru.yasno.app.ui.components.YasnoNoticeTone
+import ru.yasno.app.ui.components.YasnoPrimaryButton
+import ru.yasno.app.ui.components.YasnoSecondaryButton
+import ru.yasno.app.ui.components.YasnoTopAppBar
 import ru.yasno.app.ui.components.rememberBringIntoViewOnFocusModifier
+import ru.yasno.app.ui.components.yasnoFilledTextFieldColors
+import ru.yasno.app.ui.theme.YasnoRadius
+import ru.yasno.app.ui.theme.YasnoSpacing
 import timber.log.Timber
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -95,15 +98,10 @@ fun CreateSnoScreen(
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.create_sno_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onBackClick) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.nav_back))
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
-                windowInsets = WindowInsets(0, 0, 0, 0),
+            YasnoTopAppBar(
+                title = stringResource(R.string.create_sno_title),
+                subtitle = "Название, вуз, описание и аватар",
+                onBackClick = onBackClick,
             )
         },
         containerColor = MaterialTheme.colorScheme.background,
@@ -134,35 +132,11 @@ fun CreateSnoScreen(
 
             // Duplicate warning
             if (uiState.duplicateExists) {
-                Card(
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 4.dp),
-                    shape = RoundedCornerShape(10.dp),
-                    colors =
-                        CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.3f),
-                        ),
-                ) {
-                    Row(
-                        modifier = Modifier.padding(12.dp),
-                        verticalAlignment = Alignment.Top,
-                    ) {
-                        Icon(
-                            Icons.Default.Warning,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = stringResource(R.string.create_sno_duplicate_warning),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.error,
-                        )
-                    }
-                }
+                YasnoNoticeCard(
+                    text = stringResource(R.string.create_sno_duplicate_warning),
+                    tone = YasnoNoticeTone.Warning,
+                    modifier = Modifier.padding(vertical = YasnoSpacing.space4),
+                )
             }
 
             UniversitySelector(
@@ -176,33 +150,29 @@ fun CreateSnoScreen(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            OutlinedButton(
-                onClick = {
-                    imagePickerLauncher.launch(
-                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
-                    )
-                },
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp),
-                enabled = !uiState.isUploadingAvatar,
-            ) {
-                Icon(Icons.Default.Image, null, modifier = Modifier.size(20.dp))
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
+            YasnoSecondaryButton(
+                text =
                     if (uiState.avatarLocalUri.isBlank() && uiState.avatarUrl.isBlank()) {
                         stringResource(R.string.create_sno_add_avatar)
                     } else {
                         stringResource(R.string.create_sno_replace_avatar)
                     },
-                )
-            }
+                onClick = {
+                    imagePickerLauncher.launch(
+                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+                    )
+                },
+                enabled = !uiState.isUploadingAvatar,
+                isLoading = uiState.isUploadingAvatar,
+                leadingIcon = Icons.Default.Image,
+            )
 
             if (uiState.avatarLocalUri.isNotBlank() || uiState.avatarUrl.isNotBlank()) {
                 Spacer(modifier = Modifier.height(12.dp))
                 SnoAvatarPreview(
                     imageUri = uiState.avatarLocalUri.ifBlank { uiState.avatarUrl },
                     isUploading = uiState.isUploadingAvatar,
-                    uploaded = uiState.avatarUrl.isNotBlank(),
+                    uploaded = uiState.avatarUrl.isNotBlank() || uiState.avatarLocalUri.isNotBlank(),
                     onRemoveClick = viewModel::onAvatarCleared,
                 )
             }
@@ -240,30 +210,21 @@ fun CreateSnoScreen(
             // General error
             if (uiState.error != null) {
                 Spacer(modifier = Modifier.height(8.dp))
-                Text(uiState.error!!, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                YasnoNoticeCard(
+                    text = uiState.error!!,
+                    tone = YasnoNoticeTone.Error,
+                )
             }
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            Button(
+            YasnoPrimaryButton(
+                text = stringResource(R.string.create_sno_submit),
                 onClick = viewModel::onCreate,
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 48.dp),
-                shape = RoundedCornerShape(12.dp),
                 enabled = !uiState.isCreating && !uiState.duplicateExists && !uiState.isUploadingAvatar,
-            ) {
-                if (uiState.isCreating) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(20.dp),
-                        strokeWidth = 2.dp,
-                        color = MaterialTheme.colorScheme.onPrimary,
-                    )
-                } else {
-                    Text(stringResource(R.string.create_sno_submit), fontWeight = FontWeight.SemiBold)
-                }
-            }
+                isLoading = uiState.isCreating,
+                leadingIcon = Icons.Default.Add,
+            )
 
             Spacer(modifier = Modifier.height(24.dp))
         }
@@ -294,7 +255,7 @@ private fun UniversitySelector(
         )
         Spacer(modifier = Modifier.height(8.dp))
 
-        OutlinedTextField(
+        TextField(
             value = uiState.universitySearchQuery,
             onValueChange = onSearchQueryChange,
             modifier =
@@ -308,12 +269,8 @@ private fun UniversitySelector(
                     capitalization = KeyboardCapitalization.Words,
                     imeAction = ImeAction.Next,
                 ),
-            shape = RoundedCornerShape(12.dp),
-            colors =
-                OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = MaterialTheme.colorScheme.primary,
-                    unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f),
-                ),
+            shape = RoundedCornerShape(YasnoRadius.radius16),
+            colors = yasnoFilledTextFieldColors(),
         )
 
         if (uiState.isLoadingUniversities) {
@@ -337,7 +294,7 @@ private fun UniversitySelector(
                     Modifier
                         .fillMaxWidth()
                         .padding(top = 10.dp),
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(16.dp),
                 colors =
                     CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.3f),
@@ -350,13 +307,11 @@ private fun UniversitySelector(
                         color = MaterialTheme.colorScheme.error,
                     )
                     Spacer(modifier = Modifier.height(8.dp))
-                    Button(
+                    YasnoSecondaryButton(
+                        text = stringResource(R.string.create_sno_university_retry),
                         onClick = onRetry,
                         enabled = !uiState.isLoadingUniversities,
-                        shape = RoundedCornerShape(10.dp),
-                    ) {
-                        Text(stringResource(R.string.create_sno_university_retry))
-                    }
+                    )
                 }
             }
         }
@@ -375,7 +330,7 @@ private fun UniversitySelector(
                 Modifier
                     .fillMaxWidth()
                     .padding(top = 8.dp),
-            shape = RoundedCornerShape(12.dp),
+            shape = RoundedCornerShape(50),
             border =
                 BorderStroke(
                     1.dp,
@@ -440,7 +395,7 @@ private fun UniversityOptionButton(
             Modifier
                 .fillMaxWidth()
                 .padding(top = 8.dp),
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(50),
         border =
             BorderStroke(
                 1.dp,
@@ -544,7 +499,7 @@ private fun SnoFormField(
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
 ) {
     Column(modifier = Modifier.padding(vertical = 6.dp)) {
-        OutlinedTextField(
+        TextField(
             value = value,
             onValueChange = onValueChange,
             modifier =
@@ -562,12 +517,8 @@ private fun SnoFormField(
             maxLines = maxLines,
             isError = errorText != null,
             keyboardOptions = keyboardOptions,
-            shape = RoundedCornerShape(12.dp),
-            colors =
-                OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = MaterialTheme.colorScheme.primary,
-                    unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f),
-                ),
+            shape = RoundedCornerShape(YasnoRadius.radius16),
+            colors = yasnoFilledTextFieldColors(),
         )
         if (errorText != null) {
             Text(

@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -17,24 +16,18 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -45,7 +38,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -53,8 +45,15 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import ru.yasno.app.R
 import ru.yasno.app.ui.components.rememberBringIntoViewOnFocusModifier
+import ru.yasno.app.ui.components.YasnoNoticeCard
+import ru.yasno.app.ui.components.YasnoNoticeTone
+import ru.yasno.app.ui.components.YasnoPrimaryButton
+import ru.yasno.app.ui.components.YasnoTopAppBar
+import ru.yasno.app.ui.components.yasnoFilledTextFieldColors
 import ru.yasno.app.ui.theme.YasnoError
 import ru.yasno.app.ui.theme.YasnoGreen
+import ru.yasno.app.ui.theme.YasnoRadius
+import ru.yasno.app.ui.theme.YasnoSpacing
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -85,26 +84,10 @@ fun ChangePasswordScreen(
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = stringResource(R.string.change_password_title),
-                        style = MaterialTheme.typography.titleLarge,
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBackClick) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.nav_back),
-                        )
-                    }
-                },
-                colors =
-                    TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.background,
-                    ),
-                windowInsets = WindowInsets(0, 0, 0, 0),
+            YasnoTopAppBar(
+                title = stringResource(R.string.change_password_title),
+                subtitle = "Минимум 8 символов, цифра и буква",
+                onBackClick = onBackClick,
             )
         },
         containerColor = MaterialTheme.colorScheme.background,
@@ -117,11 +100,18 @@ fun ChangePasswordScreen(
                     .padding(innerPadding)
                     .imePadding()
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp),
+                    .padding(horizontal = YasnoSpacing.space20),
         ) {
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(YasnoSpacing.space16))
 
-            // Current password
+            Text(
+                text = "Введите текущий пароль и новый — он должен отличаться от прошлого.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+
+            Spacer(modifier = Modifier.height(YasnoSpacing.space16))
+
             PasswordField(
                 label = stringResource(R.string.change_password_current),
                 value = uiState.currentPassword,
@@ -135,9 +125,8 @@ fun ChangePasswordScreen(
                     ),
             )
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(YasnoSpacing.space16))
 
-            // New password
             PasswordField(
                 label = stringResource(R.string.change_password_new),
                 value = uiState.newPassword,
@@ -153,7 +142,7 @@ fun ChangePasswordScreen(
 
             // Strength indicator
             if (uiState.newPassword.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(YasnoSpacing.space8))
 
                 val strengthColor by animateColorAsState(
                     targetValue =
@@ -182,7 +171,7 @@ fun ChangePasswordScreen(
                     color = strengthColor,
                     trackColor = MaterialTheme.colorScheme.surfaceVariant,
                 )
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(YasnoSpacing.space4))
                 Text(
                     text = strengthLabel,
                     style = MaterialTheme.typography.labelSmall,
@@ -190,9 +179,8 @@ fun ChangePasswordScreen(
                 )
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(YasnoSpacing.space16))
 
-            // Confirm password
             PasswordField(
                 label = stringResource(R.string.change_password_confirm),
                 value = uiState.confirmPassword,
@@ -209,44 +197,27 @@ fun ChangePasswordScreen(
                     ),
             )
 
-            // Error
             if (uiState.error != null) {
-                Spacer(modifier = Modifier.height(12.dp))
-                Text(
+                Spacer(modifier = Modifier.height(YasnoSpacing.space12))
+                YasnoNoticeCard(
                     text = uiState.error!!,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
+                    tone = YasnoNoticeTone.Error,
                 )
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(YasnoSpacing.space24))
 
-            // Submit button
-            Button(
+            YasnoPrimaryButton(
+                text = stringResource(R.string.change_password_submit),
                 onClick = viewModel::onSubmit,
                 modifier =
                     Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 48.dp),
-                shape = RoundedCornerShape(12.dp),
+                        .fillMaxWidth(),
                 enabled = !uiState.isLoading,
-            ) {
-                if (uiState.isLoading) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(20.dp),
-                        strokeWidth = 2.dp,
-                        color = MaterialTheme.colorScheme.onPrimary,
-                    )
-                } else {
-                    Text(
-                        text = stringResource(R.string.change_password_submit),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                }
-            }
+                isLoading = uiState.isLoading,
+            )
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(YasnoSpacing.space24))
         }
     }
 }
@@ -261,7 +232,7 @@ private fun PasswordField(
     imeAction: ImeAction = ImeAction.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
 ) {
-    OutlinedTextField(
+    TextField(
         value = value,
         onValueChange = onValueChange,
         modifier =
@@ -281,11 +252,7 @@ private fun PasswordField(
                 )
             }
         },
-        shape = RoundedCornerShape(12.dp),
-        colors =
-            OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = MaterialTheme.colorScheme.primary,
-                unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f),
-            ),
+        shape = RoundedCornerShape(YasnoRadius.radius12),
+        colors = yasnoFilledTextFieldColors(),
     )
 }

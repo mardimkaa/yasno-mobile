@@ -3,7 +3,11 @@ package ru.yasno.app.core.navigation
 import android.content.Intent
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.Groups
@@ -32,9 +36,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import androidx.core.util.Consumer
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavDestination
@@ -222,7 +230,16 @@ fun YasnoNavHost(
         bottomBar = {
             if (showNav && !useRail) {
                 NavigationBar(
-                    containerColor = MaterialTheme.colorScheme.surface,
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .navigationBarsPadding()
+                            .padding(horizontal = 8.dp, vertical = 8.dp)
+                            .shadow(8.dp, RoundedCornerShape(24.dp), clip = false)
+                            .clip(RoundedCornerShape(24.dp))
+                            .height(64.dp),
+                    containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                    tonalElevation = 0.dp,
                 ) {
                     navItems.forEach { item ->
                         val selected = isNavItemSelected(currentDestination, item)
@@ -255,7 +272,14 @@ fun YasnoNavHost(
                                     )
                                 }
                             },
-                            label = { Text(stringResource(item.labelResId)) },
+                            label = {
+                                Text(
+                                    text = stringResource(item.labelResId),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            },
                             selected = selected,
                             onClick = {
                                 val targetRoute =
@@ -273,9 +297,11 @@ fun YasnoNavHost(
                             },
                             colors =
                                 NavigationBarItemDefaults.colors(
-                                    selectedIconColor = MaterialTheme.colorScheme.primary,
-                                    selectedTextColor = MaterialTheme.colorScheme.primary,
-                                    indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+                                    selectedIconColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                                    selectedTextColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    indicatorColor = MaterialTheme.colorScheme.secondaryContainer,
                                 ),
                         )
                     }
@@ -287,7 +313,8 @@ fun YasnoNavHost(
             if (useRail) {
                 NavigationRail(
                     modifier = Modifier.fillMaxHeight(),
-                    containerColor = MaterialTheme.colorScheme.surface,
+                    containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSurface,
                 ) {
                     navItems.forEach { item ->
                         val selected = isNavItemSelected(currentDestination, item)
@@ -338,9 +365,11 @@ fun YasnoNavHost(
                             },
                             colors =
                                 NavigationRailItemDefaults.colors(
-                                    selectedIconColor = MaterialTheme.colorScheme.primary,
-                                    selectedTextColor = MaterialTheme.colorScheme.primary,
-                                    indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+                                    selectedIconColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                                    selectedTextColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    indicatorColor = MaterialTheme.colorScheme.secondaryContainer,
                                 ),
                         )
                     }

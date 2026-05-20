@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><title>Cards & event card</title>
+<link rel="stylesheet" href="_base.css">
+<style>
+  .stack { display:flex; flex-direction:column; gap: 14px; }
+  .card {
+    background: var(--surface-1); border-radius: 16px; border: 1px solid var(--outline-soft);
+    padding: 14px; display: flex; gap: 12px;
+  }
+  .glyph {
+    width: 56px; height: 56px; border-radius: 16px; flex: none;
+    background: linear-gradient(135deg,#00B894 0%,#00D4A5 100%);
+    display: flex; align-items: center; justify-content: center; color: #fff;
+    box-shadow: 0 6px 14px rgba(0,184,148,.35);
+  }
+  .glyph .ms { font-family: 'Material Symbols Rounded'; font-size: 28px; }
+  .meta { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1; }
+  .ttl { font: 600 16px/22px var(--font-sans); letter-spacing: -.01em; }
+  .sub { font: var(--t-body-s); color: var(--on-surface-var); }
+  .row { display: flex; gap: 10px; align-items: center; }
+  .badge { display: inline-flex; align-items:center; gap: 4px; height: 22px; padding: 0 8px; border-radius: 999px; font: 600 11px/14px var(--font-sans); background: var(--surface-2); color: var(--on-surface-var); }
+  .badge.success { background: #103E26; color: #B6F3CC; }
+  .post-card {
+    background: var(--surface-1); border-radius: 16px; border: 1px solid var(--outline-soft); padding: 14px;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .author { display: flex; align-items: center; gap: 10px; }
+  .ava { width:36px;height:36px;border-radius:999px;background:linear-gradient(135deg,#E91E63,#FF5722);display:flex;align-items:center;justify-content:center;color:#fff;font:600 13px/1 var(--font-sans); }
+  .body { font: var(--t-body-m); color: var(--on-surface); }
+  .actions { display:flex; gap: 14px; }
+  .act { display: inline-flex; align-items: center; gap: 4px; font: var(--t-label-m); color: var(--on-surface-var); }
+  .act .ms { font-family: 'Material Symbols Rounded'; font-size: 18px; }
+</style></head>
+<body>
+<div class="card-root" data-theme="dark">
+  <div class="stack">
+    <div class="card">
+      <div class="glyph"><span class="ms">code</span></div>
+      <div class="meta">
+        <div class="ttl">Хакатон по машинному обучению</div>
+        <div class="sub">20 мая · 18:00 · СНО «ИИ и МО»</div>
+        <div class="row" style="margin-top:4px;">
+          <div class="badge success">Записан</div>
+          <div class="badge">Хакатон</div>
+        </div>
+      </div>
+    </div>
+    <div class="post-card">
+      <div class="author">
+        <div class="ava">АП</div>
+        <div style="flex:1;">
+          <div style="font: 600 14px/18px var(--font-sans);">Аня Петрова</div>
+          <div class="sub">СНО «Биоинформатика» · 2ч назад</div>
+        </div>
+        <span class="ms" style="font-family:'Material Symbols Rounded'; opacity:.5;">more_horiz</span>
+      </div>
+      <div class="body">Открыли запись на следующий митап — будем разбирать AlphaFold и применение в учебных проектах.</div>
+      <div class="actions">
+        <span class="act"><span class="ms">favorite_border</span>12</span>
+        <span class="act"><span class="ms">chat_bubble_outline</span>3</span>
+        <span class="act"><span class="ms">repeat</span></span>
+      </div>
+    </div>
+  </div>
+</div>
+</body></html>

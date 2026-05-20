@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><title>Chips</title>
+<link rel="stylesheet" href="_base.css">
+<style>
+  .stack { display:flex; flex-direction:column; gap: 14px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    height: 32px; padding: 0 12px;
+    border-radius: 8px;
+    font: 500 12px/16px var(--font-sans);
+    background: var(--surface-2);
+    color: var(--on-surface);
+    border: 1px solid var(--outline-soft);
+  }
+  .chip.assist { background: transparent; }
+  .chip.selected { background: var(--primary-cont); color: var(--on-primary-cont); border-color: transparent; }
+  .chip.dense { height: 26px; padding: 0 10px; font: 600 11px/14px var(--font-sans); }
+  .chip .dot { width: 6px; height: 6px; border-radius: 999px; }
+  .chip .ms { font-family: 'Material Symbols Rounded'; font-size: 16px; }
+  .cap { font: 600 11px/14px var(--font-sans); letter-spacing: .04em; text-transform: uppercase; opacity:.55; padding-left: 4px; margin-bottom: 4px; }
+</style></head>
+<body>
+<div class="card-root" data-theme="dark">
+  <div class="stack">
+    <div>
+      <div class="cap">Filter chips · catalog</div>
+      <div class="row">
+        <div class="chip selected"><span class="ms">check</span>Все</div>
+        <div class="chip">Сегодня</div>
+        <div class="chip">Эта неделя</div>
+        <div class="chip">Онлайн</div>
+        <div class="chip">Очно</div>
+      </div>
+    </div>
+    <div>
+      <div class="cap">Category chips · solid dot</div>
+      <div class="row">
+        <div class="chip"><span class="dot" style="background:#5B6BFF;"></span>Конференция</div>
+        <div class="chip"><span class="dot" style="background:#00B894;"></span>Хакатон</div>
+        <div class="chip"><span class="dot" style="background:#3B8FE8;"></span>Вебинар</div>
+        <div class="chip"><span class="dot" style="background:#F2913A;"></span>Мастер-класс</div>
+      </div>
+    </div>
+    <div>
+      <div class="cap">Status badges · dense</div>
+      <div class="row">
+        <div class="chip dense" style="background:#103E26;color:#B6F3CC;border:none;">Записан</div>
+        <div class="chip dense" style="background:#4A2F08;color:#FFB95C;border:none;">Заявка отправлена</div>
+        <div class="chip dense" style="background:#4A1815;color:#FFD7D2;border:none;">Отклонена</div>
+        <div class="chip dense" style="background:var(--surface-2);">Завершено</div>
+      </div>
+    </div>
+  </div>
+</div>
+</body></html>

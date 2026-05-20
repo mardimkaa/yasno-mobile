@@ -65,7 +65,7 @@ class SmartImageUploader
             scope: UploadScope,
         ): ImageUploadResult =
             withContext(Dispatchers.IO) {
-                Timber.d("SmartUpload: prepare uri=%s scope=%s", localUri, scope.name)
+                Timber.d("SmartUpload: prepare scope=%s", scope.name)
                 val prepared = compressor.compress(localUri, scope)
                 Timber.d(
                     "SmartUpload: compressed scope=%s mime=%s original=%dB compressed=%dB ratio=%.2f",

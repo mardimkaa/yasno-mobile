@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -21,8 +20,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -41,6 +40,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import ru.yasno.app.R
+import ru.yasno.app.ui.components.YasnoPrimaryButton
+import ru.yasno.app.ui.theme.YasnoRadius
+import ru.yasno.app.ui.theme.YasnoSpacing
 
 data class OnboardingPage(
     val icon: ImageVector,
@@ -82,22 +84,39 @@ fun OnboardingScreen(
         modifier =
             Modifier
                 .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background),
+                .background(MaterialTheme.colorScheme.background)
+                .padding(horizontal = 24.dp, vertical = 24.dp),
     ) {
-        // Skip button
         Row(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.End,
+                    .padding(bottom = YasnoSpacing.space24),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Шаг ${pagerState.currentPage + 1} из ${pages.size}",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(modifier = Modifier.height(YasnoSpacing.space6))
+                LinearProgressIndicator(
+                    progress = { (pagerState.currentPage + 1).toFloat() / pages.size },
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .height(4.dp)
+                            .clip(RoundedCornerShape(YasnoRadius.radius4)),
+                    trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
             TextButton(onClick = viewModel::onSkip) {
                 Text(stringResource(R.string.onboarding_skip))
             }
         }
 
-        // Pager
         HorizontalPager(
             state = pagerState,
             modifier = Modifier.weight(1f),
@@ -110,7 +129,7 @@ fun OnboardingScreen(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .padding(vertical = 16.dp),
+                    .padding(vertical = YasnoSpacing.space16),
             horizontalArrangement = Arrangement.Center,
         ) {
             repeat(pages.size) { index ->
@@ -131,28 +150,19 @@ fun OnboardingScreen(
             }
         }
 
-        // Action button
-        Button(
+        YasnoPrimaryButton(
+            text =
+                if (pagerState.currentPage == pages.size - 1) {
+                    stringResource(R.string.onboarding_start)
+                } else {
+                    stringResource(R.string.onboarding_next)
+                },
             onClick = viewModel::onNextPage,
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 32.dp, vertical = 16.dp)
-                    .heightIn(min = 48.dp),
-            shape = RoundedCornerShape(24.dp),
-        ) {
-            Text(
-                text =
-                    if (pagerState.currentPage == pages.size - 1) {
-                        stringResource(R.string.onboarding_start)
-                    } else {
-                        stringResource(R.string.onboarding_next)
-                    },
-                fontWeight = FontWeight.SemiBold,
-            )
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
+                    .padding(bottom = YasnoSpacing.space8),
+        )
     }
 }
 
@@ -162,27 +172,27 @@ private fun OnboardingPageContent(page: OnboardingPage) {
         modifier =
             Modifier
                 .fillMaxSize()
-                .padding(horizontal = 40.dp),
+                .padding(horizontal = 8.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(
             modifier =
                 Modifier
-                    .size(100.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)),
+                    .size(88.dp)
+                    .clip(RoundedCornerShape(YasnoRadius.radius24))
+                    .background(MaterialTheme.colorScheme.primaryContainer),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 imageVector = page.icon,
                 contentDescription = null,
                 modifier = Modifier.size(48.dp),
-                tint = MaterialTheme.colorScheme.primary,
+                tint = MaterialTheme.colorScheme.onPrimaryContainer,
             )
         }
 
-        Spacer(modifier = Modifier.height(32.dp))
+        Spacer(modifier = Modifier.height(YasnoSpacing.space32))
 
         Text(
             text = stringResource(page.titleResId),

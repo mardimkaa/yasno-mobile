@@ -12,19 +12,14 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -49,7 +44,12 @@ import ru.yasno.app.domain.sno.SnoRepository
 import ru.yasno.app.domain.sno.SnoRole
 import ru.yasno.app.domain.sno.SnoSubscriber
 import ru.yasno.app.ui.components.EmptyState
+import ru.yasno.app.ui.components.LoadingState
 import ru.yasno.app.ui.components.YasnoAvatar
+import ru.yasno.app.ui.components.YasnoTopAppBar
+import ru.yasno.app.ui.components.yasnoCardShape
+import ru.yasno.app.ui.components.yasnoSurfaceCardColors
+import ru.yasno.app.ui.theme.YasnoSpacing
 import javax.inject.Inject
 
 enum class SnoPeopleTab(val route: String, val title: String) {
@@ -122,13 +122,10 @@ fun SnoPeopleScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("Люди СНО") },
-                navigationIcon = {
-                    IconButton(onClick = onBackClick) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Назад")
-                    }
-                },
+            YasnoTopAppBar(
+                title = "Люди СНО",
+                subtitle = "Участники и подписчики",
+                onBackClick = onBackClick,
             )
         },
     ) { padding ->
@@ -148,15 +145,7 @@ fun SnoPeopleScreen(
                 }
             }
             when {
-                state.isLoading -> {
-                    Column(
-                        modifier = Modifier.fillMaxSize(),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center,
-                    ) {
-                        CircularProgressIndicator()
-                    }
-                }
+                state.isLoading -> LoadingState()
                 state.error != null && state.members.isEmpty() && state.subscribers.isEmpty() -> {
                     EmptyState(message = state.error.orEmpty(), onRetry = viewModel::load)
                 }
@@ -165,8 +154,8 @@ fun SnoPeopleScreen(
                         EmptyState(message = "Участников пока нет")
                     } else {
                         LazyColumn(
-                            contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            contentPadding = androidx.compose.foundation.layout.PaddingValues(YasnoSpacing.space16),
+                            verticalArrangement = Arrangement.spacedBy(YasnoSpacing.space8),
                         ) {
                             items(state.members, key = { it.userId }) { member ->
                                 PublicMemberRow(member = member, onClick = { onUserClick(member.userId) })
@@ -179,8 +168,8 @@ fun SnoPeopleScreen(
                         EmptyState(message = "Подписчиков пока нет")
                     } else {
                         LazyColumn(
-                            contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            contentPadding = androidx.compose.foundation.layout.PaddingValues(YasnoSpacing.space16),
+                            verticalArrangement = Arrangement.spacedBy(YasnoSpacing.space8),
                         ) {
                             items(state.subscribers, key = { it.userId }) { subscriber ->
                                 SubscriberRow(subscriber = subscriber, onClick = { onUserClick(subscriber.userId) })
@@ -237,7 +226,8 @@ private fun PeopleCard(
     Card(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        shape = yasnoCardShape(),
+        colors = yasnoSurfaceCardColors(),
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),

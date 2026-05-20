@@ -15,6 +15,8 @@ import okhttp3.mockwebserver.RecordedRequest
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
+import ru.yasno.app.data.events.EventApplicationsFileExportManager
+import ru.yasno.app.data.events.EventApplicationsXlsxWriter
 import ru.yasno.app.data.events.EventImageUploader
 import ru.yasno.app.data.events.EventsRepositoryImpl
 import ru.yasno.app.data.local.PreferencesManager
@@ -117,6 +119,8 @@ class LoadUseCasesContractTest {
                 sessionStateStore = sessionStateStore,
                 eventImageUploader = eventImageUploader,
                 moshi = moshi,
+                exportFileManager = mockk<EventApplicationsFileExportManager>(relaxed = true),
+                xlsxWriter = EventApplicationsXlsxWriter(),
             )
         snoRepository =
             SnoRepositoryImpl(
@@ -155,7 +159,7 @@ class LoadUseCasesContractTest {
             assertThat(drainPaths()).containsExactly(
                 "/api/v1/users/me/applications",
                 "/api/v1/users/me/memberships",
-                "/api/v1/events/recommendations",
+                "/api/v1/events",
             ).inOrder()
         }
 
@@ -169,7 +173,7 @@ class LoadUseCasesContractTest {
                             "/api/v1/users/me/applications" -> jsonFixture("fixtures/data/empty_applications.json")
                             "/api/v1/users/me/memberships" -> jsonFixture("fixtures/data/empty_memberships.json")
                             "/api/v1/users/me/events" -> jsonFixture("fixtures/data/my_events_empty.json")
-                            "/api/v1/events/recommendations" -> jsonFixture("fixtures/data/events_page.json")
+                            "/api/v1/events" -> jsonFixture("fixtures/data/events_page.json")
                             "/api/v1/sno" -> jsonFixture("fixtures/data/sno_list.json")
                             "/api/v1/users/me/sno-subscriptions" -> jsonFixture("fixtures/data/sno_list.json")
                             else -> MockResponse().setResponseCode(404)
@@ -191,7 +195,7 @@ class LoadUseCasesContractTest {
             ).inOrder()
             assertThat(paths.drop(2).toSet()).containsExactly(
                 "/api/v1/users/me/events",
-                "/api/v1/events/recommendations",
+                "/api/v1/events",
                 "/api/v1/sno",
                 "/api/v1/users/me/sno-subscriptions",
             )

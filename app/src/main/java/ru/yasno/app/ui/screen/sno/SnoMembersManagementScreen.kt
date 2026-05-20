@@ -1,8 +1,6 @@
 package ru.yasno.app.ui.screen.sno
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -15,29 +13,22 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -47,7 +38,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -59,6 +49,13 @@ import ru.yasno.app.domain.sno.SnoRole
 import ru.yasno.app.ui.components.EmptyState
 import ru.yasno.app.ui.components.ErrorState
 import ru.yasno.app.ui.components.LoadingState
+import ru.yasno.app.ui.components.YasnoAvatar
+import ru.yasno.app.ui.components.YasnoDestructiveButton
+import ru.yasno.app.ui.components.YasnoPrimaryButton
+import ru.yasno.app.ui.components.YasnoSecondaryButton
+import ru.yasno.app.ui.components.YasnoTopAppBar
+import ru.yasno.app.ui.theme.YasnoRadius
+import ru.yasno.app.ui.theme.YasnoSpacing
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -133,15 +130,10 @@ fun SnoMembersManagementScreen(
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.sno_members_manage_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onBackClick) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.nav_back))
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
-                windowInsets = WindowInsets(0, 0, 0, 0),
+            YasnoTopAppBar(
+                title = stringResource(R.string.sno_members_manage_title),
+                subtitle = "Заявки, роли и состав",
+                onBackClick = onBackClick,
             )
         },
         containerColor = MaterialTheme.colorScheme.background,
@@ -188,8 +180,8 @@ private fun SnoMembersManagementContent(
 ) {
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        contentPadding = PaddingValues(horizontal = YasnoSpacing.space20, vertical = YasnoSpacing.space12),
+        verticalArrangement = Arrangement.spacedBy(YasnoSpacing.space10),
     ) {
         item(key = "applications_header") {
             SectionTitle(
@@ -254,7 +246,7 @@ private fun SectionTitle(title: String) {
 private fun EmptyInlineCard(text: String) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)),
     ) {
         Text(
@@ -275,42 +267,32 @@ private fun ApplicationCard(
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
             MemberHeader(entry = entry)
             Spacer(modifier = Modifier.height(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedButton(
+                YasnoSecondaryButton(
+                    text = stringResource(R.string.sno_members_reject),
                     onClick = onReject,
                     enabled = !isUpdating,
                     modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(12.dp),
-                ) {
-                    if (isUpdating) {
-                        CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
-                    } else {
-                        Icon(Icons.Default.Close, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.size(6.dp))
-                        Text(stringResource(R.string.sno_members_reject))
-                    }
-                }
-                OutlinedButton(
+                    isLoading = isUpdating,
+                    leadingIcon = Icons.Default.Close,
+                    fullWidth = false,
+                )
+                YasnoPrimaryButton(
+                    text = stringResource(R.string.sno_members_approve),
                     onClick = onApprove,
                     enabled = !isUpdating,
                     modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(12.dp),
-                ) {
-                    if (isUpdating) {
-                        CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
-                    } else {
-                        Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.size(6.dp))
-                        Text(stringResource(R.string.sno_members_approve))
-                    }
-                }
+                    isLoading = isUpdating,
+                    leadingIcon = Icons.Default.Check,
+                    fullWidth = false,
+                )
             }
         }
     }
@@ -327,7 +309,7 @@ private fun MemberCard(
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(16.dp),
         colors =
             CardDefaults.cardColors(
                 containerColor =
@@ -337,7 +319,7 @@ private fun MemberCard(
                         MaterialTheme.colorScheme.surface
                     },
             ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
             MemberHeader(entry = entry)
@@ -372,53 +354,33 @@ private fun MemberActions(
     // maxLines/Ellipsis is a safety net for accessibility settings, not the primary fix.
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            OutlinedButton(
+            YasnoSecondaryButton(
+                text =
+                    if (entry.role == SnoRole.ADMIN) {
+                        stringResource(R.string.sno_members_demote_admin)
+                    } else {
+                        stringResource(R.string.sno_members_promote_admin)
+                    },
                 onClick = if (entry.role == SnoRole.ADMIN) onDemote else onPromote,
                 enabled = !isUpdating,
                 modifier = Modifier.weight(1f),
-                shape = RoundedCornerShape(12.dp),
-            ) {
-                if (isUpdating) {
-                    CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
-                } else {
-                    Text(
-                        text =
-                            if (entry.role == SnoRole.ADMIN) {
-                                stringResource(R.string.sno_members_demote_admin)
-                            } else {
-                                stringResource(R.string.sno_members_promote_admin)
-                            },
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-            OutlinedButton(
+                isLoading = isUpdating,
+                fullWidth = false,
+            )
+            YasnoSecondaryButton(
+                text = stringResource(R.string.sno_members_transfer_owner),
                 onClick = onTransfer,
                 enabled = !isUpdating,
                 modifier = Modifier.weight(1f),
-                shape = RoundedCornerShape(12.dp),
-            ) {
-                Text(
-                    text = stringResource(R.string.sno_members_transfer_owner),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+                fullWidth = false,
+            )
         }
-        OutlinedButton(
+        YasnoDestructiveButton(
+            text = stringResource(R.string.sno_members_remove),
             onClick = onRemove,
             enabled = !isUpdating,
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(12.dp),
-        ) {
-            Text(
-                text = stringResource(R.string.sno_members_remove),
-                color = MaterialTheme.colorScheme.error,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
+        )
     }
 }
 
@@ -431,21 +393,7 @@ private fun MemberHeader(
         modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            modifier =
-                Modifier
-                    .size(42.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = Icons.Default.Groups,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(20.dp),
-            )
-        }
+        YasnoAvatar(seed = entry.displayName, avatarUrl = entry.avatarUrl, size = 42.dp)
         Spacer(modifier = Modifier.size(12.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(

@@ -14,6 +14,7 @@ import kotlinx.coroutines.launch
 import ru.yasno.app.auth.AuthRepository
 import ru.yasno.app.auth.AuthUser
 import ru.yasno.app.core.common.toReadableRepositoryError
+import ru.yasno.app.data.events.MediaDraftStore
 import ru.yasno.app.data.upload.SmartImageUploader
 import ru.yasno.app.data.upload.UploadScope
 import ru.yasno.app.domain.profile.UpdateProfileCommand
@@ -33,6 +34,7 @@ class EditProfileViewModel
         private val authRepository: AuthRepository,
         private val updateProfileUseCase: UpdateProfileUseCase,
         private val imageUploader: SmartImageUploader? = null,
+        private val localMediaDraftStore: MediaDraftStore,
     ) : ViewModel() {
         private val _uiState = MutableStateFlow(EditProfileUiState())
         val uiState: StateFlow<EditProfileUiState> = _uiState.asStateFlow()
@@ -63,42 +65,23 @@ class EditProfileViewModel
 
         fun onAvatarSelected(localUri: String) {
             if (localUri.isBlank()) return
-            val state = _uiState.value
             viewModelScope.launch {
-                _uiState.update { it.copy(isUploadingAvatar = true, error = null) }
-                runCatching {
-                    requireNotNull(imageUploader) { "Загрузка изображений недоступна" }
-                        .upload(localUri, UploadScope.ProfileAvatar)
-                        .url
-                }.onSuccess { avatarUrl ->
-                    _uiState.update { it.copy(avatarUri = avatarUrl, isDirty = true) }
-                    val current = _uiState.value
-                    updateProfileUseCase(
-                        UpdateProfileCommand(
-                            about = current.about,
-                            avatarUri = avatarUrl,
-                        ),
-                    ).onSuccess { updated ->
-                        _uiState.update {
-                            it.copy(
-                                user = updated,
-                                avatarUri = updated.avatarUri,
-                                about = updated.about,
-                                isDirty = false,
-                                isUploadingAvatar = false,
-                                error = null,
-                            )
+                localMediaDraftStore.deleteIfManaged(_uiState.value.avatarUri)
+                val stagedUri =
+                    localMediaDraftStore
+                        .stageForLocalUse(localUri = localUri, tempDirName = "profile_drafts")
+                        .getOrElse { error ->
+                            val message = error.message ?: "Не удалось подготовить аватар"
+                            _uiState.update { it.copy(error = message) }
+                            _effects.emit(EditProfileUiEffect.ShowMessage(message))
+                            return@launch
                         }
-                        _effects.emit(EditProfileUiEffect.ShowMessage("Фото профиля сохранено"))
-                    }.onFailure { error ->
-                        val message = error.message ?: "Не удалось сохранить аватар"
-                        _uiState.update { it.copy(isUploadingAvatar = false, error = message) }
-                        _effects.emit(EditProfileUiEffect.ShowMessage(message))
-                    }
-                }.onFailure { error ->
-                    val message = error.toReadableRepositoryError().message ?: "Не удалось загрузить аватар"
-                    _uiState.update { it.copy(isUploadingAvatar = false, error = message) }
-                    _effects.emit(EditProfileUiEffect.ShowMessage(message))
+                _uiState.update {
+                    it.copy(
+                        avatarUri = stagedUri,
+                        isDirty = true,
+                        error = null,
+                    )
                 }
             }
         }
@@ -108,15 +91,40 @@ class EditProfileViewModel
             state.user ?: return
             viewModelScope.launch {
                 _uiState.update { it.copy(isSaving = true, error = null) }
+                val avatarForSave =
+                    if (state.avatarUri.isLocalImageReference()) {
+                        _uiState.update { it.copy(isUploadingAvatar = true) }
+                        runCatching {
+                            requireNotNull(imageUploader) { "Загрузка изображений недоступна" }
+                                .upload(state.avatarUri, UploadScope.ProfileAvatar)
+                                .url
+                        }.getOrElse { error ->
+                            val message = error.toReadableRepositoryError().message ?: "Не удалось загрузить аватар"
+                            _uiState.update {
+                                it.copy(
+                                    isSaving = false,
+                                    isUploadingAvatar = false,
+                                    error = message,
+                                )
+                            }
+                            _effects.emit(EditProfileUiEffect.ShowMessage(message))
+                            return@launch
+                        }
+                    } else {
+                        state.avatarUri
+                    }
+
                 updateProfileUseCase(
                     UpdateProfileCommand(
                         about = state.about,
-                        avatarUri = state.avatarUri,
+                        avatarUri = avatarForSave,
                     ),
                 ).onSuccess {
+                    localMediaDraftStore.deleteIfManaged(state.avatarUri)
                     _uiState.update { current ->
                         current.copy(
                             isSaving = false,
+                            isUploadingAvatar = false,
                             isDirty = false,
                             user = it,
                             about = it.about,
@@ -126,10 +134,15 @@ class EditProfileViewModel
                     _effects.emit(EditProfileUiEffect.Saved("Данные профиля сохранены"))
                 }.onFailure { error ->
                     val message = error.message ?: "Ошибка сохранения"
-                    _uiState.update { it.copy(isSaving = false, error = message) }
+                    _uiState.update { it.copy(isSaving = false, isUploadingAvatar = false, error = message) }
                     _effects.emit(EditProfileUiEffect.ShowMessage(message))
                 }
             }
+        }
+
+        override fun onCleared() {
+            localMediaDraftStore.deleteIfManaged(_uiState.value.avatarUri)
+            super.onCleared()
         }
 
         companion object {
@@ -146,3 +159,5 @@ data class EditProfileUiState(
     val isUploadingAvatar: Boolean = false,
     val error: String? = null,
 )
+
+private fun String.isLocalImageReference(): Boolean = startsWith("content:", ignoreCase = true) || startsWith("file:", ignoreCase = true)

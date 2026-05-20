@@ -12,29 +12,24 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -59,6 +54,13 @@ import ru.yasno.app.ui.components.EmptyState
 import ru.yasno.app.ui.components.ErrorState
 import ru.yasno.app.ui.components.LoadingState
 import ru.yasno.app.ui.components.SocialPostCard
+import ru.yasno.app.ui.components.YasnoAvatar
+import ru.yasno.app.ui.components.YasnoNoticeCard
+import ru.yasno.app.ui.components.YasnoNoticeTone
+import ru.yasno.app.ui.components.YasnoPrimaryButton
+import ru.yasno.app.ui.components.YasnoSecondaryButton
+import ru.yasno.app.ui.components.YasnoTopAppBar
+import ru.yasno.app.ui.components.yasnoFilledTextFieldColors
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
@@ -119,14 +121,10 @@ fun PostDetailScreen(
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.post_detail_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onBackClick) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.nav_back))
-                    }
-                },
-                windowInsets = WindowInsets(0, 0, 0, 0),
+            YasnoTopAppBar(
+                title = stringResource(R.string.post_detail_title),
+                subtitle = "Публикация и комментарии",
+                onBackClick = onBackClick,
             )
         },
     ) { padding ->
@@ -203,26 +201,31 @@ private fun ModerationActions(
 ) {
     conflictMessage?.let {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(it, color = MaterialTheme.colorScheme.error)
-            OutlinedButton(onClick = onRefresh, enabled = !isActionInProgress) {
-                Text(stringResource(R.string.conflict_refresh))
-            }
+            YasnoNoticeCard(text = it, tone = YasnoNoticeTone.Error)
+            YasnoSecondaryButton(
+                text = stringResource(R.string.conflict_refresh),
+                onClick = onRefresh,
+                enabled = !isActionInProgress,
+            )
         }
     }
 
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         if (post.canDelete) {
-            OutlinedButton(onClick = onDelete, enabled = !isActionInProgress) {
-                Text(stringResource(R.string.post_delete_title))
-            }
+            YasnoSecondaryButton(
+                text = stringResource(R.string.post_delete_title),
+                onClick = onDelete,
+                enabled = !isActionInProgress,
+                fullWidth = false,
+            )
         }
         if (post.canHide) {
-            OutlinedButton(onClick = onHide, enabled = !isActionInProgress) { Text("Скрыть") }
+            YasnoSecondaryButton(text = "Скрыть", onClick = onHide, enabled = !isActionInProgress, fullWidth = false)
         }
         if (post.canRestore) {
-            Button(onClick = onRestore, enabled = !isActionInProgress) { Text("Восстановить") }
+            YasnoPrimaryButton(text = "Восстановить", onClick = onRestore, enabled = !isActionInProgress, fullWidth = false)
         }
-        OutlinedButton(onClick = onReport, enabled = !isActionInProgress) { Text("Пожаловаться") }
+        YasnoSecondaryButton(text = "Пожаловаться", onClick = onReport, enabled = !isActionInProgress, fullWidth = false)
     }
     if (post.canViewHistory && onOpenHistory != null) {
         TextButton(onClick = onOpenHistory, enabled = !isActionInProgress) {
@@ -247,7 +250,7 @@ private fun CommentsSection(
             Modifier
                 .fillMaxWidth()
                 .bringIntoViewRequester(bringIntoViewRequester),
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
     ) {
         Column(
@@ -260,7 +263,7 @@ private fun CommentsSection(
                 fontWeight = FontWeight.SemiBold,
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
-                OutlinedTextField(
+                TextField(
                     value = uiState.commentBody,
                     onValueChange = onBodyChange,
                     modifier =
@@ -270,21 +273,17 @@ private fun CommentsSection(
                     placeholder = { Text(stringResource(R.string.post_comment_hint)) },
                     maxLines = 4,
                     shape = RoundedCornerShape(12.dp),
+                    colors = yasnoFilledTextFieldColors(),
                 )
                 Spacer(modifier = Modifier.height(8.dp))
             }
-            Button(
+            YasnoPrimaryButton(
+                text = stringResource(R.string.post_comment_send),
                 onClick = onSend,
                 enabled = uiState.commentBody.isNotBlank() && !uiState.isSendingComment,
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp),
-            ) {
-                if (uiState.isSendingComment) {
-                    CircularProgressIndicator(strokeWidth = 2.dp)
-                } else {
-                    Text(stringResource(R.string.post_comment_send))
-                }
-            }
+                isLoading = uiState.isSendingComment,
+            )
 
             uiState.commentsError?.let {
                 Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
@@ -330,6 +329,12 @@ private fun CommentRow(
                 .padding(vertical = 4.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
+            YasnoAvatar(
+                seed = comment.authorName,
+                avatarUrl = comment.authorProfileImageUrl,
+                size = 32.dp,
+            )
+            Spacer(modifier = Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = comment.authorName,

@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -20,9 +19,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -31,8 +28,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -42,7 +37,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -51,9 +45,12 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import ru.yasno.app.R
 import ru.yasno.app.auth.ForgotPasswordViewModel
 import ru.yasno.app.auth.FormValidators
-import ru.yasno.app.ui.theme.YasnoError
-import ru.yasno.app.ui.theme.YasnoGreen
+import ru.yasno.app.ui.components.YasnoGhostButton
+import ru.yasno.app.ui.components.YasnoNoticeCard
+import ru.yasno.app.ui.components.YasnoNoticeTone
+import ru.yasno.app.ui.components.YasnoPrimaryButton
 import ru.yasno.app.ui.theme.YasnoRadius
+import ru.yasno.app.ui.theme.YasnoSpacing
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -80,41 +77,18 @@ fun ForgotPasswordScreen(
             unfocusedContainerColor = inputBg,
             focusedIndicatorColor = Color.Transparent,
             unfocusedIndicatorColor = Color.Transparent,
-            cursorColor = YasnoGreen,
+            cursorColor = MaterialTheme.colorScheme.primary,
             focusedTextColor = inputText,
             unfocusedTextColor = inputText,
             focusedPlaceholderColor = inputPlaceholder,
             unfocusedPlaceholderColor = inputPlaceholder,
             errorContainerColor = inputBg,
-            errorIndicatorColor = YasnoError,
+            errorIndicatorColor = MaterialTheme.colorScheme.error,
         )
 
     val focusManager = LocalFocusManager.current
 
     Scaffold(
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = stringResource(R.string.forgot_password_title),
-                        style = MaterialTheme.typography.titleLarge,
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBackClick) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.nav_back),
-                        )
-                    }
-                },
-                colors =
-                    TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.background,
-                    ),
-                windowInsets = WindowInsets(0, 0, 0, 0),
-            )
-        },
         containerColor = MaterialTheme.colorScheme.background,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
     ) { innerPadding ->
@@ -132,35 +106,67 @@ fun ForgotPasswordScreen(
                         .widthIn(max = 480.dp)
                         .fillMaxWidth()
                         .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 32.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
+                        .padding(horizontal = 24.dp),
+                horizontalAlignment = Alignment.Start,
             ) {
-                Spacer(modifier = Modifier.height(32.dp))
+                Spacer(modifier = Modifier.height(YasnoSpacing.space24))
 
-                Text(
-                    text = stringResource(R.string.forgot_password_description),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f),
-                    textAlign = TextAlign.Center,
-                )
-
-                Spacer(modifier = Modifier.height(32.dp))
-
-                // Error message
-                if (uiState.errorMessage != null) {
-                    Text(
-                        text = uiState.errorMessage!!,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.error,
-                        textAlign = TextAlign.Center,
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(bottom = 16.dp),
+                IconButton(onClick = onBackClick) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = stringResource(R.string.nav_back),
                     )
                 }
 
-                // Email field
+                Spacer(modifier = Modifier.height(YasnoSpacing.space24))
+
+                Box(
+                    modifier =
+                        Modifier
+                            .size(64.dp)
+                            .background(
+                                color = MaterialTheme.colorScheme.primaryContainer,
+                                shape = RoundedCornerShape(YasnoRadius.radius20),
+                            ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Lock,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(YasnoSpacing.space20))
+
+                Text(
+                    text = stringResource(R.string.forgot_password_title),
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = MaterialTheme.colorScheme.onBackground,
+                )
+
+                Spacer(modifier = Modifier.height(YasnoSpacing.space8))
+
+                Text(
+                    text = stringResource(R.string.forgot_password_description),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Start,
+                )
+
+                Spacer(modifier = Modifier.height(YasnoSpacing.space32))
+
+                if (uiState.errorMessage != null) {
+                    YasnoNoticeCard(
+                        text = uiState.errorMessage!!,
+                        tone = YasnoNoticeTone.Error,
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(bottom = YasnoSpacing.space16),
+                    )
+                }
+
                 TextField(
                     value = uiState.email,
                     onValueChange = { if (it.length <= FormValidators.MAX_EMAIL_LENGTH) viewModel.onEmailChange(it) },
@@ -181,38 +187,26 @@ fun ForgotPasswordScreen(
 
                 Spacer(modifier = Modifier.height(28.dp))
 
-                // Submit button
-                Button(
+                YasnoPrimaryButton(
+                    text = stringResource(R.string.btn_send_reset_link),
                     onClick = viewModel::onSubmit,
                     modifier =
                         Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 52.dp),
-                    shape = RoundedCornerShape(YasnoRadius.radius24),
-                    colors =
-                        ButtonDefaults.buttonColors(
-                            containerColor = YasnoGreen,
-                            disabledContainerColor = YasnoGreen.copy(alpha = 0.5f),
-                        ),
+                            .fillMaxWidth(),
                     enabled = !uiState.isLoading,
-                ) {
-                    if (uiState.isLoading) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(24.dp),
-                            color = MaterialTheme.colorScheme.onPrimary,
-                            strokeWidth = 2.dp,
-                        )
-                    } else {
-                        Text(
-                            text = stringResource(R.string.btn_send_reset_link),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onPrimary,
-                        )
-                    }
-                }
+                    isLoading = uiState.isLoading,
+                )
 
-                Spacer(modifier = Modifier.height(32.dp))
+                Spacer(modifier = Modifier.height(YasnoSpacing.space8))
+
+                YasnoGhostButton(
+                    text = "Вернуться к входу",
+                    onClick = onBackClick,
+                    fullWidth = true,
+                    enabled = !uiState.isLoading,
+                )
+
+                Spacer(modifier = Modifier.height(YasnoSpacing.space32))
             }
         }
     }

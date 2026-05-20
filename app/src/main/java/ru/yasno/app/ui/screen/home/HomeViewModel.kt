@@ -10,6 +10,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import ru.yasno.app.auth.AuthRepository
 import ru.yasno.app.auth.AuthUser
+import ru.yasno.app.data.shared.AvatarUpdate
+import ru.yasno.app.data.shared.AvatarUpdateBus
 import ru.yasno.app.domain.events.ApplicationStatus
 import ru.yasno.app.domain.events.Event
 import ru.yasno.app.domain.events.EventRegistrationAction
@@ -23,6 +25,8 @@ import ru.yasno.app.domain.social.PostReactionSummary
 import ru.yasno.app.domain.social.RepostPostUseCase
 import ru.yasno.app.domain.social.SocialPost
 import ru.yasno.app.domain.social.TogglePostReactionUseCase
+import ru.yasno.app.domain.social.withSnoAvatarSnapshot
+import ru.yasno.app.domain.social.withUserAvatarSnapshot
 import javax.inject.Inject
 
 @HiltViewModel
@@ -35,12 +39,14 @@ class HomeViewModel
         private val repostPostUseCase: RepostPostUseCase,
         private val registerForEventUseCase: RegisterForEventUseCase,
         private val authRepository: AuthRepository,
+        private val avatarUpdateBus: AvatarUpdateBus = AvatarUpdateBus(),
     ) : ViewModel() {
         private val _uiState = MutableStateFlow(HomeUiState())
         val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
 
         init {
             observeAuthUser()
+            observeAvatarUpdates()
             load()
         }
 
@@ -48,6 +54,31 @@ class HomeViewModel
             viewModelScope.launch {
                 authRepository.authState.collect { authState ->
                     _uiState.update { it.copy(authUser = authState.user) }
+                }
+            }
+        }
+
+        private fun observeAvatarUpdates() {
+            viewModelScope.launch {
+                avatarUpdateBus.events.collect { update ->
+                    _uiState.update { state ->
+                        when (update) {
+                            is AvatarUpdate.User ->
+                                state.copy(
+                                    socialFeedItems =
+                                        state.socialFeedItems.map {
+                                            it.withUserAvatarSnapshot(update.userId, update.avatarUrl)
+                                        },
+                                )
+                            is AvatarUpdate.Sno ->
+                                state.copy(
+                                    socialFeedItems =
+                                        state.socialFeedItems.map {
+                                            it.withSnoAvatarSnapshot(update.snoId, update.avatarUrl)
+                                        },
+                                )
+                        }
+                    }
                 }
             }
         }

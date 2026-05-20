@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -21,14 +20,10 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -40,9 +35,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -53,7 +45,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -66,9 +57,11 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import ru.yasno.app.R
 import ru.yasno.app.auth.FormValidators
 import ru.yasno.app.auth.RegisterViewModel
+import ru.yasno.app.ui.components.YasnoPrimaryButton
+import ru.yasno.app.ui.components.YasnoTopAppBar
+import ru.yasno.app.ui.components.yasnoFilledTextFieldColors
 import ru.yasno.app.ui.theme.YasnoError
 import ru.yasno.app.ui.theme.YasnoGreen
-import ru.yasno.app.ui.theme.YasnoPurple
 import ru.yasno.app.ui.theme.YasnoRadius
 import ru.yasno.app.ui.theme.YasnoWarningDark
 
@@ -95,24 +88,7 @@ fun RegisterScreen(
         }
     }
 
-    val inputBg = MaterialTheme.colorScheme.surfaceVariant
-    val inputText = MaterialTheme.colorScheme.onSurface
-    val inputPlaceholder = MaterialTheme.colorScheme.onSurfaceVariant
-    val filledFieldColors =
-        TextFieldDefaults.colors(
-            focusedContainerColor = inputBg,
-            unfocusedContainerColor = inputBg,
-            focusedIndicatorColor = Color.Transparent,
-            unfocusedIndicatorColor = Color.Transparent,
-            cursorColor = YasnoPurple,
-            focusedTextColor = inputText,
-            unfocusedTextColor = inputText,
-            focusedPlaceholderColor = inputPlaceholder,
-            unfocusedPlaceholderColor = inputPlaceholder,
-            errorContainerColor = inputBg,
-            errorIndicatorColor = YasnoError,
-        )
-    val fieldShape = RoundedCornerShape(YasnoRadius.radius12)
+    val fieldShape = RoundedCornerShape(YasnoRadius.radius16)
 
     val focusManager = LocalFocusManager.current
     val firstNameFocus = remember { FocusRequester() }
@@ -123,20 +99,10 @@ fun RegisterScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { },
-                navigationIcon = {
-                    IconButton(onClick = onBackToLogin, enabled = !uiState.isLoading) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.nav_back),
-                        )
-                    }
-                },
-                colors =
-                    TopAppBarDefaults.topAppBarColors(
-                        containerColor = Color.Transparent,
-                    ),
+            YasnoTopAppBar(
+                title = "Создай аккаунт",
+                subtitle = "Шаг 1 из 3",
+                onBackClick = if (!uiState.isLoading) onBackToLogin else null,
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -154,15 +120,6 @@ fun RegisterScreen(
         ) {
             Spacer(modifier = Modifier.height(8.dp))
 
-            Text(
-                text = stringResource(R.string.heading_register),
-                style = MaterialTheme.typography.headlineLarge,
-                color = MaterialTheme.colorScheme.onBackground,
-                fontWeight = FontWeight.Bold,
-            )
-
-            Spacer(modifier = Modifier.height(24.dp))
-
             // Avatar placeholder
             Column(
                 modifier = Modifier.widthIn(max = 480.dp).fillMaxWidth(),
@@ -179,7 +136,7 @@ fun RegisterScreen(
                     keyboardActions = KeyboardActions(onNext = { firstNameFocus.requestFocus() }),
                     modifier = Modifier.fillMaxWidth(),
                     shape = fieldShape,
-                    colors = filledFieldColors,
+                    colors = yasnoFilledTextFieldColors(),
                     isError = uiState.lastNameError != null,
                     supportingText =
                         uiState.lastNameError?.let { error ->
@@ -204,7 +161,7 @@ fun RegisterScreen(
                             .fillMaxWidth()
                             .focusRequester(firstNameFocus),
                     shape = fieldShape,
-                    colors = filledFieldColors,
+                    colors = yasnoFilledTextFieldColors(),
                     isError = uiState.firstNameError != null,
                     supportingText =
                         uiState.firstNameError?.let { error ->
@@ -229,7 +186,7 @@ fun RegisterScreen(
                             .fillMaxWidth()
                             .focusRequester(middleNameFocus),
                     shape = fieldShape,
-                    colors = filledFieldColors,
+                    colors = yasnoFilledTextFieldColors(),
                     isError = uiState.middleNameError != null,
                     supportingText =
                         uiState.middleNameError?.let { error ->
@@ -237,28 +194,6 @@ fun RegisterScreen(
                         },
                     enabled = !uiState.isLoading,
                 )
-
-                Spacer(modifier = Modifier.height(20.dp))
-
-                // Avatar initials
-                androidx.compose.foundation.layout.Box(
-                    modifier =
-                        Modifier
-                            .size(80.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.surfaceVariant),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text =
-                            buildString {
-                                if (uiState.firstName.isNotEmpty()) append(uiState.firstName.first())
-                                if (uiState.lastName.isNotEmpty()) append(uiState.lastName.first())
-                            },
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
 
                 Spacer(modifier = Modifier.height(20.dp))
 
@@ -276,7 +211,7 @@ fun RegisterScreen(
                             .fillMaxWidth()
                             .focusRequester(emailFocus),
                     shape = fieldShape,
-                    colors = filledFieldColors,
+                    colors = yasnoFilledTextFieldColors(),
                     isError = uiState.emailError != null,
                     supportingText =
                         uiState.emailError?.let { error ->
@@ -311,7 +246,7 @@ fun RegisterScreen(
                             .fillMaxWidth()
                             .focusRequester(passwordFocus),
                     shape = fieldShape,
-                    colors = filledFieldColors,
+                    colors = yasnoFilledTextFieldColors(),
                     isError = uiState.passwordError != null,
                     supportingText =
                         uiState.passwordError?.let { error ->
@@ -393,7 +328,7 @@ fun RegisterScreen(
                             .fillMaxWidth()
                             .focusRequester(confirmPasswordFocus),
                     shape = fieldShape,
-                    colors = filledFieldColors,
+                    colors = yasnoFilledTextFieldColors(),
                     isError = uiState.confirmPasswordError != null,
                     supportingText =
                         uiState.confirmPasswordError?.let { error ->
@@ -415,7 +350,7 @@ fun RegisterScreen(
                         enabled = !uiState.isLoading,
                         colors =
                             CheckboxDefaults.colors(
-                                checkedColor = YasnoPurple,
+                                checkedColor = MaterialTheme.colorScheme.primary,
                                 uncheckedColor = MaterialTheme.colorScheme.outline,
                             ),
                     )
@@ -430,35 +365,12 @@ fun RegisterScreen(
                 Spacer(modifier = Modifier.height(24.dp))
 
                 // Register button
-                Button(
+                YasnoPrimaryButton(
+                    text = stringResource(R.string.btn_register),
                     onClick = viewModel::onRegister,
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 52.dp),
-                    shape = RoundedCornerShape(YasnoRadius.radius24),
-                    colors =
-                        ButtonDefaults.buttonColors(
-                            containerColor = YasnoPurple,
-                            disabledContainerColor = YasnoPurple.copy(alpha = 0.5f),
-                        ),
                     enabled = !uiState.isLoading && uiState.termsAccepted,
-                ) {
-                    if (uiState.isLoading) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(24.dp),
-                            color = MaterialTheme.colorScheme.onPrimary,
-                            strokeWidth = 2.dp,
-                        )
-                    } else {
-                        Text(
-                            text = stringResource(R.string.btn_register),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onPrimary,
-                        )
-                    }
-                }
+                    isLoading = uiState.isLoading,
+                )
 
                 Spacer(modifier = Modifier.height(20.dp))
 

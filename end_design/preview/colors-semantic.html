@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><title>Semantic colors</title>
+<link rel="stylesheet" href="_base.css">
+<style>
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .group { padding: 16px; border-radius: 14px; border: 1px solid var(--outline-soft); display: flex; flex-direction: column; gap: 10px; }
+  .group .head { display:flex; align-items:center; gap: 10px; }
+  .dot { width: 14px; height: 14px; border-radius: 999px; }
+  .group .head .ttl { font: var(--t-label-l); }
+  .badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    height: 26px; padding: 0 10px; border-radius: 999px;
+    font: var(--t-label-m);
+  }
+  .badge .ms { font-family:'Material Symbols Rounded'; font-size: 16px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .mini { display:flex; flex-direction:column; gap: 4px; }
+  .mini .lbl { font: 500 11px/14px ui-monospace, monospace; opacity: .55; }
+  .mini .val { font: var(--t-label-m); opacity: .8; font-feature-settings: 'tnum'; }
+</style></head>
+<body>
+<div class="card-root" data-theme="dark">
+  <div class="pair">
+    <div class="group">
+      <div class="head"><div class="dot" style="background:#00D45B;"></div><div class="ttl">Success</div></div>
+      <div class="row">
+        <div class="badge" style="background:#103E26;color:#B6F3CC;"><span class="ms">check_circle</span>Заявка одобрена</div>
+        <div class="badge" style="background:#00D45B;color:#062012;">Записан</div>
+      </div>
+      <div class="mini"><div class="lbl">--success / --primary-cont</div><div class="val">#00D45B · #103E26</div></div>
+    </div>
+    <div class="group">
+      <div class="head"><div class="dot" style="background:#FFB95C;"></div><div class="ttl">Warning</div></div>
+      <div class="row">
+        <div class="badge" style="background:#4A2F08;color:#FFB95C;"><span class="ms">schedule</span>Ожидает</div>
+        <div class="badge" style="background:#FFB95C;color:#2A1A03;">Дедлайн</div>
+      </div>
+      <div class="mini"><div class="lbl">--warning / --warning-cont</div><div class="val">#FFB95C · #4A2F08</div></div>
+    </div>
+    <div class="group">
+      <div class="head"><div class="dot" style="background:#FF7B73;"></div><div class="ttl">Error</div></div>
+      <div class="row">
+        <div class="badge" style="background:#4A1815;color:#FFD7D2;"><span class="ms">cancel</span>Отказ</div>
+        <div class="badge" style="background:#FF7B73;color:#290604;">Ошибка</div>
+      </div>
+      <div class="mini"><div class="lbl">--error / --error-cont</div><div class="val">#FF7B73 · #4A1815</div></div>
+    </div>
+    <div class="group">
+      <div class="head"><div class="dot" style="background:#4FB3FF;"></div><div class="ttl">Info</div></div>
+      <div class="row">
+        <div class="badge" style="background:#0C2842;color:#9DD7FF;"><span class="ms">info</span>Подсказка</div>
+        <div class="badge" style="background:#4FB3FF;color:#04141F;">Новое</div>
+      </div>
+      <div class="mini"><div class="lbl">--info</div><div class="val">#4FB3FF</div></div>
+    </div>
+  </div>
+</div>
+</body></html>

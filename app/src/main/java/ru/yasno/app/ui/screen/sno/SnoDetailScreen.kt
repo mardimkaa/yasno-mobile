@@ -52,8 +52,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -82,6 +80,8 @@ import ru.yasno.app.ui.components.LoadingState
 import ru.yasno.app.ui.components.WallItemCard
 import ru.yasno.app.ui.components.YasnoAvatar
 import ru.yasno.app.ui.components.YasnoSectionHeader
+import ru.yasno.app.ui.components.YasnoSnoAvatar
+import ru.yasno.app.ui.components.YasnoTopAppBar
 import ru.yasno.app.ui.components.yasnoCardShape
 import ru.yasno.app.ui.components.yasnoSurfaceCardColors
 import ru.yasno.app.ui.components.yasnoSurfaceCardElevation
@@ -270,23 +270,10 @@ internal fun SnoDetailContent(
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = sno.name,
-                        style = MaterialTheme.typography.titleMedium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBackClick) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.nav_back),
-                        )
-                    }
-                },
+            YasnoTopAppBar(
+                title = sno.name,
+                subtitle = sno.university.ifBlank { sno.category },
+                onBackClick = onBackClick,
                 actions = {
                     if (canManageSno) {
                         TextButton(onClick = { onCabinetClick?.invoke(sno.id) ?: showMessage(cannotOpenLink) }) {
@@ -312,10 +299,6 @@ internal fun SnoDetailContent(
                         )
                     }
                 },
-                colors =
-                    TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.background,
-                    ),
             )
         },
         containerColor = MaterialTheme.colorScheme.background,
@@ -329,7 +312,7 @@ internal fun SnoDetailContent(
         ) {
             Spacer(modifier = Modifier.height(16.dp))
 
-            YasnoAvatar(
+            YasnoSnoAvatar(
                 seed = sno.name.ifBlank { stringResource(R.string.sno_abbreviation) },
                 avatarUrl = sno.avatarUrl,
                 size = 72.dp,
@@ -424,7 +407,7 @@ internal fun SnoDetailContent(
                             .fillMaxWidth()
                             .padding(horizontal = YasnoSpacing.space20)
                             .heightIn(min = 46.dp),
-                    shape = RoundedCornerShape(YasnoRadius.radius12),
+                    shape = RoundedCornerShape(50),
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.Chat,
@@ -449,7 +432,7 @@ internal fun SnoDetailContent(
                                 .fillMaxWidth()
                                 .padding(horizontal = YasnoSpacing.space20)
                                 .heightIn(min = 46.dp),
-                        shape = RoundedCornerShape(YasnoRadius.radius12),
+                        shape = RoundedCornerShape(50),
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.Chat,

@@ -25,13 +25,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -39,15 +37,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -72,7 +67,13 @@ import ru.yasno.app.R
 import ru.yasno.app.domain.events.Event
 import ru.yasno.app.domain.social.MAX_POST_MEDIA_ITEMS
 import ru.yasno.app.ui.components.AttachedEventBlock
+import ru.yasno.app.ui.components.YasnoNoticeCard
+import ru.yasno.app.ui.components.YasnoNoticeTone
+import ru.yasno.app.ui.components.YasnoPrimaryButton
+import ru.yasno.app.ui.components.YasnoSecondaryButton
+import ru.yasno.app.ui.components.YasnoTopAppBar
 import ru.yasno.app.ui.components.rememberBringIntoViewOnFocusModifier
+import ru.yasno.app.ui.components.yasnoFilledTextFieldColors
 import ru.yasno.app.ui.components.yasnoCardShape
 import ru.yasno.app.ui.components.yasnoSurfaceCardColors
 import ru.yasno.app.ui.theme.YasnoRadius
@@ -125,15 +126,10 @@ fun CreatePostScreen(
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.create_post_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onBackClick) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.nav_back))
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
-                windowInsets = WindowInsets(0, 0, 0, 0),
+            YasnoTopAppBar(
+                title = stringResource(R.string.create_post_title),
+                subtitle = "Текст, медиа и прикреплённое событие",
+                onBackClick = onBackClick,
             )
         },
         containerColor = MaterialTheme.colorScheme.background,
@@ -149,7 +145,7 @@ fun CreatePostScreen(
                     .padding(horizontal = YasnoSpacing.space20),
         ) {
             Spacer(modifier = Modifier.height(YasnoSpacing.space12))
-            OutlinedTextField(
+            TextField(
                 value = uiState.body,
                 onValueChange = viewModel::onBodyChange,
                 modifier =
@@ -164,12 +160,14 @@ fun CreatePostScreen(
                         capitalization = KeyboardCapitalization.Sentences,
                         imeAction = ImeAction.Default,
                     ),
-                shape = RoundedCornerShape(YasnoRadius.radius12),
+                shape = RoundedCornerShape(YasnoRadius.radius16),
+                colors = yasnoFilledTextFieldColors(),
             )
 
             Spacer(modifier = Modifier.height(YasnoSpacing.space12))
 
-            OutlinedButton(
+            YasnoSecondaryButton(
+                text = stringResource(R.string.create_post_add_media),
                 onClick = {
                     imagePickerLauncher.launch(
                         PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
@@ -180,12 +178,8 @@ fun CreatePostScreen(
                         !uiState.isPublishing &&
                         !uiState.hasUploadingMedia,
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(YasnoRadius.radius12),
-            ) {
-                Icon(Icons.Default.Image, contentDescription = null, modifier = Modifier.size(20.dp))
-                Spacer(modifier = Modifier.size(YasnoSpacing.space8))
-                Text(stringResource(R.string.create_post_add_media))
-            }
+                leadingIcon = Icons.Default.Image,
+            )
 
             if (uiState.media.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(YasnoSpacing.space12))
@@ -213,41 +207,27 @@ fun CreatePostScreen(
 
             screenError?.let { error ->
                 Spacer(modifier = Modifier.height(YasnoSpacing.space10))
-                Text(
+                YasnoNoticeCard(
                     text = error,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
+                    tone = YasnoNoticeTone.Error,
                 )
             }
 
             Spacer(modifier = Modifier.height(YasnoSpacing.space20))
 
-            Button(
+            YasnoPrimaryButton(
+                text = stringResource(R.string.create_post_publish),
                 onClick = viewModel::onPublish,
                 modifier =
                     Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 48.dp),
-                shape = RoundedCornerShape(YasnoRadius.radius12),
+                        .fillMaxWidth(),
                 enabled =
                     !uiState.isPublishing &&
                         !uiState.hasUploadingMedia &&
                         !hasFailedMedia &&
                         uiState.hasPublishableDraft,
-            ) {
-                if (uiState.isPublishing) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(20.dp),
-                        strokeWidth = 2.dp,
-                        color = MaterialTheme.colorScheme.onPrimary,
-                    )
-                } else {
-                    Text(
-                        text = stringResource(R.string.create_post_publish),
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                }
-            }
+                isLoading = uiState.isPublishing,
+            )
 
             Spacer(modifier = Modifier.height(YasnoSpacing.space24))
         }
@@ -278,22 +258,18 @@ private fun AttachedEventPickerSection(
             }
         }
 
-        OutlinedButton(
-            onClick = onOpenPicker,
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(YasnoRadius.radius12),
-            enabled = !isLoading && availableEvents.isNotEmpty(),
-        ) {
-            Icon(Icons.Default.Event, contentDescription = null, modifier = Modifier.size(20.dp))
-            Spacer(modifier = Modifier.size(YasnoSpacing.space8))
-            Text(
+        YasnoSecondaryButton(
+            text =
                 if (selectedEvent == null) {
                     stringResource(R.string.create_post_attach_event)
                 } else {
                     stringResource(R.string.create_post_change_attached_event)
                 },
-            )
-        }
+            onClick = onOpenPicker,
+            modifier = Modifier.fillMaxWidth(),
+            enabled = !isLoading && availableEvents.isNotEmpty(),
+            leadingIcon = Icons.Default.Event,
+        )
 
         if (isLoading) {
             LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
@@ -382,7 +358,7 @@ private fun EventPickerRow(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(YasnoRadius.radius10))
+                .clip(RoundedCornerShape(YasnoRadius.radius12))
                 .clickable(role = Role.Button, onClick = onClick)
                 .padding(YasnoSpacing.space10),
         verticalAlignment = Alignment.CenterVertically,
@@ -441,13 +417,12 @@ private fun CreatePostMediaPreview(
                         Modifier
                             .fillMaxWidth()
                             .height(180.dp)
-                            .clip(RoundedCornerShape(YasnoRadius.radius10)),
+                            .clip(RoundedCornerShape(YasnoRadius.radius12)),
                     contentScale = ContentScale.Crop,
                     onError = { state ->
                         Timber.w(
                             state.result.throwable,
-                            "CreatePost: preview load failed localUri=%s",
-                            media.localUri,
+                            "CreatePost: preview load failed",
                         )
                     },
                 )

@@ -23,6 +23,7 @@ import ru.yasno.app.auth.AuthRepository
 import ru.yasno.app.auth.AuthState
 import ru.yasno.app.auth.AuthUser
 import ru.yasno.app.auth.UserProfileUpdate
+import ru.yasno.app.data.events.MediaDraftStore
 import ru.yasno.app.data.upload.ImageUploadResult
 import ru.yasno.app.data.upload.SmartImageUploader
 import ru.yasno.app.data.upload.UploadScope
@@ -41,6 +42,7 @@ class EditProfileViewModelTest {
                 EditProfileViewModel(
                     authRepository = FakeEditProfileAuthRepository(),
                     updateProfileUseCase = UpdateProfileUseCase(FakeEditProfileAuthRepository()),
+                    localMediaDraftStore = FakeEditProfileMediaDraftStore(),
                 )
             advanceUntilIdle()
 
@@ -55,6 +57,7 @@ class EditProfileViewModelTest {
                 EditProfileViewModel(
                     authRepository = authRepository,
                     updateProfileUseCase = UpdateProfileUseCase(authRepository),
+                    localMediaDraftStore = FakeEditProfileMediaDraftStore(),
                 )
             advanceUntilIdle()
 
@@ -80,6 +83,7 @@ class EditProfileViewModelTest {
                 EditProfileViewModel(
                     authRepository = authRepository,
                     updateProfileUseCase = UpdateProfileUseCase(authRepository),
+                    localMediaDraftStore = FakeEditProfileMediaDraftStore(),
                 )
             advanceUntilIdle()
 
@@ -97,7 +101,7 @@ class EditProfileViewModelTest {
         }
 
     @Test
-    fun onAvatarSelected_http400ReportsReadableUploadError() =
+    fun onSaveProfile_http400ReportsReadableUploadError() =
         runTest {
             val authRepository = FakeEditProfileAuthRepository()
             val imageUploader =
@@ -110,13 +114,18 @@ class EditProfileViewModelTest {
                     authRepository = authRepository,
                     updateProfileUseCase = UpdateProfileUseCase(authRepository),
                     imageUploader = imageUploader,
+                    localMediaDraftStore = FakeEditProfileMediaDraftStore(),
                 )
             advanceUntilIdle()
 
             viewModel.effects.test {
                 viewModel.onAvatarSelected("content://avatar")
                 advanceUntilIdle()
+                assertThat(viewModel.uiState.value.avatarUri).isEqualTo("content://avatar")
+                assertThat(authRepository.lastProfileUpdate).isNull()
 
+                viewModel.onSaveProfile()
+                advanceUntilIdle()
                 val effect = awaitItem()
                 assertThat(effect).isEqualTo(EditProfileUiEffect.ShowMessage("Файл изображения не передан"))
                 assertThat(viewModel.uiState.value.error).isEqualTo("Файл изображения не передан")
@@ -128,7 +137,7 @@ class EditProfileViewModelTest {
         }
 
     @Test
-    fun onAvatarSelected_uploadsAndShowsProfilePhotoSavedMessage() =
+    fun onSaveProfile_uploadsAvatarAndSavesProfile() =
         runTest {
             val authRepository = FakeEditProfileAuthRepository()
             val imageUploader =
@@ -148,14 +157,18 @@ class EditProfileViewModelTest {
                     authRepository = authRepository,
                     updateProfileUseCase = UpdateProfileUseCase(authRepository),
                     imageUploader = imageUploader,
+                    localMediaDraftStore = FakeEditProfileMediaDraftStore(),
                 )
             advanceUntilIdle()
 
             viewModel.effects.test {
                 viewModel.onAvatarSelected("content://avatar")
                 advanceUntilIdle()
+                assertThat(authRepository.lastProfileUpdate).isNull()
 
-                assertThat(awaitItem()).isEqualTo(EditProfileUiEffect.ShowMessage("Фото профиля сохранено"))
+                viewModel.onSaveProfile()
+                advanceUntilIdle()
+                assertThat(awaitItem()).isEqualTo(EditProfileUiEffect.Saved("Данные профиля сохранены"))
                 assertThat(authRepository.lastProfileUpdate?.avatarUri).isEqualTo("/uploads/images/avatar.jpg")
                 assertThat(viewModel.uiState.value.error).isNull()
                 assertThat(viewModel.uiState.value.isUploadingAvatar).isFalse()
@@ -174,6 +187,15 @@ private fun httpException(
             body.toResponseBody("application/json".toMediaType()),
         ),
     )
+
+private class FakeEditProfileMediaDraftStore : MediaDraftStore {
+    override suspend fun stageForLocalUse(
+        localUri: String,
+        tempDirName: String,
+    ): Result<String> = Result.success(localUri)
+
+    override fun deleteIfManaged(localUri: String) = Unit
+}
 
 private class FakeEditProfileAuthRepository(
     private val updateResult: Result<AuthUser>? = null,

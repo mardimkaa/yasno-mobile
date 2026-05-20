@@ -58,7 +58,10 @@ import ru.yasno.app.ui.components.ErrorState
 import ru.yasno.app.ui.components.LoadingState
 import ru.yasno.app.ui.components.SocialPostCard
 import ru.yasno.app.ui.components.YasnoAvatar
+import ru.yasno.app.ui.components.YasnoPrimaryButton
 import ru.yasno.app.ui.components.YasnoSectionHeader
+import ru.yasno.app.ui.components.YasnoSecondaryButton
+import ru.yasno.app.ui.components.YasnoSnoAvatar
 import ru.yasno.app.ui.components.yasnoCardShape
 import ru.yasno.app.ui.components.yasnoSurfaceCardColors
 import ru.yasno.app.ui.theme.YasnoRadius
@@ -267,40 +270,16 @@ internal fun ProfileContent(
                         .padding(horizontal = YasnoSpacing.space20),
                 verticalArrangement = Arrangement.spacedBy(YasnoSpacing.space10),
             ) {
-                Button(
+                YasnoPrimaryButton(
+                    text = stringResource(R.string.profile_create_post),
                     onClick = onCreatePostClick,
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 46.dp),
-                    shape = RoundedCornerShape(YasnoRadius.radius12),
-                ) {
-                    Icon(imageVector = Icons.Default.Add, contentDescription = null)
-                    Spacer(modifier = Modifier.size(YasnoSpacing.space8))
-                    // softWrap = false alone clipped the text mid-character at fontScale 1.3.
-                    // maxLines = 1 + Ellipsis renders "…" at the right edge instead.
-                    Text(
-                        text = stringResource(R.string.profile_create_post),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                OutlinedButton(
+                    leadingIcon = Icons.Default.Add,
+                )
+                YasnoSecondaryButton(
+                    text = stringResource(R.string.profile_events_plan),
                     onClick = onCreateEventClick,
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 46.dp),
-                    shape = RoundedCornerShape(YasnoRadius.radius12),
-                ) {
-                    Icon(imageVector = Icons.Default.Event, contentDescription = null)
-                    Spacer(modifier = Modifier.size(YasnoSpacing.space8))
-                    Text(
-                        text = stringResource(R.string.profile_events_plan),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
+                    leadingIcon = Icons.Default.Event,
+                )
             }
         }
 
@@ -615,7 +594,7 @@ internal fun SnoPreviewItem(
 ) {
     PreviewCard(onClick = onClick) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            YasnoAvatar(seed = sno.name, avatarUrl = sno.avatarUrl, size = 40.dp)
+            YasnoSnoAvatar(seed = sno.name, avatarUrl = sno.avatarUrl, size = 40.dp)
             Column(modifier = Modifier.padding(start = YasnoSpacing.space12)) {
                 Text(
                     text = sno.name,

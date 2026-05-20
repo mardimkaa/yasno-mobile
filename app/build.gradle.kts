@@ -257,6 +257,10 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+        aidl = false
+        shaders = false
+        viewBinding = false
+        dataBinding = false
     }
 
     packaging {
@@ -371,4 +375,5 @@ dependencies {
 
     // ── Instrumented Tests ──────────────────────────────────
     androidTestImplementation(libs.bundles.testing.android)
+    androidTestImplementation(libs.truth)
 }

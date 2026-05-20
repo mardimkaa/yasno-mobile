@@ -10,6 +10,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import ru.yasno.app.data.shared.AvatarUpdate
+import ru.yasno.app.data.shared.AvatarUpdateBus
 import ru.yasno.app.domain.sno.FilterSnoListUseCase
 import ru.yasno.app.domain.sno.Sno
 import ru.yasno.app.domain.sno.SnoRepository
@@ -23,6 +25,7 @@ class SnoListViewModel
     constructor(
         private val repository: SnoRepository,
         private val filterSnoList: FilterSnoListUseCase,
+        private val avatarUpdateBus: AvatarUpdateBus = AvatarUpdateBus(),
     ) : ViewModel() {
         private val _uiState = MutableStateFlow(SnoListUiState())
         val uiState: StateFlow<SnoListUiState> = _uiState.asStateFlow()
@@ -32,6 +35,7 @@ class SnoListViewModel
         private val searchFlow = MutableSharedFlow<String>(extraBufferCapacity = 1)
 
         init {
+            observeAvatarUpdates()
             viewModelScope.launch {
                 @OptIn(kotlinx.coroutines.FlowPreview::class)
                 searchFlow.debounce(300L).collect { query ->
@@ -39,6 +43,20 @@ class SnoListViewModel
                 }
             }
             load()
+        }
+
+        private fun observeAvatarUpdates() {
+            viewModelScope.launch {
+                avatarUpdateBus.events.collect { update ->
+                    if (update is AvatarUpdate.Sno) {
+                        allSnoList =
+                            allSnoList.map { sno ->
+                                if (sno.id == update.snoId) sno.copy(avatarUrl = update.avatarUrl.orEmpty()) else sno
+                            }
+                        applyFilters()
+                    }
+                }
+            }
         }
 
         fun load() {

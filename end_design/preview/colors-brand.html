@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><title>Brand colors</title>
+<link rel="stylesheet" href="_base.css">
+<style>
+  .grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+  .swatch { min-height: 110px; }
+  .swatch.brand-green { background: #00C853; color: #062012; }
+  .swatch.brand-green-dark { background: #00D45B; color: #062012; }
+  .swatch.brand-green-light { background: #00A845; color: #FFFFFF; }
+  .swatch.navy { background: #0D1B2A; color: #ECF1F7; }
+  .swatch.navy-700 { background: #233954; color: #ECF1F7; }
+  .swatch.navy-light-bg { background: #F4F7FB; color: #0E1B2C; border: 1px solid #C7D1DE; }
+  .swatch .name { font-weight: 600; }
+  .label { font: var(--t-label-s); opacity:.6; letter-spacing: .04em; text-transform: uppercase; margin: 0 0 8px 4px; }
+</style></head>
+<body>
+<div class="card-root" data-theme="dark">
+  <div class="label">Бренд — констант обеих тем</div>
+  <div class="grid" style="margin-bottom:16px;">
+    <div class="swatch brand-green"><div class="name">Brand green</div><div class="hex">#00C853</div><div class="var">--brand-green</div></div>
+    <div class="swatch navy"><div class="name">Brand navy</div><div class="hex">#0D1B2A</div><div class="var">--bg / dark</div></div>
+    <div class="swatch navy-700"><div class="name">Surface elevated</div><div class="hex">#233954</div><div class="var">--surface-2 / dark</div></div>
+  </div>
+  <div class="label">Primary action — адаптируется под тему</div>
+  <div class="grid">
+    <div class="swatch brand-green-dark"><div class="name">Primary · Dark</div><div class="hex">#00D45B</div><div class="var">--primary</div></div>
+    <div class="swatch brand-green-light"><div class="name">Primary · Light</div><div class="hex">#00A845</div><div class="var">--primary</div></div>
+    <div class="swatch navy-light-bg"><div class="name">Background · Light</div><div class="hex">#F4F7FB</div><div class="var">--bg</div></div>
+  </div>
+</div>
+</body></html>

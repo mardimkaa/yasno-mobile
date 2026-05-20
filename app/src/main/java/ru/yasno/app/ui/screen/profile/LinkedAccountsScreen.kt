@@ -1,6 +1,7 @@
 package ru.yasno.app.ui.screen.profile
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -8,28 +9,25 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.AlternateEmail
+import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.Public
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -46,6 +44,13 @@ import kotlinx.coroutines.launch
 import ru.yasno.app.BuildConfig
 import ru.yasno.app.auth.GoogleCredentialResult
 import ru.yasno.app.auth.requestGoogleIdToken
+import ru.yasno.app.ui.components.YasnoNoticeCard
+import ru.yasno.app.ui.components.YasnoNoticeTone
+import ru.yasno.app.ui.components.YasnoPrimaryButton
+import ru.yasno.app.ui.components.YasnoSecondaryButton
+import ru.yasno.app.ui.components.YasnoTopAppBar
+import ru.yasno.app.ui.theme.YasnoRadius
+import ru.yasno.app.ui.theme.YasnoSpacing
 
 /**
  * Standalone screen for managing linked OAuth accounts (Google + VK).
@@ -110,18 +115,9 @@ fun LinkedAccountsScreen(
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
-            TopAppBar(
-                title = { Text("Привязанные аккаунты") },
-                navigationIcon = {
-                    IconButton(onClick = onBackClick) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Назад",
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
-                windowInsets = WindowInsets(0, 0, 0, 0),
+            YasnoTopAppBar(
+                title = "Связанные аккаунты",
+                onBackClick = onBackClick,
             )
         },
         containerColor = MaterialTheme.colorScheme.background,
@@ -132,18 +128,20 @@ fun LinkedAccountsScreen(
                 Modifier
                     .fillMaxSize()
                     .padding(innerPadding)
-                    .padding(horizontal = 20.dp),
+                    .padding(horizontal = YasnoSpacing.space16),
         ) {
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = "Привязка соцсетей позволяет входить в ЯСНО без пароля.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+            Spacer(modifier = Modifier.height(YasnoSpacing.space12))
+            YasnoNoticeCard(
+                text =
+                    "Привязка ВКонтакте и Google зависит от текущей конфигурации сервера. " +
+                        "Хотя бы один способ входа должен оставаться активным.",
+                tone = YasnoNoticeTone.Warning,
             )
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(YasnoSpacing.space16))
 
             if (hasGoogleAuth) {
                 LinkedAccountRow(
+                    icon = Icons.Default.Email,
                     title = "Google",
                     isLinked = uiState.googleLinked,
                     isLoading = uiState.actionInProgress == LinkedAccountProvider.GOOGLE,
@@ -165,6 +163,7 @@ fun LinkedAccountsScreen(
 
             if (hasVkAuth) {
                 LinkedAccountRow(
+                    icon = Icons.Default.Public,
                     title = "ВКонтакте",
                     isLinked = uiState.vkLinked,
                     isLoading = uiState.actionInProgress == LinkedAccountProvider.VK,
@@ -174,13 +173,20 @@ fun LinkedAccountsScreen(
                 )
             }
 
+            Spacer(modifier = Modifier.height(YasnoSpacing.space12))
+            LinkedAccountInfoRow(
+                icon = Icons.Default.AlternateEmail,
+                title = "Email + пароль",
+                subtitle = "Основной способ входа",
+            )
+
             if (!hasGoogleAuth && !hasVkAuth) {
-                Text(
+                Spacer(modifier = Modifier.height(YasnoSpacing.space12))
+                YasnoNoticeCard(
                     text =
                         "Внешние способы входа не настроены. Свяжитесь с поддержкой, " +
                             "если эта функция вам нужна.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                    tone = YasnoNoticeTone.Info,
                 )
             }
 
@@ -194,6 +200,7 @@ fun LinkedAccountsScreen(
 
 @Composable
 private fun LinkedAccountRow(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
     title: String,
     isLinked: Boolean,
     isLoading: Boolean,
@@ -203,18 +210,43 @@ private fun LinkedAccountRow(
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(YasnoRadius.radius16),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
         Row(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                    .padding(horizontal = YasnoSpacing.space16, vertical = YasnoSpacing.space12),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Column(modifier = Modifier.padding(end = 12.dp)) {
+            Box(
+                modifier =
+                    Modifier
+                        .size(44.dp)
+                        .padding(end = YasnoSpacing.space4),
+                contentAlignment = Alignment.Center,
+            ) {
+                Card(
+                    shape = RoundedCornerShape(YasnoRadius.radius12),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(YasnoSpacing.space10),
+                    )
+                }
+            }
+            Column(
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .padding(horizontal = YasnoSpacing.space12),
+            ) {
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleMedium,
@@ -227,21 +259,72 @@ private fun LinkedAccountRow(
                         if (isLinked) {
                             MaterialTheme.colorScheme.primary
                         } else {
-                            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                            MaterialTheme.colorScheme.onSurfaceVariant
                         },
                 )
             }
-            OutlinedButton(
-                onClick = if (isLinked) onUnlinkClick else onLinkClick,
-                enabled = !isAnyActionInProgress,
-                modifier = Modifier.heightIn(min = 40.dp),
-                shape = RoundedCornerShape(10.dp),
+            if (isLinked) {
+                YasnoSecondaryButton(
+                    text = "Отвязать",
+                    onClick = onUnlinkClick,
+                    enabled = !isAnyActionInProgress,
+                    isLoading = isLoading,
+                    fullWidth = false,
+                )
+            } else {
+                YasnoPrimaryButton(
+                    text = "Привязать",
+                    onClick = onLinkClick,
+                    enabled = !isAnyActionInProgress,
+                    isLoading = isLoading,
+                    fullWidth = false,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun LinkedAccountInfoRow(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    title: String,
+    subtitle: String,
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(YasnoRadius.radius16),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+    ) {
+        Row(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = YasnoSpacing.space16, vertical = YasnoSpacing.space12),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Card(
+                shape = RoundedCornerShape(YasnoRadius.radius12),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
             ) {
-                if (isLoading) {
-                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                } else {
-                    Text(if (isLinked) "Отвязать" else "Привязать")
-                }
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(YasnoSpacing.space10),
+                )
+            }
+            Column(modifier = Modifier.padding(start = YasnoSpacing.space12)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary,
+                )
             }
         }
     }

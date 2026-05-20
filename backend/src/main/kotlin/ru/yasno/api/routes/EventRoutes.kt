@@ -15,8 +15,13 @@ import ru.yasno.api.repository.EventResponsibilityRepository
 import ru.yasno.api.repository.NotificationRepository
 import ru.yasno.api.repository.SnoRepository
 import ru.yasno.api.repository.requireReviewApplicationStatus
+import ru.yasno.api.service.EventApplicationsExportDataSource
+import ru.yasno.api.service.EventApplicationsExportService
 
-fun Route.eventRoutes(repository: EventDataSource = EventRepository) {
+fun Route.eventRoutes(
+    repository: EventDataSource = EventRepository,
+    exportService: EventApplicationsExportDataSource = EventApplicationsExportService,
+) {
     authenticate("auth-jwt") {
         route("/api/v1") {
 
@@ -157,6 +162,25 @@ fun Route.eventRoutes(repository: EventDataSource = EventRepository) {
                 }
                 val apps = ApplicationRepository.findByEvent(eventId)
                 call.respond(apps)
+            }
+
+            // GET /api/v1/events/{eventId}/applications/export-data
+            get("/events/{eventId}/applications/export-data") {
+                val principal = call.principal<JWTPrincipal>()!!
+                val eventId = call.parameters["eventId"]
+                    ?: throw IllegalArgumentException("Missing event ID")
+                val queryParameters = call.request.queryParameters
+                val response =
+                    exportService.exportPage(
+                        eventId = eventId,
+                        requesterUserId = principal.userId,
+                        requesterRole = principal.role,
+                        status = queryParameters["status"],
+                        cursor = queryParameters["cursor"],
+                        limit = queryParameters["limit"]?.toIntOrNull(),
+                        includeSensitive = queryParameters["includeSensitive"]?.toBooleanStrictOrNull() ?: false,
+                    )
+                call.respond(response)
             }
 
             // DELETE /api/v1/events/{eventId}/applications/me

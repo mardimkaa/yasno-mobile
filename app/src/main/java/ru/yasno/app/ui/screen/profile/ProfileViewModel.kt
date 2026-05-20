@@ -13,6 +13,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import ru.yasno.app.auth.AuthRepository
 import ru.yasno.app.auth.AuthUser
+import ru.yasno.app.data.shared.AvatarUpdate
+import ru.yasno.app.data.shared.AvatarUpdateBus
 import ru.yasno.app.domain.events.Event
 import ru.yasno.app.domain.events.EventResponsibilityInvite
 import ru.yasno.app.domain.profile.AcceptEventResponsibilityInviteUseCase
@@ -24,6 +26,8 @@ import ru.yasno.app.domain.social.LoadUserPostsUseCase
 import ru.yasno.app.domain.social.PostReactionSummary
 import ru.yasno.app.domain.social.SocialPost
 import ru.yasno.app.domain.social.TogglePostReactionUseCase
+import ru.yasno.app.domain.social.withSnoAvatarSnapshot
+import ru.yasno.app.domain.social.withUserAvatarSnapshot
 import javax.inject.Inject
 
 enum class ProfileTab { INFO, EVENTS, COMMUNITIES }
@@ -43,6 +47,7 @@ class ProfileViewModel
         private val loadUserPostsUseCase: LoadUserPostsUseCase,
         private val togglePostReactionUseCase: TogglePostReactionUseCase,
         private val deletePostUseCase: DeletePostUseCase,
+        private val avatarUpdateBus: AvatarUpdateBus = AvatarUpdateBus(),
     ) : ViewModel() {
         private val _uiState = MutableStateFlow(ProfileUiState())
         val uiState: StateFlow<ProfileUiState> = _uiState.asStateFlow()
@@ -51,6 +56,7 @@ class ProfileViewModel
         val effects: SharedFlow<ProfileUiEffect> = _effects.asSharedFlow()
 
         init {
+            observeAvatarUpdates()
             viewModelScope.launch {
                 authRepository.authState.collect { authState ->
                     _uiState.update {
@@ -69,6 +75,39 @@ class ProfileViewModel
                                 personalPostsError = null,
                                 isPersonalPostsLoading = false,
                             )
+                        }
+                    }
+                }
+            }
+        }
+
+        private fun observeAvatarUpdates() {
+            viewModelScope.launch {
+                avatarUpdateBus.events.collect { update ->
+                    _uiState.update { state ->
+                        when (update) {
+                            is AvatarUpdate.User ->
+                                state.copy(
+                                    personalPosts =
+                                        state.personalPosts.map {
+                                            it.withUserAvatarSnapshot(update.userId, update.avatarUrl)
+                                        },
+                                )
+                            is AvatarUpdate.Sno ->
+                                state.copy(
+                                    joinedSnoList =
+                                        state.joinedSnoList.map {
+                                            if (it.id == update.snoId) it.copy(avatarUrl = update.avatarUrl.orEmpty()) else it
+                                        },
+                                    subscribedSnoList =
+                                        state.subscribedSnoList.map {
+                                            if (it.id == update.snoId) it.copy(avatarUrl = update.avatarUrl.orEmpty()) else it
+                                        },
+                                    personalPosts =
+                                        state.personalPosts.map {
+                                            it.withSnoAvatarSnapshot(update.snoId, update.avatarUrl)
+                                        },
+                                )
                         }
                     }
                 }

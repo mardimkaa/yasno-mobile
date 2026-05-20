@@ -239,6 +239,7 @@ data class EventResponsibleDto(
     @SerialName("first_name") val firstName: String,
     @SerialName("last_name") val lastName: String,
     @SerialName("middle_name") val middleName: String? = null,
+    @SerialName("profile_image_url") val profileImageUrl: String? = null,
     @SerialName("display_name") val displayName: String,
     @SerialName("contribution_order") val contributionOrder: Int,
     @SerialName("is_primary") val isPrimary: Boolean,
@@ -318,6 +319,7 @@ data class PostDto(
     @SerialName("author_profile_image_url") val authorProfileImageUrl: String? = null,
     @SerialName("sno_id") val snoId: String? = null,
     @SerialName("sno_name") val snoName: String? = null,
+    @SerialName("sno_profile_image_url") val snoProfileImageUrl: String? = null,
     val body: String? = null,
     val media: List<PostMediaDto> = emptyList(),
     @SerialName("attached_event") val attachedEvent: EventDto? = null,
@@ -388,6 +390,7 @@ data class RepostedPostPreviewDto(
     @SerialName("author_profile_image_url") val authorProfileImageUrl: String? = null,
     @SerialName("sno_id") val snoId: String? = null,
     @SerialName("sno_name") val snoName: String? = null,
+    @SerialName("sno_profile_image_url") val snoProfileImageUrl: String? = null,
     val body: String? = null,
     val media: List<PostMediaDto> = emptyList(),
     @SerialName("attached_event") val attachedEvent: EventDto? = null,
@@ -406,6 +409,7 @@ data class PostCommentDto(
     @SerialName("post_id") val postId: String,
     @SerialName("author_user_id") val authorUserId: String,
     @SerialName("author_name") val authorName: String,
+    @SerialName("author_profile_image_url") val authorProfileImageUrl: String? = null,
     val body: String,
     val version: Int = 1,
     @SerialName("created_at") val createdAt: String,
@@ -741,6 +745,43 @@ data class ApplicationDto(
 )
 
 @Serializable
+data class EventApplicationsExportPageResponse(
+    val event: EventExportInfoDto,
+    val applications: List<EventApplicationExportRowDto>,
+    @SerialName("next_cursor") val nextCursor: String? = null,
+    @SerialName("has_more") val hasMore: Boolean = false,
+    @SerialName("generated_at") val generatedAt: String,
+    @SerialName("generated_by") val generatedBy: String? = null,
+)
+
+@Serializable
+data class EventExportInfoDto(
+    @SerialName("event_id") val eventId: String,
+    @SerialName("event_title") val eventTitle: String,
+    @SerialName("event_date_time") val eventDateTime: String,
+    @SerialName("sno_name") val snoName: String? = null,
+    @SerialName("organizer_name") val organizerName: String? = null,
+)
+
+@Serializable
+data class EventApplicationExportRowDto(
+    @SerialName("row_number") val rowNumber: Int,
+    @SerialName("application_id") val applicationId: String,
+    val status: String,
+    @SerialName("created_at") val createdAt: String,
+    @SerialName("updated_at") val updatedAt: String? = null,
+    @SerialName("user_full_name") val userFullName: String,
+    val email: String? = null,
+    val phone: String? = null,
+    @SerialName("university_name") val universityName: String? = null,
+    @SerialName("group_or_course") val groupOrCourse: String? = null,
+    val comment: String? = null,
+    @SerialName("personal_data_consent") val personalDataConsent: Boolean = false,
+    @SerialName("passport_data") val passportData: String? = null,
+    val snils: String? = null,
+)
+
+@Serializable
 data class EventApplicationRequest(
     @SerialName("full_name") val fullName: String? = null,
     @SerialName("university_id") val universityId: String? = null,
@@ -843,6 +884,7 @@ data class SnoMembershipRosterEntryDto(
     @SerialName("first_name") val firstName: String,
     @SerialName("last_name") val lastName: String,
     @SerialName("middle_name") val middleName: String? = null,
+    @SerialName("profile_image_url") val profileImageUrl: String? = null,
     val status: String,
     val position: String,
     val role: String,

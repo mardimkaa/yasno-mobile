@@ -8,6 +8,7 @@ data class SnoMembershipRosterEntry(
     val firstName: String,
     val lastName: String,
     val middleName: String,
+    val avatarUrl: String = "",
     val status: SnoMembershipStatus,
     val role: SnoRole,
     val isOwner: Boolean,

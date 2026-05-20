@@ -38,7 +38,7 @@ class EventCatalogViewModel
 
         init {
             observeSearchDebounce()
-            load()
+            load(forceRefresh = true)
         }
 
         private fun observeSearchDebounce() {

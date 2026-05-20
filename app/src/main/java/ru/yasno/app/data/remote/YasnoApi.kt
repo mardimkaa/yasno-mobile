@@ -345,6 +345,15 @@ interface YasnoApi {
         @Path("id") eventId: String,
     ): List<ApplicationResponse>
 
+    @GET("api/v1/events/{id}/applications/export-data")
+    suspend fun getEventApplicationsExportData(
+        @Path("id") eventId: String,
+        @Query("status") status: String? = null,
+        @Query("cursor") cursor: String? = null,
+        @Query("limit") limit: Int = 100,
+        @Query("includeSensitive") includeSensitive: Boolean = false,
+    ): EventApplicationsExportPageResponse
+
     @PUT("api/v1/applications/{id}/status")
     suspend fun updateApplicationStatus(
         @Path("id") applicationId: String,
@@ -938,6 +947,8 @@ data class EventResponsibleResponse(
     val lastName: String,
     @Json(name = "middle_name")
     val middleName: String? = null,
+    @Json(name = "profile_image_url")
+    val profileImageUrl: String? = null,
     @Json(name = "display_name")
     val displayName: String,
     @Json(name = "contribution_order")
@@ -1092,6 +1103,8 @@ data class PostResponse(
     val snoId: String? = null,
     @Json(name = "sno_name")
     val snoName: String? = null,
+    @Json(name = "sno_profile_image_url")
+    val snoProfileImageUrl: String? = null,
     val body: String? = null,
     val media: List<PostMediaResponse> = emptyList(),
     @Json(name = "attached_event")
@@ -1192,6 +1205,8 @@ data class RepostedPostPreviewResponse(
     val snoId: String? = null,
     @Json(name = "sno_name")
     val snoName: String? = null,
+    @Json(name = "sno_profile_image_url")
+    val snoProfileImageUrl: String? = null,
     val body: String? = null,
     val media: List<PostMediaResponse> = emptyList(),
     @Json(name = "attached_event")
@@ -1214,6 +1229,8 @@ data class PostCommentResponse(
     val authorUserId: String,
     @Json(name = "author_name")
     val authorName: String,
+    @Json(name = "author_profile_image_url")
+    val authorProfileImageUrl: String? = null,
     val body: String,
     val version: Int = 1,
     @Json(name = "created_at")
@@ -1583,6 +1600,58 @@ data class ApplicationResponse(
     val updatedAt: String? = null,
 )
 
+data class EventApplicationsExportPageResponse(
+    val event: EventExportInfoResponse,
+    val applications: List<EventApplicationExportRowResponse>,
+    @Json(name = "next_cursor")
+    val nextCursor: String? = null,
+    @Json(name = "has_more")
+    val hasMore: Boolean = false,
+    @Json(name = "generated_at")
+    val generatedAt: String,
+    @Json(name = "generated_by")
+    val generatedBy: String? = null,
+)
+
+data class EventExportInfoResponse(
+    @Json(name = "event_id")
+    val eventId: String,
+    @Json(name = "event_title")
+    val eventTitle: String,
+    @Json(name = "event_date_time")
+    val eventDateTime: String,
+    @Json(name = "sno_name")
+    val snoName: String? = null,
+    @Json(name = "organizer_name")
+    val organizerName: String? = null,
+)
+
+data class EventApplicationExportRowResponse(
+    @Json(name = "row_number")
+    val rowNumber: Int,
+    @Json(name = "application_id")
+    val applicationId: String,
+    val status: String,
+    @Json(name = "created_at")
+    val createdAt: String,
+    @Json(name = "updated_at")
+    val updatedAt: String? = null,
+    @Json(name = "user_full_name")
+    val userFullName: String,
+    val email: String? = null,
+    val phone: String? = null,
+    @Json(name = "university_name")
+    val universityName: String? = null,
+    @Json(name = "group_or_course")
+    val groupOrCourse: String? = null,
+    val comment: String? = null,
+    @Json(name = "personal_data_consent")
+    val personalDataConsent: Boolean = false,
+    @Json(name = "passport_data")
+    val passportData: String? = null,
+    val snils: String? = null,
+)
+
 data class EventApplicationRequest(
     @Json(name = "full_name")
     val fullName: String? = null,
@@ -1736,6 +1805,8 @@ data class SnoMembershipRosterEntryResponse(
     val lastName: String,
     @Json(name = "middle_name")
     val middleName: String? = null,
+    @Json(name = "profile_image_url")
+    val profileImageUrl: String? = null,
     val status: String,
     val position: String,
     val role: String = "",

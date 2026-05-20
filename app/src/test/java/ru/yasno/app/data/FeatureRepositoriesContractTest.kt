@@ -1,5 +1,6 @@
 package ru.yasno.app.data
 
+import android.net.Uri
 import com.google.common.truth.Truth.assertThat
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
@@ -15,9 +16,12 @@ import okhttp3.mockwebserver.MockWebServer
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
+import ru.yasno.app.data.events.EventApplicationsFileExportManager
+import ru.yasno.app.data.events.EventApplicationsXlsxWriter
 import ru.yasno.app.data.events.EventImageUploader
 import ru.yasno.app.data.events.EventsRepositoryImpl
 import ru.yasno.app.data.local.PreferencesManager
+import ru.yasno.app.data.local.toEntity
 import ru.yasno.app.data.notifications.NotificationsRepositoryImpl
 import ru.yasno.app.data.settings.SettingsRepositoryImpl
 import ru.yasno.app.data.shared.SessionStateStore
@@ -37,6 +41,7 @@ import ru.yasno.app.testutil.TestApiFactory
 import ru.yasno.app.testutil.TestTokenStorage
 import ru.yasno.app.testutil.enqueueEmptyResponse
 import ru.yasno.app.testutil.enqueueJsonFixture
+import java.io.ByteArrayOutputStream
 import java.util.concurrent.TimeUnit
 
 class FeatureRepositoriesContractTest {
@@ -106,6 +111,8 @@ class FeatureRepositoriesContractTest {
                 sessionStateStore = sessionStateStore,
                 eventImageUploader = eventImageUploader,
                 moshi = moshi,
+                exportFileManager = mockk<EventApplicationsFileExportManager>(relaxed = true),
+                xlsxWriter = EventApplicationsXlsxWriter(),
             )
         snoRepository =
             SnoRepositoryImpl(
@@ -148,26 +155,39 @@ class FeatureRepositoriesContractTest {
             assertThat(eventCacheDao.getById("event-1")).isNotNull()
 
             val eventsRequest = mockWebServer.takeRequest()
-            assertThat(eventsRequest.requestUrl?.encodedPath).isEqualTo("/api/v1/events/recommendations")
+            assertThat(eventsRequest.requestUrl?.encodedPath).isEqualTo("/api/v1/events")
             assertThat(eventsRequest.requestUrl?.queryParameter("page")).isEqualTo("0")
             assertThat(eventsRequest.requestUrl?.queryParameter("size")).isEqualTo("100")
             assertThat(eventsRequest.getHeader("Authorization")).isEqualTo("Bearer access-token")
         }
 
     @Test
-    fun getEvents_fallsBackToLegacyEventsEndpoint_whenRecommendationsFail() =
+    fun getEvents_readsAllCatalogPagesWithoutRecommendationsEndpoint() =
         runTest {
-            mockWebServer.enqueueJsonFixture("fixtures/data/unauthorized.json", code = 500)
-            mockWebServer.enqueueJsonFixture("fixtures/data/events_page.json")
+            mockWebServer.enqueue(eventsPageResponse(eventId = "event-1", title = "Первое", page = 0, totalPages = 2))
+            mockWebServer.enqueue(eventsPageResponse(eventId = "event-2", title = "Второе", page = 1, totalPages = 2))
+
+            val result = eventsRepository.getEvents(forceRefresh = true)
+
+            assertThat(result.getOrThrow().map { it.id }).containsExactly("event-1", "event-2").inOrder()
+            val requests = drainRequests()
+            assertThat(requests.map { it.requestUrl?.encodedPath }).containsExactly(
+                "/api/v1/events",
+                "/api/v1/events",
+            ).inOrder()
+            assertThat(requests.map { it.requestUrl?.queryParameter("page") }).containsExactly("0", "1").inOrder()
+        }
+
+    @Test
+    fun getEvents_forceRefreshReplacesStaleCatalogCache() =
+        runTest {
+            eventCacheDao.upsertAll(listOf(catalogTestEvent(id = "stale-event", title = "Старое").toEntity()))
+            mockWebServer.enqueue(eventsPageResponse(eventId = "event-1", title = "Новое", page = 0, totalPages = 1))
 
             val result = eventsRepository.getEvents(forceRefresh = true)
 
             assertThat(result.getOrThrow().map { it.id }).containsExactly("event-1")
-            val requests = drainRequests()
-            assertThat(requests.map { it.requestUrl?.encodedPath }).containsExactly(
-                "/api/v1/events/recommendations",
-                "/api/v1/events",
-            ).inOrder()
+            assertThat(eventCacheDao.getAll().map { it.id }).containsExactly("event-1")
         }
 
     @Test
@@ -238,6 +258,103 @@ class FeatureRepositoriesContractTest {
             assertThat(rejectRequest.method).isEqualTo("PUT")
             assertThat(rejectRequest.requestUrl?.encodedPath).isEqualTo("/api/v1/applications/application-2/status")
             assertThat(rejectRequest.body.readUtf8()).contains("\"status\":\"REJECTED\"")
+        }
+
+    @Test
+    fun exportEventApplicationsToExcel_fetchesAllPagesBeforeWritingFile() =
+        runTest {
+            val output = ByteArrayOutputStream()
+            val exportFileManager =
+                mockk<EventApplicationsFileExportManager> {
+                    every { openOutputStream(any()) } answers {
+                        assertThat(mockWebServer.requestCount).isEqualTo(2)
+                        output
+                    }
+                }
+            eventsRepository =
+                EventsRepositoryImpl(
+                    eventCacheDao = eventCacheDao,
+                    snoCacheDao = snoCacheDao,
+                    api = TestApiFactory.createApi(mockWebServer.url("/"), tokenStorage),
+                    sessionStateStore = sessionStateStore,
+                    eventImageUploader = eventImageUploader,
+                    moshi =
+                        Moshi.Builder()
+                            .addLast(KotlinJsonAdapterFactory())
+                            .build(),
+                    exportFileManager = exportFileManager,
+                    xlsxWriter = EventApplicationsXlsxWriter(),
+                )
+            mockWebServer.enqueue(exportPageResponse(nextCursor = "1", hasMore = true, applicationId = "application-1"))
+            mockWebServer.enqueue(exportPageResponse(nextCursor = null, hasMore = false, applicationId = "application-2"))
+
+            val result =
+                eventsRepository.exportEventApplicationsToExcel(
+                    eventId = "event-1",
+                    destinationUri = mockk<Uri>(relaxed = true),
+                    status = null,
+                    includeSensitive = false,
+                    onProgress = {},
+                )
+
+            assertThat(result.isSuccess).isTrue()
+            assertThat(output.size()).isGreaterThan(0)
+            val requests = drainRequests()
+            assertThat(requests.map { it.requestUrl?.encodedPath }).containsExactly(
+                "/api/v1/events/event-1/applications/export-data",
+                "/api/v1/events/event-1/applications/export-data",
+            ).inOrder()
+            assertThat(requests[0].requestUrl?.queryParameter("cursor")).isNull()
+            assertThat(requests[1].requestUrl?.queryParameter("cursor")).isEqualTo("1")
+            assertThat(requests[0].requestUrl?.queryParameter("limit")).isEqualTo("100")
+            assertThat(requests[1].requestUrl?.queryParameter("limit")).isEqualTo("100")
+        }
+
+    @Test
+    fun exportEventApplicationsToExcel_fallsBackToLegacyApplicationsWhenExportEndpointIsMissing() =
+        runTest {
+            val output = ByteArrayOutputStream()
+            val exportFileManager =
+                mockk<EventApplicationsFileExportManager> {
+                    every { openOutputStream(any()) } answers {
+                        assertThat(mockWebServer.requestCount).isEqualTo(3)
+                        output
+                    }
+                }
+            eventsRepository =
+                EventsRepositoryImpl(
+                    eventCacheDao = eventCacheDao,
+                    snoCacheDao = snoCacheDao,
+                    api = TestApiFactory.createApi(mockWebServer.url("/"), tokenStorage),
+                    sessionStateStore = sessionStateStore,
+                    eventImageUploader = eventImageUploader,
+                    moshi =
+                        Moshi.Builder()
+                            .addLast(KotlinJsonAdapterFactory())
+                            .build(),
+                    exportFileManager = exportFileManager,
+                    xlsxWriter = EventApplicationsXlsxWriter(),
+                )
+            mockWebServer.enqueue(MockResponse().setResponseCode(404).setBody("Not Found"))
+            mockWebServer.enqueueJsonFixture("fixtures/data/event_detail.json")
+            mockWebServer.enqueueJsonFixture("fixtures/data/event_applications.json")
+
+            val result =
+                eventsRepository.exportEventApplicationsToExcel(
+                    eventId = "event-1",
+                    destinationUri = mockk<Uri>(relaxed = true),
+                    status = null,
+                    includeSensitive = false,
+                    onProgress = {},
+                )
+
+            assertThat(result.isSuccess).isTrue()
+            assertThat(output.size()).isGreaterThan(0)
+            assertThat(drainRequests().map { it.requestUrl?.encodedPath }).containsExactly(
+                "/api/v1/events/event-1/applications/export-data",
+                "/api/v1/events/event-1",
+                "/api/v1/events/event-1/applications",
+            ).inOrder()
         }
 
     @Test
@@ -615,4 +732,104 @@ class FeatureRepositoriesContractTest {
                 add(request)
             }
         }
+
+    private fun exportPageResponse(
+        nextCursor: String?,
+        hasMore: Boolean,
+        applicationId: String,
+    ): MockResponse {
+        val nextCursorJson = nextCursor?.let { "\"$it\"" } ?: "null"
+        return MockResponse()
+            .setResponseCode(200)
+            .setHeader("Content-Type", "application/json")
+            .setBody(
+                """
+                {
+                  "event": {
+                    "event_id": "event-1",
+                    "event_title": "Конференция",
+                    "event_date_time": "2026-05-10T09:00:00Z",
+                    "sno_name": "СНО ИИ",
+                    "organizer_name": "Организатор"
+                  },
+                  "applications": [
+                    {
+                      "row_number": 1,
+                      "application_id": "$applicationId",
+                      "status": "PENDING",
+                      "created_at": "2026-05-01T09:00:00Z",
+                      "updated_at": "2026-05-01T09:00:00Z",
+                      "user_full_name": "Иван Иванов",
+                      "email": "ivan@example.com",
+                      "phone": "+79990000000",
+                      "university_name": "Университет",
+                      "group_or_course": "101",
+                      "comment": "Комментарий",
+                      "personal_data_consent": true
+                    }
+                  ],
+                  "next_cursor": $nextCursorJson,
+                  "has_more": $hasMore,
+                  "generated_at": "2026-05-17T09:00:00Z"
+                }
+                """.trimIndent(),
+            )
+    }
+
+    private fun eventsPageResponse(
+        eventId: String,
+        title: String,
+        page: Int,
+        totalPages: Int,
+    ): MockResponse =
+        MockResponse()
+            .setResponseCode(200)
+            .setHeader("Content-Type", "application/json")
+            .setBody(
+                """
+                {
+                  "content": [
+                    {
+                      "id": "$eventId",
+                      "title": "$title",
+                      "description": "Описание",
+                      "start_date_time": "2026-05-10T09:00:00Z",
+                      "end_date_time": "2026-05-10T12:00:00Z",
+                      "location": "Москва",
+                      "is_online": false,
+                      "organizer_id": "user-1",
+                      "organizer_name": "Иван Петров",
+                      "sno_id": "sno-$page",
+                      "sno_name": "СНО $page",
+                      "event_type": "OPEN",
+                      "status": "PLANNED",
+                      "approval_status": "APPROVED",
+                      "visibility": "VISIBLE"
+                    }
+                  ],
+                  "page": $page,
+                  "size": 100,
+                  "total_elements": $totalPages,
+                  "total_pages": $totalPages
+                }
+                """.trimIndent(),
+            )
+
+    private fun catalogTestEvent(
+        id: String,
+        title: String,
+    ): Event =
+        Event(
+            id = id,
+            title = title,
+            description = "Описание",
+            date = "10.05.2026",
+            time = "09:00",
+            location = "Москва",
+            isOnline = false,
+            organizerName = "Иван Петров",
+            snoName = "СНО",
+            snoId = "sno-1",
+            category = "CONFERENCE",
+        )
 }

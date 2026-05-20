@@ -1,15 +1,23 @@
 package ru.yasno.app.data.events
 
+import android.net.Uri
 import com.squareup.moshi.Moshi
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import retrofit2.HttpException
 import ru.yasno.app.core.common.toReadableRepositoryError
 import ru.yasno.app.data.local.EventCacheDao
 import ru.yasno.app.data.local.EventCacheEntity
 import ru.yasno.app.data.local.SnoCacheDao
 import ru.yasno.app.data.local.toEntity
 import ru.yasno.app.data.local.toEvent
+import ru.yasno.app.data.remote.ApplicationResponse
 import ru.yasno.app.data.remote.CreateEventRequest
 import ru.yasno.app.data.remote.CreateEventResponsibilityInviteRequest
+import ru.yasno.app.data.remote.EventApplicationExportRowResponse
 import ru.yasno.app.data.remote.EventApplicationRequest
+import ru.yasno.app.data.remote.EventApplicationsExportPageResponse
+import ru.yasno.app.data.remote.EventExportInfoResponse
 import ru.yasno.app.data.remote.ModerationActionRequest
 import ru.yasno.app.data.remote.RegistrationFieldConfigResponse
 import ru.yasno.app.data.remote.ReorderEventResponsiblesRequest
@@ -27,6 +35,7 @@ import ru.yasno.app.data.remote.toSnoMembershipRosterEntry
 import ru.yasno.app.data.shared.CachePolicy
 import ru.yasno.app.data.shared.SessionStateStore
 import ru.yasno.app.data.shared.isCacheWindowFresh
+import ru.yasno.app.domain.events.ApplicationStatus
 import ru.yasno.app.domain.events.Event
 import ru.yasno.app.domain.events.EventApplication
 import ru.yasno.app.domain.events.EventApplicationInput
@@ -41,6 +50,8 @@ import ru.yasno.app.domain.sno.Sno
 import ru.yasno.app.domain.sno.SnoMembershipRosterEntry
 import ru.yasno.app.domain.social.VersionConflict
 import timber.log.Timber
+import java.io.IOException
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -60,6 +71,8 @@ class EventsRepositoryImpl
         private val sessionStateStore: SessionStateStore,
         private val eventImageUploader: EventImageUploader,
         private val moshi: Moshi,
+        private val exportFileManager: EventApplicationsFileExportManager,
+        private val xlsxWriter: EventApplicationsXlsxWriter,
     ) : EventsRepository {
         override suspend fun getEvents(forceRefresh: Boolean): Result<List<Event>> {
             sessionStateStore.ensureLoaded()
@@ -71,7 +84,7 @@ class EventsRepositoryImpl
 
             return runCatching {
                 val events = loadEventsFromRemote()
-                cacheEvents(events)
+                cacheEvents(events, replaceAll = true)
                 events
             }.fold(
                 onSuccess = { Result.success(it) },
@@ -85,14 +98,16 @@ class EventsRepositoryImpl
             )
         }
 
-        private suspend fun loadEventsFromRemote(): List<Event> =
-            runCatching {
-                api.getRecommendedEvents(size = EVENTS_PAGE_SIZE)
-            }.recoverCatching {
-                api.getEvents(size = EVENTS_PAGE_SIZE)
-            }.getOrThrow()
-                .content
-                .map { it.toEvent() }
+        private suspend fun loadEventsFromRemote(): List<Event> {
+            val events = mutableListOf<Event>()
+            var page = 0
+            do {
+                val response = api.getEvents(page = page, size = EVENTS_PAGE_SIZE)
+                events += response.content.map { it.toEvent() }
+                page += 1
+            } while (page < response.totalPages)
+            return events
+        }
 
         override suspend fun getEvent(eventId: String): Result<Event> {
             sessionStateStore.ensureLoaded()
@@ -223,6 +238,116 @@ class EventsRepositoryImpl
                 onSuccess = { Result.success(it) },
                 onFailure = { Result.failure(it.toConflictAwareEventError()) },
             )
+
+        override suspend fun exportEventApplicationsToExcel(
+            eventId: String,
+            destinationUri: Uri,
+            status: ApplicationStatus?,
+            includeSensitive: Boolean,
+            onProgress: (Int) -> Unit,
+        ): Result<Unit> =
+            runCatching {
+                sessionStateStore.ensureLoaded()
+                withContext(Dispatchers.IO) {
+                    val statusQuery =
+                        status
+                            ?.takeUnless { it == ApplicationStatus.NOT_APPLIED || it == ApplicationStatus.UNKNOWN }
+                            ?.name
+                    val pages =
+                        try {
+                            loadExportPages(
+                                eventId = eventId,
+                                status = statusQuery,
+                                includeSensitive = includeSensitive,
+                            )
+                        } catch (error: HttpException) {
+                            if (error.code() == 404) {
+                                loadLegacyExportPages(eventId = eventId, status = statusQuery)
+                            } else {
+                                throw error
+                            }
+                        }
+                    exportFileManager.openOutputStream(destinationUri).use { outputStream ->
+                        val remainingPages = pages.drop(1).iterator()
+                        xlsxWriter.write(
+                            outputStream = outputStream,
+                            firstPage = pages.first(),
+                            statusFilter = statusQuery,
+                            loadNextPage = { _ -> remainingPages.next() },
+                            onProgress = onProgress,
+                        )
+                    }
+                }
+            }.fold(
+                onSuccess = { Result.success(Unit) },
+                onFailure = { Result.failure(it.toExportError()) },
+            )
+
+        private suspend fun loadExportPages(
+            eventId: String,
+            status: String?,
+            includeSensitive: Boolean,
+        ): List<EventApplicationsExportPageResponse> {
+            val pages = mutableListOf<EventApplicationsExportPageResponse>()
+            var cursor: String? = null
+
+            do {
+                val page =
+                    api.getEventApplicationsExportData(
+                        eventId = eventId,
+                        status = status,
+                        cursor = cursor,
+                        limit = EXPORT_PAGE_SIZE,
+                        includeSensitive = includeSensitive,
+                    )
+                pages += page
+                cursor = page.nextCursor
+            } while (page.hasMore && !cursor.isNullOrBlank())
+
+            return pages
+        }
+
+        private suspend fun loadLegacyExportPages(
+            eventId: String,
+            status: String?,
+        ): List<EventApplicationsExportPageResponse> {
+            val event = api.getEvent(eventId)
+            val applications =
+                api.getEventApplications(eventId)
+                    .filter { application -> status == null || application.status.equals(status, ignoreCase = true) }
+            return listOf(
+                EventApplicationsExportPageResponse(
+                    event =
+                        EventExportInfoResponse(
+                            eventId = event.id,
+                            eventTitle = event.title,
+                            eventDateTime = event.startDateTime,
+                            snoName = event.snoName,
+                            organizerName = event.organizerName,
+                        ),
+                    applications =
+                        applications.mapIndexed { index, application ->
+                            EventApplicationExportRowResponse(
+                                rowNumber = index + 1,
+                                applicationId = application.id,
+                                status = application.status,
+                                createdAt = application.createdAt,
+                                updatedAt = application.updatedAt ?: application.createdAt,
+                                userFullName = application.exportUserFullName(),
+                                email = application.email,
+                                phone = application.contact,
+                                universityName = application.universityName,
+                                groupOrCourse = application.groupOrCourse,
+                                comment = application.comment,
+                                personalDataConsent = application.personalDataConsent,
+                                passportData = null,
+                                snils = null,
+                            )
+                        },
+                    generatedAt = Instant.now().toString(),
+                ),
+            )
+        }
 
         override suspend fun approveEventApplication(applicationId: String): Result<EventApplication> =
             updateEventApplicationStatus(applicationId, "APPROVED")
@@ -412,8 +537,12 @@ class EventsRepositoryImpl
                 emptyList()
             }
 
-        private suspend fun cacheEvents(events: List<Event>) {
+        private suspend fun cacheEvents(
+            events: List<Event>,
+            replaceAll: Boolean = false,
+        ) {
             try {
+                if (replaceAll) eventCacheDao.deleteAll()
                 eventCacheDao.upsertAll(events.map { it.toEntity() })
             } catch (e: Exception) {
                 Timber.w(e, "Cache write failed")
@@ -452,8 +581,24 @@ class EventsRepositoryImpl
 
         private companion object {
             const val EVENTS_PAGE_SIZE = 100
+            const val EXPORT_PAGE_SIZE = 100
         }
     }
+
+private fun Throwable.toExportError(): Throwable =
+    IllegalStateException(
+        when (this) {
+            is HttpException ->
+                when (code()) {
+                    401, 403 -> "Нет доступа к выгрузке заявок"
+                    404 -> "Мероприятие не найдено"
+                    else -> "Не удалось выгрузить заявки"
+                }
+            is IOException -> "Проблема с сетью или сохранением файла"
+            else -> message ?: "Не удалось сохранить файл"
+        },
+        this,
+    )
 
 private fun Event.toStartDateTimeIso(): String {
     val date = parseUiDate(date)
@@ -500,6 +645,15 @@ private fun EventApplicationInput.toRequest(): EventApplicationRequest =
         // (true) or explicitly didn't (false). Sending null was hiding non-consent.
         personalDataConsent = personalDataConsent,
     )
+
+private fun ApplicationResponse.exportUserFullName(): String =
+    listOfNotNull(
+        fullName,
+        userName,
+        listOfNotNull(lastName, firstName, middleName).joinToString(" "),
+    ).firstOrNull { it.isNotBlank() }
+        .orEmpty()
+        .ifBlank { "Пользователь" }
 
 private fun parseUiDate(value: String): LocalDate =
     try {

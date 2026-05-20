@@ -90,13 +90,29 @@ fun SocialPostCard(
         } else {
             modifier
         }
+    val snoTitle = post.snoName?.takeIf { it.isNotBlank() }
+    val isSnoContext = sourceName?.takeIf { it.isNotBlank() } == snoTitle
     val primaryTitle =
-        post.authorName.ifBlank {
-            sourceName ?: post.snoName ?: stringResource(R.string.nav_profile)
+        if (isSnoContext) {
+            snoTitle.orEmpty()
+        } else {
+            post.authorName.ifBlank {
+                sourceName ?: snoTitle ?: stringResource(R.string.nav_profile)
+            }
         }
     val secondaryTitle =
-        post.snoName?.takeIf { it.isNotBlank() }
+        if (isSnoContext) {
+            post.authorName.takeIf { it.isNotBlank() }
+        } else {
+            snoTitle
+        }
             ?: sourceName?.takeIf { it.isNotBlank() && it != primaryTitle }
+    val avatarUrl =
+        if (isSnoContext) {
+            post.snoProfileImageUrl.takeUnlessBlank() ?: post.authorProfileImageUrl.takeUnlessBlank()
+        } else {
+            post.authorProfileImageUrl.takeUnlessBlank()
+        }
     var expanded by remember(post.id) { mutableStateOf(false) }
     val shouldOfferExpand = post.body.length > 220
     var showDeleteDialog by remember(post.id) { mutableStateOf(false) }
@@ -139,9 +155,20 @@ fun SocialPostCard(
                 secondaryTitle = secondaryTitle,
                 timestamp = post.createdAt.toSocialTimestamp(),
                 avatarSeed = primaryTitle,
-                avatarUrl = post.authorProfileImageUrl,
-                onPrimaryClick = onAuthorClick?.let { callback -> { callback(post.authorUserId) } },
-                onSecondaryClick = post.snoId?.let { snoId -> onSnoClick?.let { callback -> { callback(snoId) } } },
+                avatarUrl = avatarUrl,
+                avatarIsSno = isSnoContext,
+                onPrimaryClick =
+                    if (isSnoContext) {
+                        post.snoId?.let { snoId -> onSnoClick?.let { callback -> { callback(snoId) } } }
+                    } else {
+                        onAuthorClick?.let { callback -> { callback(post.authorUserId) } }
+                    },
+                onSecondaryClick =
+                    if (isSnoContext) {
+                        onAuthorClick?.let { callback -> { callback(post.authorUserId) } }
+                    } else {
+                        post.snoId?.let { snoId -> onSnoClick?.let { callback -> { callback(snoId) } } }
+                    },
                 onMessageClick =
                     onMessageClick
                         ?.takeIf { post.authorUserId.isNotBlank() && currentUserId != post.authorUserId }
@@ -258,6 +285,13 @@ fun FeedEventCard(
             isFull -> stringResource(R.string.event_capacity_full)
             else -> stringResource(R.string.event_register_short)
         }
+    val audienceLine =
+        buildList {
+            add(stringResource(R.string.event_participants_count, event.participantsCount))
+            if (event.pendingApplicationsCount > 0) {
+                add("${stringResource(R.string.event_pending_applications_label)}: ${event.pendingApplicationsCount}")
+            }
+        }.joinToString(" · ")
 
     Column(
         modifier =
@@ -289,7 +323,7 @@ fun FeedEventCard(
             onClick = { onClick?.invoke() },
             contentPadding = PaddingValues(horizontal = YasnoSpacing.space16),
             footer = {
-                Row(
+                Column(
                     modifier =
                         Modifier
                             .fillMaxWidth()
@@ -297,24 +331,36 @@ fun FeedEventCard(
                                 horizontal = YasnoSpacing.space16,
                                 vertical = YasnoSpacing.space8,
                             ),
-                    horizontalArrangement = Arrangement.spacedBy(YasnoSpacing.space8),
-                    verticalAlignment = Alignment.CenterVertically,
+                    verticalArrangement = Arrangement.spacedBy(YasnoSpacing.space8),
                 ) {
-                    TextButton(
-                        onClick = { onClick?.invoke() },
-                        modifier = Modifier.weight(1f),
+                    Text(
+                        text = audienceLine,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(YasnoSpacing.space8),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(stringResource(R.string.event_open_details))
-                    }
-                    TextButton(
-                        onClick = { onToggleRegistration?.invoke(event) },
-                        enabled =
-                            registrationEnabled &&
-                                !isRejected &&
-                                (!isFull || event.isRegistered || isPending),
-                        modifier = Modifier.weight(1f),
-                    ) {
-                        Text(registrationLabel)
+                        TextButton(
+                            onClick = { onClick?.invoke() },
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Text(stringResource(R.string.event_open_details))
+                        }
+                        TextButton(
+                            onClick = { onToggleRegistration?.invoke(event) },
+                            enabled =
+                                registrationEnabled &&
+                                    !isRejected &&
+                                    (!isFull || event.isRegistered || isPending),
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Text(registrationLabel)
+                        }
                     }
                 }
             },
@@ -464,6 +510,7 @@ private fun SocialAuthorRow(
     timestamp: String,
     avatarSeed: String,
     avatarUrl: String? = null,
+    avatarIsSno: Boolean = false,
     onPrimaryClick: (() -> Unit)?,
     onSecondaryClick: (() -> Unit)? = null,
     onMessageClick: (() -> Unit)? = null,
@@ -482,7 +529,7 @@ private fun SocialAuthorRow(
                     onPrimaryClick?.invoke()
                 },
         ) {
-            SocialAvatar(seed = avatarSeed, avatarUrl = avatarUrl)
+            SocialAvatar(seed = avatarSeed, avatarUrl = avatarUrl, isSno = avatarIsSno)
         }
         Spacer(modifier = Modifier.width(YasnoSpacing.space10))
         Column(modifier = Modifier.weight(1f)) {
@@ -563,8 +610,13 @@ private fun SocialAuthorRow(
 private fun SocialAvatar(
     seed: String,
     avatarUrl: String? = null,
+    isSno: Boolean = false,
 ) {
-    YasnoAvatar(seed = seed, avatarUrl = avatarUrl, size = 42.dp)
+    if (isSno) {
+        YasnoSnoAvatar(seed = seed, avatarUrl = avatarUrl, size = 42.dp)
+    } else {
+        YasnoAvatar(seed = seed, avatarUrl = avatarUrl, size = 42.dp)
+    }
 }
 
 @Composable
@@ -688,13 +740,28 @@ private fun RepostedPostBlock(
             )
         }
         Spacer(modifier = Modifier.height(YasnoSpacing.space8))
-        Text(
-            text = repost.snoName ?: repost.authorName,
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        val repostTitle = repost.snoName ?: repost.authorName
+        val repostAvatarUrl =
+            if (!repost.snoName.isNullOrBlank()) {
+                repost.snoProfileImageUrl.takeUnlessBlank() ?: repost.authorProfileImageUrl.takeUnlessBlank()
+            } else {
+                repost.authorProfileImageUrl.takeUnlessBlank()
+            }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (!repost.snoName.isNullOrBlank()) {
+                YasnoSnoAvatar(seed = repostTitle, avatarUrl = repostAvatarUrl, size = 28.dp)
+            } else {
+                YasnoAvatar(seed = repostTitle, avatarUrl = repostAvatarUrl, size = 28.dp)
+            }
+            Spacer(modifier = Modifier.width(YasnoSpacing.space8))
+            Text(
+                text = repostTitle,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
         if (repost.body.isNotBlank()) {
             Spacer(modifier = Modifier.height(YasnoSpacing.space6))
             Text(
@@ -714,6 +781,8 @@ private fun RepostedPostBlock(
         }
     }
 }
+
+private fun String?.takeUnlessBlank(): String? = this?.takeIf { it.isNotBlank() }
 
 @Composable
 private fun PostMediaImage(

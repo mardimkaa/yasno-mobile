@@ -1,0 +1,5 @@
+<svg width="1024" height="1024" viewBox="0 0 1024 1024" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="ЯСНО app icon">
+  <rect width="1024" height="1024" rx="232" fill="#0D1B2A"></rect>
+  <rect x="280" y="280" width="464" height="464" rx="120" fill="#00C853"></rect>
+  <text x="512" y="640" font-family="Golos Text, Inter, system-ui, sans-serif" font-size="340" font-weight="700" fill="#062012" text-anchor="middle" letter-spacing="-8">Я</text>
+</svg>

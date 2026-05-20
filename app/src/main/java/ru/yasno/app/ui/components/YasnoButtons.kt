@@ -9,9 +9,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -19,6 +21,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import ru.yasno.app.ui.theme.YasnoRadius
 
 /**
  * Reusable button wrappers that codify the project's button rules:
@@ -52,7 +55,7 @@ fun YasnoPrimaryButton(
             modifier
                 .then(if (fullWidth) Modifier.fillMaxWidth() else Modifier)
                 .heightIn(min = 48.dp),
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(YasnoRadius.pill),
         enabled = enabled && !isLoading,
     ) {
         if (isLoading) {
@@ -101,7 +104,7 @@ fun YasnoSecondaryButton(
             modifier
                 .then(if (fullWidth) Modifier.fillMaxWidth() else Modifier)
                 .heightIn(min = 44.dp),
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(YasnoRadius.pill),
         enabled = enabled && !isLoading,
         contentPadding = ButtonDefaults.ContentPadding,
     ) {
@@ -124,5 +127,124 @@ fun YasnoSecondaryButton(
                 overflow = TextOverflow.Ellipsis,
             )
         }
+    }
+}
+
+@Composable
+fun YasnoTonalButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    isLoading: Boolean = false,
+    leadingIcon: ImageVector? = null,
+    fullWidth: Boolean = true,
+) {
+    FilledTonalButton(
+        onClick = onClick,
+        modifier =
+            modifier
+                .then(if (fullWidth) Modifier.fillMaxWidth() else Modifier)
+                .heightIn(min = 44.dp),
+        shape = RoundedCornerShape(YasnoRadius.pill),
+        enabled = enabled && !isLoading,
+    ) {
+        YasnoButtonContent(
+            text = text,
+            isLoading = isLoading,
+            leadingIcon = leadingIcon,
+            progressColor = MaterialTheme.colorScheme.primary,
+        )
+    }
+}
+
+@Composable
+fun YasnoGhostButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    leadingIcon: ImageVector? = null,
+    fullWidth: Boolean = false,
+) {
+    TextButton(
+        onClick = onClick,
+        modifier =
+            modifier
+                .then(if (fullWidth) Modifier.fillMaxWidth() else Modifier)
+                .heightIn(min = 40.dp),
+        shape = RoundedCornerShape(YasnoRadius.pill),
+        enabled = enabled,
+    ) {
+        YasnoButtonContent(
+            text = text,
+            isLoading = false,
+            leadingIcon = leadingIcon,
+            progressColor = MaterialTheme.colorScheme.primary,
+        )
+    }
+}
+
+@Composable
+fun YasnoDestructiveButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    isLoading: Boolean = false,
+    fullWidth: Boolean = true,
+) {
+    Button(
+        onClick = onClick,
+        modifier =
+            modifier
+                .then(if (fullWidth) Modifier.fillMaxWidth() else Modifier)
+                .heightIn(min = 48.dp),
+        shape = RoundedCornerShape(YasnoRadius.pill),
+        enabled = enabled && !isLoading,
+        colors =
+            ButtonDefaults.buttonColors(
+                containerColor = MaterialTheme.colorScheme.error,
+                contentColor = MaterialTheme.colorScheme.onError,
+            ),
+    ) {
+        YasnoButtonContent(
+            text = text,
+            isLoading = isLoading,
+            leadingIcon = null,
+            progressColor = MaterialTheme.colorScheme.onError,
+        )
+    }
+}
+
+@Composable
+private fun YasnoButtonContent(
+    text: String,
+    isLoading: Boolean,
+    leadingIcon: ImageVector?,
+    progressColor: androidx.compose.ui.graphics.Color,
+) {
+    if (isLoading) {
+        CircularProgressIndicator(
+            modifier = Modifier.size(18.dp),
+            strokeWidth = 2.dp,
+            color = progressColor,
+        )
+    } else {
+        if (leadingIcon != null) {
+            Icon(
+                imageVector = leadingIcon,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+        }
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }

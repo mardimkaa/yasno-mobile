@@ -28,7 +28,7 @@ class LocalMediaDraftStoreImpl
             runCatching {
                 deleteIfManaged(Uri.parse(localUri))
             }.onFailure { error ->
-                Timber.w(error, "MediaDraftStore: failed to delete localUri=%s", localUri)
+                Timber.w(error, "MediaDraftStore: failed to delete managed draft")
             }
         }
 
@@ -59,11 +59,8 @@ class LocalMediaDraftStoreImpl
             resolver.copyTo(uri, stagedFile)
             val stagedUri = Uri.fromFile(stagedFile).toString()
             Timber.d(
-                "MediaDraftStore: staged uri=%s file=%s bytes=%d stagedUri=%s",
-                uri,
-                stagedFile.absolutePath,
+                "MediaDraftStore: staged draft bytes=%d",
                 stagedFile.length(),
-                stagedUri,
             )
             return stagedUri
         }
@@ -74,9 +71,9 @@ class LocalMediaDraftStoreImpl
             val file = File(path)
             if (!file.exists()) return
             if (file.delete()) {
-                Timber.d("MediaDraftStore: deleted staged file=%s", file.absolutePath)
+                Timber.d("MediaDraftStore: deleted staged draft")
             } else {
-                Timber.w("MediaDraftStore: failed to delete staged file=%s", file.absolutePath)
+                Timber.w("MediaDraftStore: failed to delete staged draft")
             }
         }
 

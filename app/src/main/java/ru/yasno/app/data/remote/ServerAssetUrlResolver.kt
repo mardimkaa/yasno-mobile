@@ -25,11 +25,13 @@ class ServerAssetUrlResolver(
     fun toDisplayUrl(raw: String?): String {
         val value = raw?.trim().orEmpty()
         if (value.isBlank()) return ""
-        if (value.startsWith("/uploads/")) return apiOrigin + value
+        val uploadPath = value.toUploadPathOrNull()
+        if (uploadPath != null) return apiOrigin + uploadPath
 
         val parsed = value.toHttpUrlOrNull() ?: return value
-        return if (parsed.encodedPath.startsWith("/uploads/")) {
-            apiOrigin + parsed.encodedPath + parsed.querySuffix()
+        val parsedUploadPath = parsed.encodedPath.toUploadPathOrNull()
+        return if (parsedUploadPath != null) {
+            apiOrigin + parsedUploadPath + parsed.querySuffix()
         } else {
             value
         }
@@ -37,13 +39,24 @@ class ServerAssetUrlResolver(
 
     fun toPortableUploadReference(raw: String): String {
         val value = raw.trim()
-        if (value.startsWith("/uploads/")) return value
+        val uploadPath = value.toUploadPathOrNull()
+        if (uploadPath != null) return uploadPath
 
         val parsed = value.toHttpUrlOrNull() ?: return value
-        return if (parsed.encodedPath.startsWith("/uploads/")) {
-            parsed.encodedPath + parsed.querySuffix()
+        val parsedUploadPath = parsed.encodedPath.toUploadPathOrNull()
+        return if (parsedUploadPath != null) {
+            parsedUploadPath + parsed.querySuffix()
         } else {
             value
+        }
+    }
+
+    private fun String.toUploadPathOrNull(): String? {
+        val normalized = trim().replace(Regex("/{2,}"), "/").removePrefix("/api/v1")
+        return when {
+            normalized.startsWith("/uploads/") -> normalized
+            normalized.startsWith("uploads/") -> "/$normalized"
+            else -> null
         }
     }
 

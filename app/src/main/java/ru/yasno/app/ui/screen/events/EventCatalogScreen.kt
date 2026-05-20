@@ -2,7 +2,6 @@ package ru.yasno.app.ui.screen.events
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -21,15 +20,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Badge
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -41,9 +35,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -52,12 +43,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -68,26 +56,15 @@ import ru.yasno.app.ui.components.EmptyState
 import ru.yasno.app.ui.components.ErrorState
 import ru.yasno.app.ui.components.EventCompactCard
 import ru.yasno.app.ui.components.EventHeroCard
-import ru.yasno.app.ui.components.EventStatusBadge
 import ru.yasno.app.ui.components.LoadingState
 import ru.yasno.app.ui.components.YasnoSectionHeader
+import ru.yasno.app.ui.components.YasnoSecondaryButton
+import ru.yasno.app.ui.components.YasnoTopAppBar
 import ru.yasno.app.ui.components.eventCategoryLabel
-import ru.yasno.app.ui.theme.YasnoCategoryDefaultEnd
-import ru.yasno.app.ui.theme.YasnoCategoryDefaultStart
-import ru.yasno.app.ui.theme.YasnoConferenceEnd
-import ru.yasno.app.ui.theme.YasnoConferenceStart
-import ru.yasno.app.ui.theme.YasnoDanger
+import ru.yasno.app.ui.components.yasnoFilledTextFieldColors
 import ru.yasno.app.ui.theme.YasnoGreen
-import ru.yasno.app.ui.theme.YasnoMasterclassEnd
-import ru.yasno.app.ui.theme.YasnoMasterclassStart
-import ru.yasno.app.ui.theme.YasnoPurple
 import ru.yasno.app.ui.theme.YasnoRadius
-import ru.yasno.app.ui.theme.YasnoRoundTableEnd
-import ru.yasno.app.ui.theme.YasnoRoundTableStart
 import ru.yasno.app.ui.theme.YasnoSpacing
-import ru.yasno.app.ui.theme.YasnoWarning
-import ru.yasno.app.ui.theme.YasnoWebinarEnd
-import ru.yasno.app.ui.theme.YasnoWebinarStart
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -108,17 +85,10 @@ fun EventCatalogScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.nav_events)) },
-                navigationIcon = {
-                    IconButton(onClick = onBackClick) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.nav_back),
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
+            YasnoTopAppBar(
+                title = stringResource(R.string.nav_events),
+                subtitle = "Каталог мероприятий",
+                onBackClick = onBackClick,
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -132,7 +102,7 @@ fun EventCatalogScreen(
             uiState.error != null && uiState.filteredEvents.isEmpty() ->
                 ErrorState(
                     message = uiState.error!!,
-                    onRetry = { viewModel.load() },
+                    onRetry = { viewModel.load(forceRefresh = true) },
                     modifier = Modifier.padding(paddingValues),
                 )
             else ->
@@ -150,7 +120,7 @@ fun EventCatalogScreen(
                         onLocationSelected = viewModel::onLocationSelected,
                         onTagToggled = viewModel::onTagToggled,
                         onClearFilters = viewModel::clearFilters,
-                        onRetry = { viewModel.load() },
+                        onRetry = { viewModel.load(forceRefresh = true) },
                     )
                 }
         }
@@ -311,28 +281,14 @@ internal fun EventCatalogContent(
 
         if (uiState.hasActiveFilters) {
             item(key = "clear_filters", contentType = "clear") {
-                Button(
+                YasnoSecondaryButton(
+                    text = stringResource(R.string.catalog_clear_filters),
                     onClick = onClearFilters,
                     modifier =
                         Modifier
-                            .fillMaxWidth()
                             .padding(horizontal = 20.dp, vertical = 4.dp),
-                    shape = RoundedCornerShape(10.dp),
-                ) {
-                    Icon(
-                        Icons.Default.Close,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp),
-                    )
-                    Spacer(Modifier.width(6.dp))
-                    Text(stringResource(R.string.catalog_clear_filters))
-                    if (uiState.activeFilterCount > 0) {
-                        Spacer(Modifier.width(8.dp))
-                        Badge {
-                            Text("${uiState.activeFilterCount}")
-                        }
-                    }
-                }
+                    leadingIcon = Icons.Default.Close,
+                )
                 Spacer(modifier = Modifier.height(12.dp))
             }
         }
@@ -496,14 +452,7 @@ private fun SearchBar(
                 .fillMaxWidth()
                 .heightIn(min = 48.dp),
         shape = RoundedCornerShape(YasnoRadius.radius24),
-        colors =
-            TextFieldDefaults.colors(
-                focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-                focusedIndicatorColor = Color.Transparent,
-                unfocusedIndicatorColor = Color.Transparent,
-                cursorColor = YasnoGreen,
-            ),
+        colors = yasnoFilledTextFieldColors(),
     )
 }
 
