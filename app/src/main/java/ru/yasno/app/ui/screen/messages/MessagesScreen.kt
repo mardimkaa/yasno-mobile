@@ -24,7 +24,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.AddPhotoAlternate
 import androidx.compose.material.icons.filled.Close
@@ -36,7 +35,6 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -47,14 +45,12 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -82,7 +78,14 @@ import ru.yasno.app.domain.chat.ChatSummary
 import ru.yasno.app.ui.components.ErrorState
 import ru.yasno.app.ui.components.LoadingState
 import ru.yasno.app.ui.components.YasnoAvatar
+import ru.yasno.app.ui.components.YasnoSecondaryButton
 import ru.yasno.app.ui.components.YasnoSnoAvatar
+import ru.yasno.app.ui.components.YasnoTopAppBar
+import ru.yasno.app.ui.components.yasnoCardShape
+import ru.yasno.app.ui.components.yasnoFilledTextFieldColors
+import ru.yasno.app.ui.components.yasnoSurfaceCardColors
+import ru.yasno.app.ui.theme.YasnoRadius
+import ru.yasno.app.ui.theme.YasnoSpacing
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -109,7 +112,10 @@ fun MessagesScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(title = { Text(stringResource(R.string.messages_title)) })
+            YasnoTopAppBar(
+                title = stringResource(R.string.messages_title),
+                subtitle = "Личные и СНО-диалоги",
+            )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
         containerColor = MaterialTheme.colorScheme.background,
@@ -213,7 +219,7 @@ private fun MessagesEmptyState(
             modifier =
                 Modifier
                     .size(56.dp)
-            .clip(RoundedCornerShape(16.dp))
+                    .clip(RoundedCornerShape(YasnoRadius.radius16))
                     .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
             contentAlignment = Alignment.Center,
         ) {
@@ -237,12 +243,10 @@ private fun MessagesEmptyState(
             color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.68f),
         )
         Spacer(modifier = Modifier.height(18.dp))
-        Button(
+        YasnoSecondaryButton(
+            text = stringResource(R.string.messages_find_sno),
             onClick = onOpenSnoList,
-            shape = RoundedCornerShape(50),
-        ) {
-            Text(stringResource(R.string.messages_find_sno))
-        }
+        )
     }
 }
 
@@ -254,8 +258,8 @@ private fun MessagesList(
 ) {
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        contentPadding = PaddingValues(horizontal = YasnoSpacing.space20, vertical = YasnoSpacing.space8),
+        verticalArrangement = Arrangement.spacedBy(YasnoSpacing.space10),
     ) {
         items(chats, key = { it.id }) { chat ->
             ChatSummaryRow(chat = chat, onClick = { onOpenChat(chat.id) })
@@ -271,12 +275,12 @@ private fun ChatSummaryRow(
     Card(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        shape = yasnoCardShape(),
+        colors = yasnoSurfaceCardColors(),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
         Row(
-            modifier = Modifier.padding(14.dp),
+            modifier = Modifier.padding(YasnoSpacing.space12),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             ChatSummaryAvatar(chat = chat, size = 44.dp)
@@ -296,12 +300,31 @@ private fun ChatSummaryRow(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            if (chat.lastMessageAt.isNotBlank()) {
-                Text(
-                    text = chat.lastMessageAt.toChatTime(),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.56f),
-                )
+            Column(horizontalAlignment = Alignment.End) {
+                if (chat.lastMessageAt.isNotBlank()) {
+                    Text(
+                        text = chat.lastMessageAt.toChatTime(),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.56f),
+                    )
+                }
+                if (chat.unreadCount > 0) {
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Box(
+                        modifier =
+                            Modifier
+                                .size(24.dp)
+                                .background(MaterialTheme.colorScheme.primary, CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = chat.unreadCount.coerceAtMost(99).toString(),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onPrimary,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                }
             }
         }
     }
@@ -336,12 +359,14 @@ fun ChatScreen(
             onDismissRequest = { editingMessage = null },
             title = { Text(stringResource(R.string.chat_edit_title)) },
             text = {
-                OutlinedTextField(
+                TextField(
                     value = editDraft,
                     onValueChange = { editDraft = it },
                     minLines = 3,
                     maxLines = 5,
                     modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(YasnoRadius.radius16),
+                    colors = yasnoFilledTextFieldColors(),
                 )
             },
             confirmButton = {
@@ -365,21 +390,10 @@ fun ChatScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        uiState.chatSummary?.let { summary ->
-                            ChatSummaryAvatar(chat = summary, size = 36.dp)
-                            Spacer(modifier = Modifier.width(10.dp))
-                        }
-                        Text(uiState.chatSummary?.title ?: stringResource(R.string.chat_title))
-                    }
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBackClick) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.nav_back))
-                    }
-                },
+            YasnoTopAppBar(
+                title = uiState.chatSummary?.title ?: stringResource(R.string.chat_title),
+                subtitle = if (uiState.isRealtimeConnected) "Подключено" else stringResource(R.string.chat_reconnecting),
+                onBackClick = onBackClick,
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -849,7 +863,7 @@ private fun ChatComposer(
                                 Modifier
                                     .align(Alignment.TopEnd)
                                     .size(24.dp)
-                    .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(12.dp)),
+                                    .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(12.dp)),
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Close,
@@ -863,12 +877,13 @@ private fun ChatComposer(
         }
 
         Row(verticalAlignment = Alignment.CenterVertically) {
-            OutlinedButton(
+            IconButton(
                 onClick = { imagePicker.launch("image/*") },
                 enabled = !isSending && pendingImageUris.size < 5,
-                modifier = Modifier.size(48.dp),
-                shape = CircleShape,
-                contentPadding = PaddingValues(0.dp),
+                modifier =
+                    Modifier
+                        .size(48.dp)
+                        .background(MaterialTheme.colorScheme.surfaceVariant, CircleShape),
             ) {
                 Icon(
                     Icons.Default.AddPhotoAlternate,
@@ -876,7 +891,7 @@ private fun ChatComposer(
                 )
             }
             Spacer(modifier = Modifier.width(8.dp))
-            OutlinedTextField(
+            TextField(
                 value = draft,
                 onValueChange = onDraftChange,
                 modifier = Modifier.weight(1f),
@@ -890,7 +905,8 @@ private fun ChatComposer(
                             if (draft.isNotBlank() || pendingImageUris.isNotEmpty()) onSend()
                         },
                     ),
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(YasnoRadius.radius20),
+                colors = yasnoFilledTextFieldColors(),
             )
             Spacer(modifier = Modifier.width(8.dp))
             IconButton(

@@ -26,12 +26,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
@@ -42,16 +40,12 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuAnchorType
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -80,7 +74,13 @@ import ru.yasno.app.domain.events.EventTagGroup
 import ru.yasno.app.domain.events.RegistrationFieldConfig
 import ru.yasno.app.domain.events.RegistrationFieldKey
 import ru.yasno.app.ui.components.UniversityDropdown
+import ru.yasno.app.ui.components.YasnoNoticeCard
+import ru.yasno.app.ui.components.YasnoNoticeTone
+import ru.yasno.app.ui.components.YasnoPrimaryButton
+import ru.yasno.app.ui.components.YasnoSecondaryButton
+import ru.yasno.app.ui.components.YasnoTopAppBar
 import ru.yasno.app.ui.components.rememberBringIntoViewOnFocusModifier
+import ru.yasno.app.ui.components.yasnoFilledTextFieldColors
 import ru.yasno.app.ui.theme.YasnoRadius
 import ru.yasno.app.ui.theme.YasnoSpacing
 import timber.log.Timber
@@ -180,25 +180,17 @@ fun CreateEventScreen(
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        stringResource(
-                            if (uiState.isEditMode) {
-                                R.string.create_event_edit_title
-                            } else {
-                                R.string.create_event_title
-                            },
-                        ),
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBackClick) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.nav_back))
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
-                windowInsets = WindowInsets(0, 0, 0, 0),
+            YasnoTopAppBar(
+                title =
+                    stringResource(
+                        if (uiState.isEditMode) {
+                            R.string.create_event_edit_title
+                        } else {
+                            R.string.create_event_title
+                        },
+                    ),
+                subtitle = "Описание, время, место и регистрация",
+                onBackClick = onBackClick,
             )
         },
         containerColor = MaterialTheme.colorScheme.background,
@@ -503,25 +495,20 @@ fun CreateEventScreen(
             )
 
             SectionTitle("Медиа")
-            OutlinedButton(
-                onClick = {
-                    imagePickerLauncher.launch(
-                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
-                    )
-                },
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(50),
-            ) {
-                Icon(Icons.Default.Image, null, modifier = Modifier.size(20.dp))
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
+            YasnoSecondaryButton(
+                text =
                     if (uiState.selectedImageUri.isBlank()) {
                         stringResource(R.string.create_event_add_image)
                     } else {
                         stringResource(R.string.create_event_replace_image)
                     },
-                )
-            }
+                onClick = {
+                    imagePickerLauncher.launch(
+                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+                    )
+                },
+                leadingIcon = Icons.Default.Image,
+            )
 
             if (uiState.selectedImageUri.isNotBlank()) {
                 Spacer(modifier = Modifier.height(12.dp))
@@ -539,40 +526,29 @@ fun CreateEventScreen(
             // General error
             if (uiState.error != null) {
                 Spacer(modifier = Modifier.height(8.dp))
-                Text(uiState.error!!, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                YasnoNoticeCard(
+                    text = uiState.error!!,
+                    tone = YasnoNoticeTone.Error,
+                )
             }
 
             Spacer(modifier = Modifier.height(16.dp))
 
             // Publish button
-            Button(
+            YasnoPrimaryButton(
+                text =
+                    stringResource(
+                        if (uiState.isEditMode) {
+                            R.string.create_event_save
+                        } else {
+                            R.string.create_event_publish
+                        },
+                    ),
                 onClick = viewModel::onPublish,
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 48.dp),
-                shape = RoundedCornerShape(50),
                 enabled = !uiState.isPublishing && !uiState.isUploadingImage && !uiState.isLoadingExistingEvent,
-            ) {
-                if (uiState.isPublishing) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(20.dp),
-                        strokeWidth = 2.dp,
-                        color = MaterialTheme.colorScheme.onPrimary,
-                    )
-                } else {
-                    Text(
-                        stringResource(
-                            if (uiState.isEditMode) {
-                                R.string.create_event_save
-                            } else {
-                                R.string.create_event_publish
-                            },
-                        ),
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                }
-            }
+                isLoading = uiState.isPublishing,
+                leadingIcon = Icons.Default.Save,
+            )
 
             Spacer(modifier = Modifier.height(8.dp))
 
@@ -669,7 +645,7 @@ private fun EventCategoryDropdown(
             expanded = expanded,
             onExpandedChange = { expanded = !expanded },
         ) {
-            OutlinedTextField(
+            TextField(
                 value = selectedCategory.label(),
                 onValueChange = {},
                 modifier =
@@ -679,12 +655,8 @@ private fun EventCategoryDropdown(
                 readOnly = true,
                 label = { Text(stringResource(R.string.create_event_category)) },
                 trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
-                shape = RoundedCornerShape(YasnoRadius.radius12),
-                colors =
-                    OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = MaterialTheme.colorScheme.primary,
-                        unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f),
-                    ),
+                shape = RoundedCornerShape(YasnoRadius.radius16),
+                colors = yasnoFilledTextFieldColors(),
             )
             ExposedDropdownMenu(
                 expanded = expanded,
@@ -839,7 +811,7 @@ private fun FormField(
     trailingIcon: @Composable (() -> Unit)? = null,
 ) {
     Column(modifier = Modifier.padding(vertical = YasnoSpacing.space6)) {
-        OutlinedTextField(
+        TextField(
             value = value,
             onValueChange = onValueChange,
             modifier =
@@ -858,12 +830,8 @@ private fun FormField(
             isError = errorText != null,
             keyboardOptions = keyboardOptions,
             trailingIcon = trailingIcon,
-            shape = RoundedCornerShape(YasnoRadius.radius12),
-            colors =
-                OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = MaterialTheme.colorScheme.primary,
-                    unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f),
-                ),
+            shape = RoundedCornerShape(YasnoRadius.radius16),
+            colors = yasnoFilledTextFieldColors(),
         )
         if (errorText != null) {
             Text(

@@ -5,6 +5,8 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,29 +17,24 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -58,10 +55,15 @@ import ru.yasno.app.domain.sno.SnoRole
 import ru.yasno.app.domain.social.AuditEntry
 import ru.yasno.app.domain.social.WallItem
 import ru.yasno.app.ui.components.EmptyState
+import ru.yasno.app.ui.components.LoadingState
 import ru.yasno.app.ui.components.YasnoAvatar
+import ru.yasno.app.ui.components.YasnoDestructiveButton
+import ru.yasno.app.ui.components.YasnoPrimaryButton
+import ru.yasno.app.ui.components.YasnoSecondaryButton
 import ru.yasno.app.ui.components.YasnoSnoAvatar
 import ru.yasno.app.ui.components.YasnoTopAppBar
 import ru.yasno.app.ui.components.yasnoCardShape
+import ru.yasno.app.ui.components.yasnoFilledTextFieldColors
 import ru.yasno.app.ui.components.yasnoSurfaceCardColors
 import ru.yasno.app.ui.theme.YasnoSpacing
 
@@ -141,19 +143,10 @@ private fun SnoCabinetContent(
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = state.sno?.name ?: "ЛК СНО",
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBackClick) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Назад")
-                    }
-                },
+            YasnoTopAppBar(
+                title = state.sno?.name ?: "Кабинет СНО",
+                subtitle = "Посты, события и участники",
+                onBackClick = onBackClick,
                 actions = {
                     IconButton(onClick = onRefresh) {
                         Icon(Icons.Default.Refresh, contentDescription = "Обновить")
@@ -179,16 +172,7 @@ private fun SnoCabinetContent(
             }
 
             if (state.isLoading) {
-                Column(
-                    modifier =
-                        Modifier
-                            .fillMaxSize()
-                            .padding(32.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    CircularProgressIndicator()
-                }
+                LoadingState()
                 return@Column
             }
 
@@ -247,6 +231,7 @@ private fun SnoCabinetContent(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun OverviewPanel(
     state: SnoCabinetUiState,
@@ -267,17 +252,26 @@ private fun OverviewPanel(
             KpiCard("Мероприятия", state.summary?.upcomingEventsCount ?: state.upcomingEvents.size, Modifier.weight(1f))
             KpiCard("Посты за 7 дней", state.summary?.postsWeekCount ?: 0, Modifier.weight(1f))
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = onCreatePostClick) {
-                Icon(Icons.Default.Add, contentDescription = null)
-                Text("Пост")
-            }
-            OutlinedButton(onClick = onCreateEventClick) {
-                Text("Мероприятие")
-            }
-            TextButton(onClick = onAuditClick) {
-                Text("Audit")
-            }
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(YasnoSpacing.space8),
+            verticalArrangement = Arrangement.spacedBy(YasnoSpacing.space8),
+        ) {
+            YasnoPrimaryButton(
+                text = "Пост",
+                onClick = onCreatePostClick,
+                leadingIcon = Icons.Default.Add,
+                fullWidth = false,
+            )
+            YasnoSecondaryButton(
+                text = "Мероприятие",
+                onClick = onCreateEventClick,
+                fullWidth = false,
+            )
+            YasnoSecondaryButton(
+                text = "Журнал",
+                onClick = onAuditClick,
+                fullWidth = false,
+            )
         }
     }
 }
@@ -288,7 +282,11 @@ private fun KpiCard(
     value: Int,
     modifier: Modifier = Modifier,
 ) {
-    Card(modifier = modifier, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+    Card(
+        modifier = modifier,
+        shape = yasnoCardShape(),
+        colors = yasnoSurfaceCardColors(),
+    ) {
         Column(modifier = Modifier.padding(12.dp)) {
             Text(text = title, style = MaterialTheme.typography.labelMedium)
             Text(text = value.toString(), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
@@ -301,10 +299,11 @@ private fun ActionButton(
     text: String,
     onClick: () -> Unit,
 ) {
-    Button(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
-        Icon(Icons.Default.Add, contentDescription = null)
-        Text(text)
-    }
+    YasnoPrimaryButton(
+        text = text,
+        onClick = onClick,
+        leadingIcon = Icons.Default.Add,
+    )
 }
 
 @Composable
@@ -324,7 +323,12 @@ private fun SimplePostRow(
     title: String,
     onPostClick: (String) -> Unit,
 ) {
-    Card(onClick = { onPostClick(postId) }, modifier = Modifier.fillMaxWidth()) {
+    Card(
+        onClick = { onPostClick(postId) },
+        modifier = Modifier.fillMaxWidth(),
+        shape = yasnoCardShape(),
+        colors = yasnoSurfaceCardColors(),
+    ) {
         Column(modifier = Modifier.padding(14.dp)) {
             Text(text = title, maxLines = 3, overflow = TextOverflow.Ellipsis)
         }
@@ -336,7 +340,12 @@ private fun EventRow(
     event: Event,
     onEditEventClick: (String) -> Unit,
 ) {
-    Card(onClick = { onEditEventClick(event.id) }, modifier = Modifier.fillMaxWidth()) {
+    Card(
+        onClick = { onEditEventClick(event.id) },
+        modifier = Modifier.fillMaxWidth(),
+        shape = yasnoCardShape(),
+        colors = yasnoSurfaceCardColors(),
+    ) {
         Column(modifier = Modifier.padding(14.dp)) {
             Text(text = event.title, fontWeight = FontWeight.SemiBold)
             Spacer(modifier = Modifier.height(4.dp))
@@ -345,6 +354,7 @@ private fun EventRow(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun MemberRow(
     member: SnoMembershipRosterEntry,
@@ -381,7 +391,12 @@ private fun MemberRow(
         )
     }
 
-    Card(onClick = { expanded = !expanded }, modifier = Modifier.fillMaxWidth()) {
+    Card(
+        onClick = { expanded = !expanded },
+        modifier = Modifier.fillMaxWidth(),
+        shape = yasnoCardShape(),
+        colors = yasnoSurfaceCardColors(),
+    ) {
         Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 YasnoAvatar(seed = member.displayName, avatarUrl = member.avatarUrl, size = 40.dp)
@@ -392,22 +407,41 @@ private fun MemberRow(
                 AssistChip(onClick = {}, label = { Text("${member.status.name} / ${member.role.name}") })
             }
             if (expanded) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(YasnoSpacing.space8),
+                    verticalArrangement = Arrangement.spacedBy(YasnoSpacing.space8),
+                ) {
                     if (member.status == SnoMembershipStatus.PENDING) {
-                        TextButton(onClick = { onApprove(member) }) { Text("Одобрить") }
-                        TextButton(onClick = { onReject(member) }) { Text("Отклонить") }
+                        YasnoPrimaryButton(
+                            text = "Одобрить",
+                            onClick = { onApprove(member) },
+                            fullWidth = false,
+                        )
+                        YasnoSecondaryButton(
+                            text = "Отклонить",
+                            onClick = { onReject(member) },
+                            fullWidth = false,
+                        )
                     }
                     if (!member.isOwner && member.status == SnoMembershipStatus.APPROVED) {
-                        TextButton(onClick = { if (member.role == SnoRole.ADMIN) onDemote(member) else onPromote(member) }) {
-                            Text(if (member.role == SnoRole.ADMIN) "В участники" else "В админы")
-                        }
-                        TextButton(onClick = { onRemove(member) }) { Text("Удалить") }
+                        YasnoSecondaryButton(
+                            text = if (member.role == SnoRole.ADMIN) "В участники" else "В админы",
+                            onClick = { if (member.role == SnoRole.ADMIN) onDemote(member) else onPromote(member) },
+                            fullWidth = false,
+                        )
+                        YasnoDestructiveButton(
+                            text = "Удалить",
+                            onClick = { onRemove(member) },
+                            fullWidth = false,
+                        )
                         // Only the current owner can hand over ownership; backend also enforces this,
                         // but hiding the button avoids a wasted 403.
                         if (viewerIsOwner) {
-                            TextButton(onClick = { transferConfirmOpen = true }) {
-                                Text("Передать владение")
-                            }
+                            YasnoSecondaryButton(
+                                text = "Передать владение",
+                                onClick = { transferConfirmOpen = true },
+                                fullWidth = false,
+                            )
                         }
                     }
                 }
@@ -447,30 +481,33 @@ private fun SettingsPanel(
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.62f),
                 )
             }
-            OutlinedButton(
+            YasnoSecondaryButton(
+                text = "Выбрать",
                 onClick = onAvatarClick,
                 enabled = !state.isUploadingSettingsAvatar && !state.isSavingSettings,
-            ) {
-                if (state.isUploadingSettingsAvatar) {
-                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                } else {
-                    Text("Выбрать")
-                }
-            }
+                isLoading = state.isUploadingSettingsAvatar,
+                fullWidth = false,
+            )
         }
-        OutlinedTextField(
+        TextField(
             value = state.settingsDescription,
             onValueChange = onDescriptionChange,
             modifier = Modifier.fillMaxWidth(),
             minLines = 4,
             label = { Text("Описание") },
+            shape = yasnoCardShape(),
+            colors = yasnoFilledTextFieldColors(),
         )
-        Button(onClick = onSaveSettings, enabled = !state.isSavingSettings) {
-            Text(if (state.isSavingSettings) "Сохранение..." else "Сохранить")
-        }
-        OutlinedButton(onClick = onAuditClick) {
-            Text("Журнал изменений")
-        }
+        YasnoPrimaryButton(
+            text = "Сохранить",
+            onClick = onSaveSettings,
+            enabled = !state.isSavingSettings,
+            isLoading = state.isSavingSettings,
+        )
+        YasnoSecondaryButton(
+            text = "Журнал изменений",
+            onClick = onAuditClick,
+        )
     }
 }
 
