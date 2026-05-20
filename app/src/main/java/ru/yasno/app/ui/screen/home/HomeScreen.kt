@@ -64,6 +64,7 @@ import ru.yasno.app.ui.components.LoadingState
 import ru.yasno.app.ui.components.SocialPostCard
 import ru.yasno.app.ui.components.YasnoAvatar
 import ru.yasno.app.ui.components.YasnoCard
+import ru.yasno.app.ui.components.YasnoSecondaryButton
 import ru.yasno.app.ui.theme.YasnoRadius
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -420,23 +421,16 @@ private fun SocialFeedPagination(
             )
             Spacer(modifier = Modifier.height(6.dp))
         }
-        Button(
+        YasnoSecondaryButton(
+            text =
+                stringResource(
+                    if (error == null) R.string.home_feed_load_more else R.string.home_feed_retry_more,
+                ),
             onClick = onLoadMore,
             enabled = !isLoading,
-            shape = RoundedCornerShape(YasnoRadius.pill),
-        ) {
-            if (isLoading) {
-                CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(stringResource(R.string.home_feed_loading_more))
-            } else {
-                Text(
-                    stringResource(
-                        if (error == null) R.string.home_feed_load_more else R.string.home_feed_retry_more,
-                    ),
-                )
-            }
-        }
+            isLoading = isLoading,
+            fullWidth = false,
+        )
     }
 }
 

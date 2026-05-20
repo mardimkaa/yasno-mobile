@@ -20,19 +20,14 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -66,11 +61,13 @@ import ru.yasno.app.auth.LoginUiEffect
 import ru.yasno.app.auth.LoginViewModel
 import ru.yasno.app.auth.requestGoogleIdToken
 import ru.yasno.app.ui.TestTags
+import ru.yasno.app.ui.components.YasnoPrimaryButton
+import ru.yasno.app.ui.components.YasnoSecondaryButton
 import ru.yasno.app.ui.components.YasnoLogoMark
-import ru.yasno.app.ui.theme.YasnoError
 import ru.yasno.app.ui.theme.YasnoGreen
 import ru.yasno.app.ui.theme.YasnoRadius
 import ru.yasno.app.ui.theme.YasnoSpacing
+import ru.yasno.app.ui.components.yasnoFilledTextFieldColors
 
 @Composable
 fun LoginScreen(
@@ -114,24 +111,6 @@ fun LoginScreen(
             onExternalMessageConsumed()
         }
     }
-
-    val inputBg = MaterialTheme.colorScheme.surfaceVariant
-    val inputText = MaterialTheme.colorScheme.onSurface
-    val inputPlaceholder = MaterialTheme.colorScheme.onSurfaceVariant
-    val filledFieldColors =
-        TextFieldDefaults.colors(
-            focusedContainerColor = inputBg,
-            unfocusedContainerColor = inputBg,
-            focusedIndicatorColor = Color.Transparent,
-            unfocusedIndicatorColor = Color.Transparent,
-            cursorColor = YasnoGreen,
-            focusedTextColor = inputText,
-            unfocusedTextColor = inputText,
-            focusedPlaceholderColor = inputPlaceholder,
-            unfocusedPlaceholderColor = inputPlaceholder,
-            errorContainerColor = inputBg,
-            errorIndicatorColor = YasnoError,
-        )
 
     val focusManager = LocalFocusManager.current
     val passwordFocus = remember { FocusRequester() }
@@ -197,8 +176,8 @@ fun LoginScreen(
                         Modifier
                             .fillMaxWidth()
                             .testTag(TestTags.LOGIN_EMAIL_FIELD),
-                    shape = RoundedCornerShape(YasnoRadius.radius12),
-                    colors = filledFieldColors,
+                    shape = RoundedCornerShape(YasnoRadius.radius16),
+                    colors = yasnoFilledTextFieldColors(),
                     isError = uiState.emailError != null,
                     supportingText =
                         uiState.emailError?.let { error ->
@@ -242,8 +221,8 @@ fun LoginScreen(
                             .fillMaxWidth()
                             .focusRequester(passwordFocus)
                             .testTag(TestTags.LOGIN_PASSWORD_FIELD),
-                    shape = RoundedCornerShape(YasnoRadius.radius12),
-                    colors = filledFieldColors,
+                    shape = RoundedCornerShape(YasnoRadius.radius16),
+                    colors = yasnoFilledTextFieldColors(),
                     isError = uiState.passwordError != null,
                     supportingText =
                         uiState.passwordError?.let { error ->
@@ -269,36 +248,15 @@ fun LoginScreen(
 
                 Spacer(modifier = Modifier.height(24.dp))
 
-                Button(
+                YasnoPrimaryButton(
+                    text = stringResource(R.string.btn_login),
                     onClick = viewModel::onLogin,
                     modifier =
                         Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 52.dp)
                             .testTag(TestTags.LOGIN_BUTTON),
-                    shape = RoundedCornerShape(YasnoRadius.pill),
-                    colors =
-                        ButtonDefaults.buttonColors(
-                            containerColor = YasnoGreen,
-                            disabledContainerColor = YasnoGreen.copy(alpha = 0.5f),
-                        ),
                     enabled = authControlsEnabled,
-                ) {
-                    if (uiState.isLoading) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(24.dp),
-                            color = MaterialTheme.colorScheme.onPrimary,
-                            strokeWidth = 2.dp,
-                        )
-                    } else {
-                        Text(
-                            text = stringResource(R.string.btn_login),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onPrimary,
-                        )
-                    }
-                }
+                    isLoading = uiState.isLoading,
+                )
 
                 if (hasGoogleAuth || hasVkAuth) {
                     Spacer(modifier = Modifier.height(16.dp))
@@ -313,7 +271,8 @@ fun LoginScreen(
                 }
 
                 if (hasGoogleAuth) {
-                    OutlinedButton(
+                    YasnoSecondaryButton(
+                        text = stringResource(R.string.btn_login_google),
                         onClick = {
                             viewModel.onGoogleSignInStarted()
                             coroutineScope.launch {
@@ -326,25 +285,10 @@ fun LoginScreen(
                         },
                         modifier =
                             Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 52.dp)
                                 .testTag(TestTags.LOGIN_GOOGLE_BUTTON),
-                        shape = RoundedCornerShape(YasnoRadius.pill),
                         enabled = authControlsEnabled,
-                    ) {
-                        if (uiState.isGoogleLoading) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(24.dp),
-                                strokeWidth = 2.dp,
-                            )
-                        } else {
-                            Text(
-                                text = stringResource(R.string.btn_login_google),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold,
-                            )
-                        }
-                    }
+                        isLoading = uiState.isGoogleLoading,
+                    )
                 }
 
                 if (hasGoogleAuth && hasVkAuth) {
@@ -352,29 +296,15 @@ fun LoginScreen(
                 }
 
                 if (hasVkAuth) {
-                    OutlinedButton(
+                    YasnoSecondaryButton(
+                        text = stringResource(R.string.btn_login_vk),
                         onClick = viewModel::onVkSignIn,
                         modifier =
                             Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 52.dp)
                                 .testTag(TestTags.LOGIN_VK_BUTTON),
-                        shape = RoundedCornerShape(YasnoRadius.pill),
                         enabled = authControlsEnabled,
-                    ) {
-                        if (uiState.isVkLoading) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(24.dp),
-                                strokeWidth = 2.dp,
-                            )
-                        } else {
-                            Text(
-                                text = stringResource(R.string.btn_login_vk),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold,
-                            )
-                        }
-                    }
+                        isLoading = uiState.isVkLoading,
+                    )
                 }
 
                 Spacer(modifier = Modifier.height(32.dp))
