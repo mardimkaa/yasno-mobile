@@ -152,7 +152,8 @@
       "Bash(.\\\\gradlew.bat help *)",
       "Bash(Select-Object -Last 30)",
       "PowerShell(.\\\\gradlew.bat help --profile 2>&1)",
-      "PowerShell(.\\\\gradlew.bat :app:kspDebugKotlin --info 2>&1 | Where-Object { $_ -match 'error|Error|exception|Caused by|already exists|IllegalState' -and $_ -notmatch 'stacktrace|--info|--debug|--scan|help\\\\.gradle|ErrorAction|ErrorVariable' } | Select-Object -First 25)"
+      "PowerShell(.\\\\gradlew.bat :app:kspDebugKotlin --info 2>&1 | Where-Object { $_ -match 'error|Error|exception|Caused by|already exists|IllegalState' -and $_ -notmatch 'stacktrace|--info|--debug|--scan|help\\\\.gradle|ErrorAction|ErrorVariable' } | Select-Object -First 25)",
+      "PowerShell(\\(Get-Command gh -ErrorAction SilentlyContinue\\)?.Source ?? \"not found\"; winget list --name \"GitHub CLI\" 2>$null | Select-Object -Last 5)"
     ]
   }
 }
