@@ -66,6 +66,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import ru.yasno.app.R
 import ru.yasno.app.auth.FormValidators
 import ru.yasno.app.auth.RegisterViewModel
+import ru.yasno.app.ui.components.YasnoLogoMark
 import ru.yasno.app.ui.theme.YasnoError
 import ru.yasno.app.ui.theme.YasnoGreen
 import ru.yasno.app.ui.theme.YasnoRadius
@@ -151,7 +152,11 @@ fun RegisterScreen(
                     .padding(horizontal = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(4.dp))
+
+            YasnoLogoMark(size = 52.dp)
+
+            Spacer(modifier = Modifier.height(16.dp))
 
             Text(
                 text = stringResource(R.string.heading_register),

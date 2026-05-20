@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -231,11 +232,12 @@ fun YasnoNavHost(
                     modifier =
                         Modifier
                             .fillMaxWidth()
+                            .navigationBarsPadding()
                             .padding(horizontal = 8.dp, vertical = 8.dp)
                             .shadow(8.dp, RoundedCornerShape(24.dp), clip = false)
                             .clip(RoundedCornerShape(24.dp))
                             .height(64.dp),
-                    containerColor = MaterialTheme.colorScheme.surface,
+                    containerColor = MaterialTheme.colorScheme.tertiaryContainer,
                     tonalElevation = 0.dp,
                 ) {
                     navItems.forEach { item ->
@@ -303,7 +305,7 @@ fun YasnoNavHost(
             if (useRail) {
                 NavigationRail(
                     modifier = Modifier.fillMaxHeight(),
-                    containerColor = MaterialTheme.colorScheme.surface,
+                    containerColor = MaterialTheme.colorScheme.tertiaryContainer,
                     contentColor = MaterialTheme.colorScheme.onSurface,
                 ) {
                     navItems.forEach { item ->

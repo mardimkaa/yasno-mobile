@@ -124,13 +124,13 @@ import ru.yasno.app.ui.components.EventStatusBadge
 import ru.yasno.app.ui.components.LoadingState
 import ru.yasno.app.ui.components.UniversityDropdown
 import ru.yasno.app.ui.components.YasnoAvatar
+import ru.yasno.app.ui.components.YasnoSnoAvatar
 import ru.yasno.app.ui.components.eventCategoryLabel
 import ru.yasno.app.ui.components.eventStatusLabel
 import ru.yasno.app.ui.theme.YasnoConferenceEnd
 import ru.yasno.app.ui.theme.YasnoDanger
 import ru.yasno.app.ui.theme.YasnoGreen
 import ru.yasno.app.ui.theme.YasnoInfo
-import ru.yasno.app.ui.theme.YasnoPurple
 import ru.yasno.app.ui.theme.YasnoWarning
 import timber.log.Timber
 import java.time.LocalDateTime
@@ -761,7 +761,7 @@ internal fun EventDetailContent(
                                     Brush.linearGradient(
                                         colors =
                                             listOf(
-                                                YasnoPurple.copy(alpha = 0.85f),
+                                                YasnoInfo.copy(alpha = 0.85f),
                                                 YasnoConferenceEnd.copy(alpha = 0.85f),
                                             ),
                                     ),
@@ -1124,7 +1124,7 @@ internal fun EventDetailContent(
                         modifier =
                             Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(10.dp))
+                                .clip(RoundedCornerShape(12.dp))
                                 .clickable(
                                     enabled = event.snoId.isNotBlank(),
                                     role = Role.Button,
@@ -1132,21 +1132,11 @@ internal fun EventDetailContent(
                                 .padding(4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Box(
-                            modifier =
-                                Modifier
-                                    .size(44.dp)
-                                    .clip(CircleShape)
-                                    .background(YasnoPurple.copy(alpha = 0.15f)),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                text = event.snoName.take(1),
-                                style = MaterialTheme.typography.titleMedium,
-                                color = YasnoPurple,
-                                fontWeight = FontWeight.Bold,
-                            )
-                        }
+                        YasnoSnoAvatar(
+                            seed = event.snoName,
+                            avatarUrl = null,
+                            size = 44.dp,
+                        )
                         Spacer(Modifier.width(12.dp))
                         Column {
                             Text(
@@ -1343,7 +1333,7 @@ internal fun EventDetailContent(
                                     .clip(CircleShape)
                                     .background(
                                         listOf(
-                                            YasnoPurple,
+                                            YasnoInfo,
                                             YasnoGreen,
                                             YasnoWarning,
                                             YasnoInfo,
@@ -1483,7 +1473,7 @@ private fun InviteResponsibleDialog(
                                     modifier =
                                         Modifier
                                             .fillMaxWidth()
-                                            .clip(RoundedCornerShape(10.dp))
+                                            .clip(RoundedCornerShape(12.dp))
                                             .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
                                             .padding(10.dp),
                                     verticalAlignment = Alignment.CenterVertically,
@@ -1579,7 +1569,7 @@ private fun ResponsibleSection(
                     modifier =
                         Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(10.dp))
+                            .clip(RoundedCornerShape(12.dp))
                             .clickable(role = Role.Button) { onResponsibleClick(responsible.userId) }
                             .padding(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -1653,7 +1643,7 @@ private fun ConflictNotice(
             )
             OutlinedButton(
                 onClick = onRefresh,
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(50),
             ) {
                 Text(stringResource(R.string.conflict_refresh))
             }
@@ -1696,7 +1686,7 @@ private fun EventApplicationsSection(
         OutlinedButton(
             onClick = onExport,
             enabled = !isExporting,
-            shape = RoundedCornerShape(10.dp),
+            shape = RoundedCornerShape(50),
             modifier = Modifier.fillMaxWidth(),
         ) {
             if (isExporting) {
@@ -1741,7 +1731,7 @@ private fun EventApplicationsSection(
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.error,
                         )
-                        OutlinedButton(onClick = onRetry, shape = RoundedCornerShape(10.dp)) {
+                        OutlinedButton(onClick = onRetry, shape = RoundedCornerShape(50)) {
                             Text(stringResource(R.string.btn_retry))
                         }
                     }
@@ -1789,7 +1779,7 @@ private fun EventApplicationRow(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(10.dp))
+                .clip(RoundedCornerShape(12.dp))
                 .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f))
                 .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -1875,7 +1865,7 @@ private fun EventApplicationRow(
                 onClick = onApprove,
                 enabled = approveEnabled,
                 modifier = Modifier.weight(1f),
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(50),
                 colors =
                     ButtonDefaults.buttonColors(
                         containerColor = YasnoGreen,
@@ -1892,7 +1882,7 @@ private fun EventApplicationRow(
                 onClick = onReject,
                 enabled = rejectEnabled,
                 modifier = Modifier.weight(1f),
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(50),
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.error),
                 colors =
                     ButtonDefaults.outlinedButtonColors(
@@ -2047,7 +2037,7 @@ private fun ModerationActionButton(
     OutlinedButton(
         onClick = onClick,
         enabled = !isLoading,
-        shape = RoundedCornerShape(10.dp),
+        shape = RoundedCornerShape(50),
         modifier = Modifier.heightIn(min = 40.dp),
     ) {
         if (isLoading) {
@@ -2148,7 +2138,7 @@ private fun BottomRegistrationBar(
                 Modifier
                     .fillMaxWidth()
                     .heightIn(min = 52.dp),
-            shape = RoundedCornerShape(12.dp),
+            shape = RoundedCornerShape(50),
             colors =
                 ButtonDefaults.buttonColors(
                     containerColor = buttonColor,

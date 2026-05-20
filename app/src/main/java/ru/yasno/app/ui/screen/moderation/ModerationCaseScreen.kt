@@ -27,6 +27,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -71,9 +72,11 @@ fun ModerationCaseScreen(
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.nav_back))
                     }
                 },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
                 windowInsets = WindowInsets(0, 0, 0, 0),
             )
         },
+        containerColor = MaterialTheme.colorScheme.background,
     ) { padding ->
         when {
             uiState.isLoading -> LoadingState(modifier = Modifier.padding(padding))
@@ -124,7 +127,7 @@ private fun ModerationCaseContent(
     ) {
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(12.dp),
+            shape = RoundedCornerShape(16.dp),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         ) {
             Column(
@@ -149,7 +152,7 @@ private fun ModerationCaseContent(
         conflictMessage?.let {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
             ) {
                 Column(
@@ -161,7 +164,7 @@ private fun ModerationCaseContent(
                         color = MaterialTheme.colorScheme.onErrorContainer,
                         style = MaterialTheme.typography.bodyMedium,
                     )
-                    OutlinedButton(onClick = onRefresh) {
+                    OutlinedButton(onClick = onRefresh, shape = RoundedCornerShape(50)) {
                         Text(stringResource(R.string.conflict_refresh))
                     }
                 }
@@ -171,6 +174,7 @@ private fun ModerationCaseContent(
         OutlinedButton(
             onClick = { onTargetClick(moderationCase.targetType, moderationCase.targetId) },
             modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(50),
         ) {
             Text(stringResource(R.string.moderation_case_open_target))
         }
@@ -184,6 +188,7 @@ private fun ModerationCaseContent(
                     onClick = onHide,
                     enabled = !isActionInProgress,
                     modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(50),
                 ) {
                     Text(stringResource(R.string.moderation_case_hide))
                 }
@@ -191,6 +196,7 @@ private fun ModerationCaseContent(
                     onClick = onCloseNoAction,
                     enabled = !isActionInProgress,
                     modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(50),
                 ) {
                     Text(stringResource(R.string.moderation_case_close_no_action))
                 }
@@ -202,6 +208,7 @@ private fun ModerationCaseContent(
                 onClick = onRestore,
                 enabled = !isActionInProgress,
                 modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(50),
             ) {
                 Text(stringResource(R.string.moderation_case_restore))
             }

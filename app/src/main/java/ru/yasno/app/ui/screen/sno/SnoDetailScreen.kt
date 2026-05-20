@@ -425,7 +425,7 @@ internal fun SnoDetailContent(
                             .fillMaxWidth()
                             .padding(horizontal = YasnoSpacing.space20)
                             .heightIn(min = 46.dp),
-                    shape = RoundedCornerShape(YasnoRadius.radius12),
+                    shape = RoundedCornerShape(50),
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.Chat,
@@ -450,7 +450,7 @@ internal fun SnoDetailContent(
                                 .fillMaxWidth()
                                 .padding(horizontal = YasnoSpacing.space20)
                                 .heightIn(min = 46.dp),
-                        shape = RoundedCornerShape(YasnoRadius.radius12),
+                        shape = RoundedCornerShape(50),
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.Chat,

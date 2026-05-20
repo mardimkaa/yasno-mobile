@@ -66,6 +66,7 @@ import ru.yasno.app.auth.LoginUiEffect
 import ru.yasno.app.auth.LoginViewModel
 import ru.yasno.app.auth.requestGoogleIdToken
 import ru.yasno.app.ui.TestTags
+import ru.yasno.app.ui.components.YasnoLogoMark
 import ru.yasno.app.ui.theme.YasnoError
 import ru.yasno.app.ui.theme.YasnoGreen
 import ru.yasno.app.ui.theme.YasnoRadius
@@ -149,7 +150,11 @@ fun LoginScreen(
                     .padding(horizontal = 32.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Spacer(modifier = Modifier.height(80.dp))
+            Spacer(modifier = Modifier.height(48.dp))
+
+            YasnoLogoMark(size = 64.dp)
+
+            Spacer(modifier = Modifier.height(24.dp))
 
             Text(
                 text = stringResource(R.string.heading_login),

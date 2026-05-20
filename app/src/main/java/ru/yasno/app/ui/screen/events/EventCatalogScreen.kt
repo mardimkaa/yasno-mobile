@@ -296,7 +296,7 @@ internal fun EventCatalogContent(
                         Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 20.dp, vertical = 4.dp),
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(50),
                 ) {
                     Icon(
                         Icons.Default.Close,

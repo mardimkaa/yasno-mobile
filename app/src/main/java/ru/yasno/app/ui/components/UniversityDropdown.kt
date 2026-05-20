@@ -26,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import ru.yasno.app.domain.university.University
+import ru.yasno.app.ui.theme.YasnoRadius
 
 /**
  * Reusable dropdown for picking a [University] from the catalog.
@@ -83,11 +84,16 @@ fun UniversityDropdown(
                     }
                 },
                 isError = errorText != null,
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(YasnoRadius.radius12),
                 colors =
                     OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                        disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.56f),
                         focusedBorderColor = MaterialTheme.colorScheme.primary,
-                        unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f),
+                        unfocusedBorderColor = androidx.compose.ui.graphics.Color.Transparent,
+                        disabledBorderColor = androidx.compose.ui.graphics.Color.Transparent,
+                        errorBorderColor = MaterialTheme.colorScheme.error,
                     ),
             )
             if (universities.isNotEmpty()) {

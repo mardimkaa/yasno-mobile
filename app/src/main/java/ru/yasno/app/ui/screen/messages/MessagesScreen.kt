@@ -82,6 +82,7 @@ import ru.yasno.app.domain.chat.ChatSummary
 import ru.yasno.app.ui.components.ErrorState
 import ru.yasno.app.ui.components.LoadingState
 import ru.yasno.app.ui.components.YasnoAvatar
+import ru.yasno.app.ui.components.YasnoSnoAvatar
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -212,7 +213,7 @@ private fun MessagesEmptyState(
             modifier =
                 Modifier
                     .size(56.dp)
-                    .clip(CircleShape)
+            .clip(RoundedCornerShape(16.dp))
                     .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
             contentAlignment = Alignment.Center,
         ) {
@@ -236,7 +237,10 @@ private fun MessagesEmptyState(
             color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.68f),
         )
         Spacer(modifier = Modifier.height(18.dp))
-        Button(onClick = onOpenSnoList) {
+        Button(
+            onClick = onOpenSnoList,
+            shape = RoundedCornerShape(50),
+        ) {
             Text(stringResource(R.string.messages_find_sno))
         }
     }
@@ -267,8 +271,9 @@ private fun ChatSummaryRow(
     Card(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
         Row(
             modifier = Modifier.padding(14.dp),
@@ -764,13 +769,23 @@ private fun ChatSummaryAvatar(
     chat: ChatSummary,
     size: androidx.compose.ui.unit.Dp,
 ) {
-    YasnoAvatar(
-        seed = chat.peerName ?: chat.title.ifBlank { chat.snoName.orEmpty() },
-        avatarUrl = chat.peerAvatarUrl,
-        size = size,
-        contentDescription = null,
-        cacheKey = chat.peerUserId ?: chat.snoId ?: chat.id,
-    )
+    if (chat.chatType == CHAT_TYPE_DIRECT) {
+        YasnoAvatar(
+            seed = chat.peerName ?: chat.title.ifBlank { chat.snoName.orEmpty() },
+            avatarUrl = chat.peerAvatarUrl,
+            size = size,
+            contentDescription = null,
+            cacheKey = chat.peerUserId ?: chat.id,
+        )
+    } else {
+        YasnoSnoAvatar(
+            seed = chat.snoName ?: chat.title,
+            avatarUrl = null,
+            size = size,
+            contentDescription = null,
+            cacheKey = chat.snoId ?: chat.id,
+        )
+    }
 }
 
 @Composable
@@ -834,7 +849,7 @@ private fun ChatComposer(
                                 Modifier
                                     .align(Alignment.TopEnd)
                                     .size(24.dp)
-                                    .background(MaterialTheme.colorScheme.surface, CircleShape),
+                    .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(12.dp)),
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Close,

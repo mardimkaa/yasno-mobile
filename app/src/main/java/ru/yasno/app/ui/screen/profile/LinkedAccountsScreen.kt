@@ -203,8 +203,9 @@ private fun LinkedAccountRow(
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
         Row(
             modifier =
@@ -235,7 +236,7 @@ private fun LinkedAccountRow(
                 onClick = if (isLinked) onUnlinkClick else onLinkClick,
                 enabled = !isAnyActionInProgress,
                 modifier = Modifier.heightIn(min = 40.dp),
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(50),
             ) {
                 if (isLoading) {
                     CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)

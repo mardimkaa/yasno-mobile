@@ -510,7 +510,7 @@ fun CreateEventScreen(
                     )
                 },
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(50),
             ) {
                 Icon(Icons.Default.Image, null, modifier = Modifier.size(20.dp))
                 Spacer(modifier = Modifier.width(8.dp))
@@ -551,7 +551,7 @@ fun CreateEventScreen(
                     Modifier
                         .fillMaxWidth()
                         .heightIn(min = 48.dp),
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(50),
                 enabled = !uiState.isPublishing && !uiState.isUploadingImage && !uiState.isLoadingExistingEvent,
             ) {
                 if (uiState.isPublishing) {

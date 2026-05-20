@@ -228,7 +228,7 @@ fun ChangePasswordScreen(
                     Modifier
                         .fillMaxWidth()
                         .heightIn(min = 48.dp),
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(50),
                 enabled = !uiState.isLoading,
             ) {
                 if (uiState.isLoading) {

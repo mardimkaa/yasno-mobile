@@ -139,7 +139,7 @@ fun CreateSnoScreen(
                         Modifier
                             .fillMaxWidth()
                             .padding(vertical = 4.dp),
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(16.dp),
                     colors =
                         CardDefaults.cardColors(
                             containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.3f),
@@ -183,7 +183,7 @@ fun CreateSnoScreen(
                     )
                 },
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(50),
                 enabled = !uiState.isUploadingAvatar,
             ) {
                 Icon(Icons.Default.Image, null, modifier = Modifier.size(20.dp))
@@ -251,7 +251,7 @@ fun CreateSnoScreen(
                     Modifier
                         .fillMaxWidth()
                         .heightIn(min = 48.dp),
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(50),
                 enabled = !uiState.isCreating && !uiState.duplicateExists && !uiState.isUploadingAvatar,
             ) {
                 if (uiState.isCreating) {
@@ -337,7 +337,7 @@ private fun UniversitySelector(
                     Modifier
                         .fillMaxWidth()
                         .padding(top = 10.dp),
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(16.dp),
                 colors =
                     CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.3f),
@@ -353,7 +353,7 @@ private fun UniversitySelector(
                     Button(
                         onClick = onRetry,
                         enabled = !uiState.isLoadingUniversities,
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(50),
                     ) {
                         Text(stringResource(R.string.create_sno_university_retry))
                     }
@@ -375,7 +375,7 @@ private fun UniversitySelector(
                 Modifier
                     .fillMaxWidth()
                     .padding(top = 8.dp),
-            shape = RoundedCornerShape(12.dp),
+            shape = RoundedCornerShape(50),
             border =
                 BorderStroke(
                     1.dp,
@@ -440,7 +440,7 @@ private fun UniversityOptionButton(
             Modifier
                 .fillMaxWidth()
                 .padding(top = 8.dp),
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(50),
         border =
             BorderStroke(
                 1.dp,

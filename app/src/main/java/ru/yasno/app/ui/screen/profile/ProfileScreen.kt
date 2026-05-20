@@ -274,7 +274,7 @@ internal fun ProfileContent(
                         Modifier
                             .fillMaxWidth()
                             .heightIn(min = 46.dp),
-                    shape = RoundedCornerShape(YasnoRadius.radius12),
+                    shape = RoundedCornerShape(50),
                 ) {
                     Icon(imageVector = Icons.Default.Add, contentDescription = null)
                     Spacer(modifier = Modifier.size(YasnoSpacing.space8))
@@ -292,7 +292,7 @@ internal fun ProfileContent(
                         Modifier
                             .fillMaxWidth()
                             .heightIn(min = 46.dp),
-                    shape = RoundedCornerShape(YasnoRadius.radius12),
+                    shape = RoundedCornerShape(50),
                 ) {
                     Icon(imageVector = Icons.Default.Event, contentDescription = null)
                     Spacer(modifier = Modifier.size(YasnoSpacing.space8))

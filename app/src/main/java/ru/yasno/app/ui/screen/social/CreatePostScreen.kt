@@ -164,7 +164,7 @@ fun CreatePostScreen(
                         capitalization = KeyboardCapitalization.Sentences,
                         imeAction = ImeAction.Default,
                     ),
-                shape = RoundedCornerShape(YasnoRadius.radius12),
+                shape = RoundedCornerShape(50),
             )
 
             Spacer(modifier = Modifier.height(YasnoSpacing.space12))
@@ -180,7 +180,7 @@ fun CreatePostScreen(
                         !uiState.isPublishing &&
                         !uiState.hasUploadingMedia,
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(YasnoRadius.radius12),
+                shape = RoundedCornerShape(50),
             ) {
                 Icon(Icons.Default.Image, contentDescription = null, modifier = Modifier.size(20.dp))
                 Spacer(modifier = Modifier.size(YasnoSpacing.space8))
@@ -281,7 +281,7 @@ private fun AttachedEventPickerSection(
         OutlinedButton(
             onClick = onOpenPicker,
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(YasnoRadius.radius12),
+            shape = RoundedCornerShape(50),
             enabled = !isLoading && availableEvents.isNotEmpty(),
         ) {
             Icon(Icons.Default.Event, contentDescription = null, modifier = Modifier.size(20.dp))
@@ -382,7 +382,7 @@ private fun EventPickerRow(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(YasnoRadius.radius10))
+                .clip(RoundedCornerShape(YasnoRadius.radius12))
                 .clickable(role = Role.Button, onClick = onClick)
                 .padding(YasnoSpacing.space10),
         verticalAlignment = Alignment.CenterVertically,
@@ -441,7 +441,7 @@ private fun CreatePostMediaPreview(
                         Modifier
                             .fillMaxWidth()
                             .height(180.dp)
-                            .clip(RoundedCornerShape(YasnoRadius.radius10)),
+                            .clip(RoundedCornerShape(YasnoRadius.radius12)),
                     contentScale = ContentScale.Crop,
                     onError = { state ->
                         Timber.w(

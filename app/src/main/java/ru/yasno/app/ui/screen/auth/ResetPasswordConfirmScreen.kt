@@ -170,7 +170,7 @@ private fun ResetPasswordErrorState(
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = 48.dp),
-        shape = RoundedCornerShape(YasnoRadius.radius12),
+        shape = RoundedCornerShape(50),
     ) {
         Text(stringResource(R.string.reset_password_confirm_open_login))
     }
@@ -190,7 +190,7 @@ private fun ResetPasswordCompletedState(onOpenLoginClick: () -> Unit) {
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = 48.dp),
-        shape = RoundedCornerShape(YasnoRadius.radius12),
+        shape = RoundedCornerShape(50),
     ) {
         Text(stringResource(R.string.reset_password_confirm_open_login))
     }
@@ -296,7 +296,7 @@ private fun ResetPasswordForm(
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = 48.dp),
-        shape = RoundedCornerShape(YasnoRadius.radius12),
+        shape = RoundedCornerShape(50),
         enabled = !uiState.isSubmitting,
     ) {
         if (uiState.isSubmitting) {

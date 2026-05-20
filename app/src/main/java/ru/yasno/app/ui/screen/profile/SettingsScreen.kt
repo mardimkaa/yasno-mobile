@@ -221,7 +221,7 @@ fun SettingsScreen(
                             OutlinedButton(
                                 onClick = { viewModel.onThemeModeChange(mode) },
                                 modifier = Modifier.weight(1f),
-                                shape = RoundedCornerShape(YasnoRadius.radius10),
+                                shape = RoundedCornerShape(50),
                                 colors =
                                     if (uiState.themeMode == mode) {
                                         ButtonDefaults.outlinedButtonColors(
@@ -315,7 +315,7 @@ fun SettingsScreen(
                             .fillMaxWidth()
                             .padding(horizontal = YasnoSpacing.space20)
                             .heightIn(min = 48.dp),
-                    shape = RoundedCornerShape(YasnoRadius.radius12),
+                    shape = RoundedCornerShape(50),
                     colors =
                         ButtonDefaults.buttonColors(
                             containerColor = MaterialTheme.colorScheme.error,

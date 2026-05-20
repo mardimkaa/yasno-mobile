@@ -26,8 +26,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -65,6 +63,8 @@ import ru.yasno.app.ui.components.FeedEventCard
 import ru.yasno.app.ui.components.LoadingState
 import ru.yasno.app.ui.components.SocialPostCard
 import ru.yasno.app.ui.components.YasnoAvatar
+import ru.yasno.app.ui.components.YasnoCard
+import ru.yasno.app.ui.theme.YasnoRadius
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -271,15 +271,12 @@ private fun HomeComposerEntry(
     uiState: HomeUiState,
     onClick: () -> Unit,
 ) {
-    Card(
+    YasnoCard(
         modifier =
             Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 20.dp, vertical = 4.dp)
                 .clickable(role = Role.Button, onClick = onClick),
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
     ) {
         Row(
             modifier =
@@ -426,7 +423,7 @@ private fun SocialFeedPagination(
         Button(
             onClick = onLoadMore,
             enabled = !isLoading,
-            shape = RoundedCornerShape(10.dp),
+            shape = RoundedCornerShape(YasnoRadius.pill),
         ) {
             if (isLoading) {
                 CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)

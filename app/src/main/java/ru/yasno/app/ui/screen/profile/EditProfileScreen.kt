@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -24,6 +25,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -129,6 +131,7 @@ fun EditProfileScreen(
                     Button(
                         onClick = launchAvatarPicker,
                         enabled = !uiState.isUploadingAvatar && !uiState.isSaving,
+                        shape = RoundedCornerShape(50),
                     ) {
                         if (uiState.isUploadingAvatar) {
                             CircularProgressIndicator(
@@ -155,6 +158,14 @@ fun EditProfileScreen(
                     Text("${uiState.about.length}/500")
                 },
                 isError = uiState.error != null,
+                shape = RoundedCornerShape(12.dp),
+                colors =
+                    OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = MaterialTheme.colorScheme.primary,
+                        unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f),
+                        focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    ),
             )
 
             if (uiState.error != null) {
@@ -174,6 +185,7 @@ fun EditProfileScreen(
                     Modifier
                         .fillMaxWidth()
                         .heightIn(min = 48.dp),
+                shape = RoundedCornerShape(50),
             ) {
                 if (uiState.isSaving) {
                     CircularProgressIndicator(

@@ -188,7 +188,7 @@ fun ForgotPasswordScreen(
                         Modifier
                             .fillMaxWidth()
                             .heightIn(min = 52.dp),
-                    shape = RoundedCornerShape(YasnoRadius.radius24),
+                    shape = RoundedCornerShape(50),
                     colors =
                         ButtonDefaults.buttonColors(
                             containerColor = YasnoGreen,

@@ -250,7 +250,7 @@ private fun SectionTitle(title: String) {
 private fun EmptyInlineCard(text: String) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)),
     ) {
         Text(
@@ -271,9 +271,9 @@ private fun ApplicationCard(
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
             MemberHeader(entry = entry)
@@ -283,7 +283,7 @@ private fun ApplicationCard(
                     onClick = onReject,
                     enabled = !isUpdating,
                     modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(50),
                 ) {
                     if (isUpdating) {
                         CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
@@ -297,7 +297,7 @@ private fun ApplicationCard(
                     onClick = onApprove,
                     enabled = !isUpdating,
                     modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(50),
                 ) {
                     if (isUpdating) {
                         CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
@@ -323,7 +323,7 @@ private fun MemberCard(
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(16.dp),
         colors =
             CardDefaults.cardColors(
                 containerColor =
@@ -333,7 +333,7 @@ private fun MemberCard(
                         MaterialTheme.colorScheme.surface
                     },
             ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
             MemberHeader(entry = entry)
@@ -372,7 +372,7 @@ private fun MemberActions(
                 onClick = if (entry.role == SnoRole.ADMIN) onDemote else onPromote,
                 enabled = !isUpdating,
                 modifier = Modifier.weight(1f),
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(50),
             ) {
                 if (isUpdating) {
                     CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
@@ -393,7 +393,7 @@ private fun MemberActions(
                 onClick = onTransfer,
                 enabled = !isUpdating,
                 modifier = Modifier.weight(1f),
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(50),
             ) {
                 Text(
                     text = stringResource(R.string.sno_members_transfer_owner),
@@ -406,7 +406,7 @@ private fun MemberActions(
             onClick = onRemove,
             enabled = !isUpdating,
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(12.dp),
+            shape = RoundedCornerShape(50),
         ) {
             Text(
                 text = stringResource(R.string.sno_members_remove),

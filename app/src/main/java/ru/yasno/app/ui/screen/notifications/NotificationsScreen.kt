@@ -56,6 +56,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import ru.yasno.app.R
 import ru.yasno.app.domain.notifications.AppNotification
 import ru.yasno.app.domain.notifications.NotificationStatusFilter
+import ru.yasno.app.ui.components.EmptyState
 import ru.yasno.app.ui.components.ErrorState
 import ru.yasno.app.ui.components.LoadingState
 import java.text.SimpleDateFormat
@@ -182,12 +183,7 @@ fun NotificationsScreen(
                     }
                     if (uiState.items.isEmpty()) {
                         item(key = "empty") {
-                            Text(
-                                text = stringResource(R.string.notifications_empty),
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f),
-                                modifier = Modifier.padding(vertical = 24.dp),
-                            )
+                            EmptyState(message = stringResource(R.string.notifications_empty))
                         }
                     } else {
                         items(uiState.items, key = { it.id }) { notification ->
@@ -293,17 +289,17 @@ private fun NotificationCard(
     Card(
         onClick = onOpen,
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(16.dp),
         colors =
             CardDefaults.cardColors(
                 containerColor =
                     if (isUnread) {
-                        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.15f)
+                        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.20f)
                     } else {
                         MaterialTheme.colorScheme.surface
                     },
             ),
-        elevation = CardDefaults.cardElevation(defaultElevation = if (isUnread) 2.dp else 0.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
         Row(
             modifier = Modifier.padding(12.dp),
@@ -313,7 +309,7 @@ private fun NotificationCard(
                 modifier =
                     Modifier
                         .size(36.dp)
-                        .clip(CircleShape)
+                        .clip(RoundedCornerShape(12.dp))
                         .background(
                             if (isUnread) {
                                 MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)

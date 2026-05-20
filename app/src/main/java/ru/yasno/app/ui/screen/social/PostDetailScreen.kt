@@ -249,7 +249,7 @@ private fun CommentsSection(
             Modifier
                 .fillMaxWidth()
                 .bringIntoViewRequester(bringIntoViewRequester),
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
     ) {
         Column(
@@ -279,7 +279,7 @@ private fun CommentsSection(
                 onClick = onSend,
                 enabled = uiState.commentBody.isNotBlank() && !uiState.isSendingComment,
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(50),
             ) {
                 if (uiState.isSendingComment) {
                     CircularProgressIndicator(strokeWidth = 2.dp)
