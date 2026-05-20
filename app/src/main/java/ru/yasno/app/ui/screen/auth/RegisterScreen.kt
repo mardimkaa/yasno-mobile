@@ -68,7 +68,6 @@ import ru.yasno.app.auth.FormValidators
 import ru.yasno.app.auth.RegisterViewModel
 import ru.yasno.app.ui.theme.YasnoError
 import ru.yasno.app.ui.theme.YasnoGreen
-import ru.yasno.app.ui.theme.YasnoPurple
 import ru.yasno.app.ui.theme.YasnoRadius
 import ru.yasno.app.ui.theme.YasnoWarningDark
 
@@ -104,7 +103,7 @@ fun RegisterScreen(
             unfocusedContainerColor = inputBg,
             focusedIndicatorColor = Color.Transparent,
             unfocusedIndicatorColor = Color.Transparent,
-            cursorColor = YasnoPurple,
+            cursorColor = MaterialTheme.colorScheme.primary,
             focusedTextColor = inputText,
             unfocusedTextColor = inputText,
             focusedPlaceholderColor = inputPlaceholder,
@@ -415,7 +414,7 @@ fun RegisterScreen(
                         enabled = !uiState.isLoading,
                         colors =
                             CheckboxDefaults.colors(
-                                checkedColor = YasnoPurple,
+                                checkedColor = MaterialTheme.colorScheme.primary,
                                 uncheckedColor = MaterialTheme.colorScheme.outline,
                             ),
                     )
@@ -436,11 +435,11 @@ fun RegisterScreen(
                         Modifier
                             .fillMaxWidth()
                             .heightIn(min = 52.dp),
-                    shape = RoundedCornerShape(YasnoRadius.radius24),
+                    shape = RoundedCornerShape(YasnoRadius.pill),
                     colors =
                         ButtonDefaults.buttonColors(
-                            containerColor = YasnoPurple,
-                            disabledContainerColor = YasnoPurple.copy(alpha = 0.5f),
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            disabledContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.42f),
                         ),
                     enabled = !uiState.isLoading && uiState.termsAccepted,
                 ) {

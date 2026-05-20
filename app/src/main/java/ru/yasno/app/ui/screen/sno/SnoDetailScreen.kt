@@ -82,6 +82,7 @@ import ru.yasno.app.ui.components.LoadingState
 import ru.yasno.app.ui.components.WallItemCard
 import ru.yasno.app.ui.components.YasnoAvatar
 import ru.yasno.app.ui.components.YasnoSectionHeader
+import ru.yasno.app.ui.components.YasnoSnoAvatar
 import ru.yasno.app.ui.components.yasnoCardShape
 import ru.yasno.app.ui.components.yasnoSurfaceCardColors
 import ru.yasno.app.ui.components.yasnoSurfaceCardElevation
@@ -329,7 +330,7 @@ internal fun SnoDetailContent(
         ) {
             Spacer(modifier = Modifier.height(16.dp))
 
-            YasnoAvatar(
+            YasnoSnoAvatar(
                 seed = sno.name.ifBlank { stringResource(R.string.sno_abbreviation) },
                 avatarUrl = sno.avatarUrl,
                 size = 72.dp,

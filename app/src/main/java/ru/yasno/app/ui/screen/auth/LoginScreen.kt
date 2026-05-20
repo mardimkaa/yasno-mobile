@@ -271,7 +271,7 @@ fun LoginScreen(
                             .fillMaxWidth()
                             .heightIn(min = 52.dp)
                             .testTag(TestTags.LOGIN_BUTTON),
-                    shape = RoundedCornerShape(YasnoRadius.radius24),
+                    shape = RoundedCornerShape(YasnoRadius.pill),
                     colors =
                         ButtonDefaults.buttonColors(
                             containerColor = YasnoGreen,
@@ -324,7 +324,7 @@ fun LoginScreen(
                                 .fillMaxWidth()
                                 .heightIn(min = 52.dp)
                                 .testTag(TestTags.LOGIN_GOOGLE_BUTTON),
-                        shape = RoundedCornerShape(YasnoRadius.radius24),
+                        shape = RoundedCornerShape(YasnoRadius.pill),
                         enabled = authControlsEnabled,
                     ) {
                         if (uiState.isGoogleLoading) {
@@ -354,7 +354,7 @@ fun LoginScreen(
                                 .fillMaxWidth()
                                 .heightIn(min = 52.dp)
                                 .testTag(TestTags.LOGIN_VK_BUTTON),
-                        shape = RoundedCornerShape(YasnoRadius.radius24),
+                        shape = RoundedCornerShape(YasnoRadius.pill),
                         enabled = authControlsEnabled,
                     ) {
                         if (uiState.isVkLoading) {

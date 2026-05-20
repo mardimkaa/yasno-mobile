@@ -38,6 +38,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import ru.yasno.app.ui.components.UniversityDropdown
+import ru.yasno.app.ui.theme.YasnoRadius
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -133,7 +134,7 @@ fun ProfileSetupScreen(
                     Modifier
                         .fillMaxWidth()
                         .heightIn(min = 48.dp),
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(YasnoRadius.pill),
                 enabled = !uiState.isSaving && !uiState.isLoadingUniversities,
             ) {
                 if (uiState.isSaving) {

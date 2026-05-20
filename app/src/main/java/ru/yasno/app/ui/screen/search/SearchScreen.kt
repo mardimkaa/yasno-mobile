@@ -60,6 +60,7 @@ import ru.yasno.app.ui.components.EmptyState
 import ru.yasno.app.ui.components.ErrorState
 import ru.yasno.app.ui.components.LoadingState
 import ru.yasno.app.ui.components.YasnoAvatar
+import ru.yasno.app.ui.components.YasnoSnoAvatar
 import ru.yasno.app.ui.components.eventCategoryLabel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -322,7 +323,7 @@ private fun SearchSnoCard(
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
     ) {
         Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            YasnoAvatar(seed = sno.name, avatarUrl = sno.avatarUrl, size = 40.dp)
+            YasnoSnoAvatar(seed = sno.name, avatarUrl = sno.avatarUrl, size = 40.dp)
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(

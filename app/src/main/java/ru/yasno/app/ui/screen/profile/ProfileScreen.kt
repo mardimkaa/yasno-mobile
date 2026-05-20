@@ -59,6 +59,7 @@ import ru.yasno.app.ui.components.LoadingState
 import ru.yasno.app.ui.components.SocialPostCard
 import ru.yasno.app.ui.components.YasnoAvatar
 import ru.yasno.app.ui.components.YasnoSectionHeader
+import ru.yasno.app.ui.components.YasnoSnoAvatar
 import ru.yasno.app.ui.components.yasnoCardShape
 import ru.yasno.app.ui.components.yasnoSurfaceCardColors
 import ru.yasno.app.ui.theme.YasnoRadius
@@ -615,7 +616,7 @@ internal fun SnoPreviewItem(
 ) {
     PreviewCard(onClick = onClick) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            YasnoAvatar(seed = sno.name, avatarUrl = sno.avatarUrl, size = 40.dp)
+            YasnoSnoAvatar(seed = sno.name, avatarUrl = sno.avatarUrl, size = 40.dp)
             Column(modifier = Modifier.padding(start = YasnoSpacing.space12)) {
                 Text(
                     text = sno.name,

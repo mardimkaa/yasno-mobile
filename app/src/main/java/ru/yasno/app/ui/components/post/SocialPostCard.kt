@@ -50,6 +50,7 @@ import ru.yasno.app.domain.events.Event
 import ru.yasno.app.domain.social.PostMedia
 import ru.yasno.app.domain.social.SocialPost
 import ru.yasno.app.ui.components.YasnoAvatar
+import ru.yasno.app.ui.components.YasnoSnoAvatar
 import ru.yasno.app.ui.components.yasnoCardShape
 import ru.yasno.app.ui.components.yasnoSurfaceCardColors
 import ru.yasno.app.ui.components.yasnoSurfaceCardElevation
@@ -163,7 +164,11 @@ private fun PostHeader(
                     .clickable(enabled = onAvatarClick != null) { onAvatarClick?.invoke() },
             contentAlignment = Alignment.Center,
         ) {
-            YasnoAvatar(seed = title, avatarUrl = avatarUrl, size = 40.dp)
+            if (!post.snoName.isNullOrBlank()) {
+                YasnoSnoAvatar(seed = title, avatarUrl = avatarUrl, size = 40.dp)
+            } else {
+                YasnoAvatar(seed = title, avatarUrl = avatarUrl, size = 40.dp)
+            }
         }
         Spacer(Modifier.width(YasnoSpacing.space10))
         Column(Modifier.weight(1f)) {
@@ -536,7 +541,11 @@ private fun RepostPreview(repost: ru.yasno.app.domain.social.RepostedPostPreview
                     repost.authorProfileImageUrl.takeUnlessBlank()
                 }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                YasnoAvatar(seed = title, avatarUrl = avatarUrl, size = 28.dp)
+                if (!repost.snoName.isNullOrBlank()) {
+                    YasnoSnoAvatar(seed = title, avatarUrl = avatarUrl, size = 28.dp)
+                } else {
+                    YasnoAvatar(seed = title, avatarUrl = avatarUrl, size = 28.dp)
+                }
                 Spacer(Modifier.width(YasnoSpacing.space8))
                 Text(
                     text = title,

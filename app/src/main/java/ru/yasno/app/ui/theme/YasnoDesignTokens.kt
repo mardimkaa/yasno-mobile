@@ -13,15 +13,18 @@ object YasnoSpacing {
     val space20 = 20.dp
     val space24 = 24.dp
     val space32 = 32.dp
+    val space48 = 48.dp
 }
 
 object YasnoRadius {
+    val radius4 = 4.dp
     val radius8 = 8.dp
     val radius10 = 10.dp
     val radius12 = 12.dp
     val radius16 = 16.dp
     val radius20 = 20.dp
     val radius24 = 24.dp
+    val pill = 999.dp
 }
 
 object YasnoElevation {

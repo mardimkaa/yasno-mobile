@@ -156,6 +156,7 @@ fun SocialPostCard(
                 timestamp = post.createdAt.toSocialTimestamp(),
                 avatarSeed = primaryTitle,
                 avatarUrl = avatarUrl,
+                avatarIsSno = isSnoContext,
                 onPrimaryClick =
                     if (isSnoContext) {
                         post.snoId?.let { snoId -> onSnoClick?.let { callback -> { callback(snoId) } } }
@@ -509,6 +510,7 @@ private fun SocialAuthorRow(
     timestamp: String,
     avatarSeed: String,
     avatarUrl: String? = null,
+    avatarIsSno: Boolean = false,
     onPrimaryClick: (() -> Unit)?,
     onSecondaryClick: (() -> Unit)? = null,
     onMessageClick: (() -> Unit)? = null,
@@ -527,7 +529,7 @@ private fun SocialAuthorRow(
                     onPrimaryClick?.invoke()
                 },
         ) {
-            SocialAvatar(seed = avatarSeed, avatarUrl = avatarUrl)
+            SocialAvatar(seed = avatarSeed, avatarUrl = avatarUrl, isSno = avatarIsSno)
         }
         Spacer(modifier = Modifier.width(YasnoSpacing.space10))
         Column(modifier = Modifier.weight(1f)) {
@@ -608,8 +610,13 @@ private fun SocialAuthorRow(
 private fun SocialAvatar(
     seed: String,
     avatarUrl: String? = null,
+    isSno: Boolean = false,
 ) {
-    YasnoAvatar(seed = seed, avatarUrl = avatarUrl, size = 42.dp)
+    if (isSno) {
+        YasnoSnoAvatar(seed = seed, avatarUrl = avatarUrl, size = 42.dp)
+    } else {
+        YasnoAvatar(seed = seed, avatarUrl = avatarUrl, size = 42.dp)
+    }
 }
 
 @Composable
@@ -741,7 +748,11 @@ private fun RepostedPostBlock(
                 repost.authorProfileImageUrl.takeUnlessBlank()
             }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            YasnoAvatar(seed = repostTitle, avatarUrl = repostAvatarUrl, size = 28.dp)
+            if (!repost.snoName.isNullOrBlank()) {
+                YasnoSnoAvatar(seed = repostTitle, avatarUrl = repostAvatarUrl, size = 28.dp)
+            } else {
+                YasnoAvatar(seed = repostTitle, avatarUrl = repostAvatarUrl, size = 28.dp)
+            }
             Spacer(modifier = Modifier.width(YasnoSpacing.space8))
             Text(
                 text = repostTitle,

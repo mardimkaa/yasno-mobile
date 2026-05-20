@@ -58,6 +58,7 @@ import ru.yasno.app.domain.sno.SnoRole
 import ru.yasno.app.domain.social.AuditEntry
 import ru.yasno.app.domain.social.WallItem
 import ru.yasno.app.ui.components.YasnoAvatar
+import ru.yasno.app.ui.components.YasnoSnoAvatar
 
 @Composable
 fun SnoCabinetScreen(
@@ -424,7 +425,7 @@ private fun SettingsPanel(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            YasnoAvatar(
+            YasnoSnoAvatar(
                 seed = state.sno?.name.orEmpty(),
                 avatarUrl = state.settingsAvatarLocalUri.ifBlank { state.settingsAvatarUrl },
                 size = 64.dp,

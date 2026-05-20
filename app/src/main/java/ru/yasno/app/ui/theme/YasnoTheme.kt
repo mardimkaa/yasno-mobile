@@ -3,6 +3,7 @@ package ru.yasno.app.ui.theme
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
@@ -13,23 +14,29 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-// ── Brand Colors (from diploma: dark navy bg, green accent, gray secondary) ──
+// ── Brand + design-system colors from end_design/colors_and_type.css ──
 val YasnoDarkNavy = Color(0xFF0D1B2A)
-val YasnoDarkSurface = Color(0xFF1B2838)
+val YasnoDarkSurface = Color(0xFF142233)
+val YasnoDarkSurface1 = Color(0xFF1B2D43)
+val YasnoDarkSurface2 = Color(0xFF233954)
+val YasnoDarkSurface3 = Color(0xFF2B4566)
 val YasnoGreen = Color(0xFF00C853)
-val YasnoGreenDark = Color(0xFF009624)
-val YasnoGray = Color(0xFF8E99A4)
-val YasnoGrayLight = Color(0xFFB0BEC5)
+val YasnoGreenDark = Color(0xFF00A845)
+val YasnoGreenDarkTheme = Color(0xFF00D45B)
+val YasnoGray = Color(0xFF98A6B8)
+val YasnoGrayLight = Color(0xFFECF1F7)
 val YasnoWhite = Color(0xFFFFFFFF)
-val YasnoLightBg = Color(0xFFF5F7FA)
+val YasnoLightBg = Color(0xFFF4F7FB)
 val YasnoLightSurface = Color(0xFFFFFFFF)
 val YasnoLightNavy = Color(0xFF1B3A5C)
-val YasnoPurple = Color(0xFF7C4DFF)
-val YasnoPurpleDark = Color(0xFF651FFF)
-val YasnoInputBg = Color(0xFF263242)
-val YasnoInputBgLight = Color(0xFFE8ECF0)
+val YasnoPurple = Color(0xFF1B3A5C)
+val YasnoPurpleDark = Color(0xFF20406A)
+val YasnoInputBg = YasnoDarkSurface2
+val YasnoInputBgLight = Color(0xFFEEF2F8)
 
 // Social brand colors
 val YasnoTelegram = Color(0xFF0088CC)
@@ -40,71 +47,83 @@ val YasnoAvatarStart = Color(0xFFE91E63)
 val YasnoAvatarEnd = Color(0xFFFF5722)
 
 // Category gradient pairs
-val YasnoConferenceStart = Color(0xFF6A1B9A)
-val YasnoConferenceEnd = Color(0xFF283593)
-val YasnoHackathonStart = Color(0xFF00695C)
-val YasnoHackathonEnd = Color(0xFF1B5E20)
-val YasnoWebinarStart = Color(0xFF1565C0)
-val YasnoWebinarEnd = Color(0xFF0D47A1)
-val YasnoRoundTableStart = Color(0xFFC62828)
-val YasnoRoundTableEnd = Color(0xFF6A1B9A)
-val YasnoMasterclassStart = Color(0xFFE65100)
-val YasnoMasterclassEnd = Color(0xFFBF360C)
-val YasnoCategoryDefaultStart = Color(0xFF37474F)
-val YasnoCategoryDefaultEnd = Color(0xFF263238)
+val YasnoConferenceStart = Color(0xFF6E5BFF)
+val YasnoConferenceEnd = Color(0xFF3B7BFF)
+val YasnoHackathonStart = Color(0xFF00B894)
+val YasnoHackathonEnd = Color(0xFF00D4A5)
+val YasnoWebinarStart = Color(0xFF2A6FDB)
+val YasnoWebinarEnd = Color(0xFF4FB3FF)
+val YasnoRoundTableStart = Color(0xFFE45A6F)
+val YasnoRoundTableEnd = Color(0xFFB23E7C)
+val YasnoMasterclassStart = Color(0xFFFFA726)
+val YasnoMasterclassEnd = Color(0xFFFF7043)
+val YasnoCategoryDefaultStart = Color(0xFF2B4566)
+val YasnoCategoryDefaultEnd = Color(0xFF142233)
 
 // Error color for non-composable contexts (e.g. remember blocks)
 val YasnoError = Color(0xFFB3261E)
-val YasnoDanger = Color(0xFFEF5350)
-val YasnoWarning = Color(0xFFFFA726)
-val YasnoWarningDark = Color(0xFFFFA000)
-val YasnoSuccess = Color(0xFF2E7D32)
-val YasnoInfo = Color(0xFF42A5F5)
+val YasnoDanger = Color(0xFFFF7B73)
+val YasnoWarning = Color(0xFFFFB95C)
+val YasnoWarningDark = Color(0xFFB8580E)
+val YasnoSuccess = YasnoGreenDark
+val YasnoInfo = Color(0xFF4FB3FF)
 
 private val DarkColorScheme =
     darkColorScheme(
-        primary = YasnoGreen,
-        onPrimary = Color.Black,
-        primaryContainer = YasnoGreenDark,
-        onPrimaryContainer = YasnoWhite,
-        secondary = YasnoGray,
-        onSecondary = Color.Black,
-        secondaryContainer = YasnoDarkSurface,
-        onSecondaryContainer = YasnoWhite,
+        primary = YasnoGreenDarkTheme,
+        onPrimary = Color(0xFF062012),
+        primaryContainer = Color(0xFF103E26),
+        onPrimaryContainer = Color(0xFFB6F3CC),
+        secondary = Color(0xFF88B0E5),
+        onSecondary = Color(0xFF062012),
+        secondaryContainer = Color(0xFF20406A),
+        onSecondaryContainer = Color(0xFFD4E5FA),
         background = YasnoDarkNavy,
-        onBackground = YasnoWhite,
+        onBackground = Color(0xFFECF1F7),
         surface = YasnoDarkSurface,
-        onSurface = YasnoWhite,
-        surfaceVariant = Color(0xFF253545),
-        onSurfaceVariant = YasnoGrayLight,
-        tertiary = YasnoPurple,
-        onTertiary = YasnoWhite,
-        tertiaryContainer = YasnoPurpleDark,
-        onTertiaryContainer = YasnoWhite,
-        outline = YasnoGray,
+        onSurface = Color(0xFFECF1F7),
+        surfaceVariant = YasnoDarkSurface2,
+        onSurfaceVariant = Color(0xFF98A6B8),
+        tertiary = Color(0xFF88B0E5),
+        onTertiary = Color(0xFF062012),
+        tertiaryContainer = YasnoDarkSurface3,
+        onTertiaryContainer = Color(0xFFD4E5FA),
+        error = Color(0xFFFF7B73),
+        onError = Color(0xFF2B0B08),
+        errorContainer = Color(0xFF4A1815),
+        onErrorContainer = Color(0xFFFFD7D2),
+        outline = Color(0xFF324963),
+        outlineVariant = Color(0xFF243A55),
+        scrim = Color(0xFF040A12),
     )
 
 private val LightColorScheme =
     lightColorScheme(
-        primary = YasnoGreen,
+        primary = YasnoGreenDark,
         onPrimary = Color.White,
-        primaryContainer = Color(0xFFC8F7C5),
-        onPrimaryContainer = Color(0xFF002200),
+        primaryContainer = Color(0xFFC7F4D8),
+        onPrimaryContainer = Color(0xFF003317),
         secondary = YasnoLightNavy,
         onSecondary = Color.White,
-        secondaryContainer = Color(0xFFD6E4F0),
-        onSecondaryContainer = Color(0xFF0D1B2A),
+        secondaryContainer = Color(0xFFDCE7F6),
+        onSecondaryContainer = Color(0xFF0B1E33),
         background = YasnoLightBg,
-        onBackground = Color(0xFF1C1B1F),
+        onBackground = Color(0xFF0E1B2C),
         surface = YasnoLightSurface,
-        onSurface = Color(0xFF1C1B1F),
-        surfaceVariant = Color(0xFFE7EBF0),
-        onSurfaceVariant = Color(0xFF44474E),
-        tertiary = YasnoPurple,
+        onSurface = Color(0xFF0E1B2C),
+        surfaceVariant = Color(0xFFEEF2F8),
+        onSurfaceVariant = Color(0xFF5A6B82),
+        tertiary = YasnoLightNavy,
         onTertiary = Color.White,
-        tertiaryContainer = Color(0xFFE8DEF8),
-        onTertiaryContainer = Color(0xFF1D192B),
-        outline = Color(0xFF74777F),
+        tertiaryContainer = Color(0xFFDCE7F6),
+        onTertiaryContainer = Color(0xFF0B1E33),
+        error = Color(0xFFB3261E),
+        onError = Color.White,
+        errorContainer = Color(0xFFFBE0DE),
+        onErrorContainer = Color(0xFF4F1311),
+        outline = Color(0xFFC7D1DE),
+        outlineVariant = Color(0xFFE4EAF2),
+        scrim = Color(0xFF14233C),
     )
 
 private val YasnoTypography =
@@ -112,19 +131,19 @@ private val YasnoTypography =
         headlineLarge =
             TextStyle(
                 fontWeight = FontWeight.Bold,
-                fontSize = 28.sp,
-                lineHeight = 36.sp,
+                fontSize = 32.sp,
+                lineHeight = 40.sp,
             ),
         headlineMedium =
             TextStyle(
                 fontWeight = FontWeight.Bold,
-                fontSize = 24.sp,
-                lineHeight = 32.sp,
+                fontSize = 26.sp,
+                lineHeight = 34.sp,
             ),
         headlineSmall =
             TextStyle(
                 fontWeight = FontWeight.SemiBold,
-                fontSize = 20.sp,
+                fontSize = 22.sp,
                 lineHeight = 28.sp,
             ),
         titleLarge =
@@ -135,9 +154,15 @@ private val YasnoTypography =
             ),
         titleMedium =
             TextStyle(
-                fontWeight = FontWeight.Medium,
+                fontWeight = FontWeight.SemiBold,
                 fontSize = 16.sp,
                 lineHeight = 22.sp,
+            ),
+        titleSmall =
+            TextStyle(
+                fontWeight = FontWeight.Medium,
+                fontSize = 14.sp,
+                lineHeight = 20.sp,
             ),
         bodyLarge =
             TextStyle(
@@ -163,6 +188,21 @@ private val YasnoTypography =
                 fontSize = 12.sp,
                 lineHeight = 16.sp,
             ),
+        labelSmall =
+            TextStyle(
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 11.sp,
+                lineHeight = 14.sp,
+            ),
+    )
+
+private val YasnoShapes =
+    Shapes(
+        extraSmall = RoundedCornerShape(4.dp),
+        small = RoundedCornerShape(8.dp),
+        medium = RoundedCornerShape(12.dp),
+        large = RoundedCornerShape(16.dp),
+        extraLarge = RoundedCornerShape(24.dp),
     )
 
 @Composable
@@ -188,6 +228,7 @@ fun YasnoTheme(
     MaterialTheme(
         colorScheme = colorScheme,
         typography = YasnoTypography,
+        shapes = YasnoShapes,
         content = content,
     )
 }

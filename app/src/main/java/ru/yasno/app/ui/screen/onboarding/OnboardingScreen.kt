@@ -41,6 +41,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import ru.yasno.app.R
+import ru.yasno.app.ui.theme.YasnoRadius
 
 data class OnboardingPage(
     val icon: ImageVector,
@@ -139,7 +140,7 @@ fun OnboardingScreen(
                     .fillMaxWidth()
                     .padding(horizontal = 32.dp, vertical = 16.dp)
                     .heightIn(min = 48.dp),
-            shape = RoundedCornerShape(24.dp),
+            shape = RoundedCornerShape(YasnoRadius.pill),
         ) {
             Text(
                 text =
@@ -170,15 +171,15 @@ private fun OnboardingPageContent(page: OnboardingPage) {
             modifier =
                 Modifier
                     .size(100.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)),
+                    .clip(RoundedCornerShape(YasnoRadius.radius24))
+                    .background(MaterialTheme.colorScheme.primaryContainer),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 imageVector = page.icon,
                 contentDescription = null,
                 modifier = Modifier.size(48.dp),
-                tint = MaterialTheme.colorScheme.primary,
+                tint = MaterialTheme.colorScheme.onPrimaryContainer,
             )
         }
 

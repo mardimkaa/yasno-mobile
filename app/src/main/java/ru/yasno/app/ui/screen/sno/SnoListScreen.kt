@@ -68,7 +68,7 @@ import ru.yasno.app.domain.sno.Sno
 import ru.yasno.app.ui.components.EmptyState
 import ru.yasno.app.ui.components.ErrorState
 import ru.yasno.app.ui.components.LoadingState
-import ru.yasno.app.ui.components.YasnoAvatar
+import ru.yasno.app.ui.components.YasnoSnoAvatar
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -405,7 +405,7 @@ internal fun SnoCard(
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                YasnoAvatar(
+                YasnoSnoAvatar(
                     seed = sno.name,
                     avatarUrl = sno.avatarUrl,
                     size = 52.dp,

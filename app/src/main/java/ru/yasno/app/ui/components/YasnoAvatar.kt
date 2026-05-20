@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,6 +26,7 @@ import coil.request.ImageRequest
 import ru.yasno.app.data.remote.ServerAssetUrlResolver
 import ru.yasno.app.ui.theme.YasnoAvatarEnd
 import ru.yasno.app.ui.theme.YasnoAvatarStart
+import ru.yasno.app.ui.theme.YasnoRadius
 
 @Composable
 fun YasnoAvatar(
@@ -78,6 +80,26 @@ fun YasnoAvatar(
             AvatarFallback(seed = seed)
         }
     }
+}
+
+@Composable
+fun YasnoSnoAvatar(
+    seed: String,
+    avatarUrl: String?,
+    modifier: Modifier = Modifier,
+    size: Dp = 56.dp,
+    contentDescription: String? = null,
+    cacheKey: String? = null,
+) {
+    YasnoAvatar(
+        seed = seed,
+        avatarUrl = avatarUrl,
+        modifier = modifier,
+        size = size,
+        shape = RoundedCornerShape(YasnoRadius.radius12),
+        contentDescription = contentDescription,
+        cacheKey = cacheKey,
+    )
 }
 
 @Composable
