@@ -41,6 +41,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.util.Consumer
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -271,7 +272,14 @@ fun YasnoNavHost(
                                     )
                                 }
                             },
-                            label = { Text(stringResource(item.labelResId)) },
+                            label = {
+                                Text(
+                                    text = stringResource(item.labelResId),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            },
                             selected = selected,
                             onClick = {
                                 val targetRoute =
